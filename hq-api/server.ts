@@ -2,6 +2,7 @@ import { Hono } from 'hono';
 import { createApp } from './src/app';
 import { connectMongo } from './src/infrastructure/db/mongo';
 import { runMigrations } from './src/infrastructure/db/migrations';
+import { errorHandler } from './src/middleware/errorHandler';
 import type { AppEnv } from './src/middleware/context';
 
 let initPromise: Promise<void> | null = null;
@@ -21,8 +22,18 @@ function ensureInitialized(): Promise<void> {
 
 const serverApp = new Hono<AppEnv>();
 
-serverApp.use('*', async (_c, next) => {
-  await ensureInitialized();
+serverApp.onError(errorHandler);
+
+serverApp.use('/api/*', async (c, next) => {
+  try {
+    await ensureInitialized();
+  } catch (err) {
+    if (c.req.path === '/api/v1/health') {
+      await next();
+      return;
+    }
+    throw err;
+  }
   await next();
 });
 
