@@ -3,6 +3,7 @@ import { createApp } from './src/app';
 import { connectMongo } from './src/infrastructure/db/mongo';
 import { runMigrations } from './src/infrastructure/db/migrations';
 import { errorHandler } from './src/middleware/errorHandler';
+import { requestContextMiddleware } from './src/middleware/security';
 import type { AppEnv } from './src/middleware/context';
 
 let initPromise: Promise<void> | null = null;
@@ -23,6 +24,7 @@ function ensureInitialized(): Promise<void> {
 const serverApp = new Hono<AppEnv>();
 
 serverApp.onError(errorHandler);
+serverApp.use('*', requestContextMiddleware());
 
 serverApp.use('/api/*', async (c, next) => {
   try {
