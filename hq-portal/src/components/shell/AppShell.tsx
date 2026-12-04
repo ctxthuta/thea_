@@ -21,6 +21,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { useCurrency } from '@/context/CurrencyContext';
 import { useTheme } from '@/context/ThemeContext';
+import { PwaInstallButton } from '@/components/ui/PwaInstallButton';
 import { canAccessModule, canEditFinance, type PortalModule } from '@/lib/rbac';
 import type { CurrencyCode } from '@/types/hq';
 
@@ -417,6 +418,8 @@ export default function AppShell() {
                   </span>
                 )}
               </div>
+
+              <PwaInstallButton compact />
 
               {/* Sign Out */}
               <button
