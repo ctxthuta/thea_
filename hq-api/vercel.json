@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "bunVersion": "1.x",
+  "framework": "hono",
+  "buildCommand": "(cd ../hq-portal && bun install && bun run build) && mkdir -p public && cp -r ../hq-portal/dist/. public/",
+  "functions": {
+    "server.ts": {
+      "includeFiles": "public/**"
+    }
+  }
+}
