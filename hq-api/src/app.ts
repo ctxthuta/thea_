@@ -87,6 +87,31 @@ export function createApp(): Hono<AppEnv> {
 
     app.get('/', serveIndex);
     app.get('/index.html', serveIndex);
+    app.get('/manifest.webmanifest', async (c) => {
+      const manifestPath = join(portalDistDir, 'manifest.webmanifest');
+      if (!existsSync(manifestPath)) return c.notFound();
+      const file = Bun.file(manifestPath);
+      return new Response(await file.text(), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/manifest+json; charset=utf-8',
+          'Cache-Control': 'public, max-age=3600',
+        },
+      });
+    });
+    app.get('/sw.js', async (c) => {
+      const swPath = join(portalDistDir, 'sw.js');
+      if (!existsSync(swPath)) return c.notFound();
+      const file = Bun.file(swPath);
+      return new Response(await file.text(), {
+        status: 200,
+        headers: {
+          'Content-Type': 'application/javascript; charset=utf-8',
+          'Cache-Control': 'no-cache, no-store, must-revalidate',
+          'Service-Worker-Allowed': '/',
+        },
+      });
+    });
     app.use('/*', serveStatic({ root: portalDistDir }));
     app.get('*', serveIndex);
   } else {

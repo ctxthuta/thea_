@@ -45,7 +45,7 @@ export function securityHeadersMiddleware(): MiddlewareHandler<AppEnv> {
     if (!c.req.path.startsWith('/api/')) {
       c.header(
         'Content-Security-Policy',
-        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: data:; font-src 'self' https: data:; connect-src 'self' https:; frame-ancestors 'none'"
+        "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' https: data:; font-src 'self' https: data:; connect-src 'self' https:; manifest-src 'self'; worker-src 'self'; frame-ancestors 'none'"
       );
     }
   };

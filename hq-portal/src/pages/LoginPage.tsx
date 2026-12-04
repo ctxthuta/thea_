@@ -3,6 +3,7 @@ import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, Eye, EyeOff, Lock, Moon, Sun } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTheme } from '@/context/ThemeContext';
+import { PwaInstallButton } from '@/components/ui/PwaInstallButton';
 import { ApiError } from '@/lib/apiClient';
 
 export default function LoginPage() {
@@ -78,15 +79,18 @@ export default function LoginPage() {
           className="h-11 w-auto object-contain"
         />
 
-        <button
-          type="button"
-          onClick={toggleTheme}
-          aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-hq-borderDefault bg-hq-surface px-3.5 text-xs font-medium text-hq-textSecondary hover:bg-hq-elevated hover:text-hq-textPrimary transition-colors"
-        >
-          {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
-          <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
-        </button>
+        <div className="flex items-center gap-2">
+          <PwaInstallButton />
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+            className="inline-flex h-10 items-center gap-2 rounded-full border border-hq-borderDefault bg-hq-surface px-3.5 text-xs font-medium text-hq-textSecondary hover:bg-hq-elevated hover:text-hq-textPrimary transition-colors"
+          >
+            {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
+            <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
+          </button>
+        </div>
       </header>
 
       <main className="relative z-10 mx-auto my-8 w-full max-w-[420px]">
