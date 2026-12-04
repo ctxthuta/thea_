@@ -9,7 +9,7 @@ import {
   type AssociateType,
 } from '../domain/associates/associateDomain';
 import { NON_NEGATIVE_AMOUNT_REGEX, SUPPORTED_CURRENCIES } from '../domain/accounting/money';
-import { hasPermission } from '../domain/auth/rbac';
+import { userHasPermission } from '../domain/auth/rbac';
 import { safeUrlSchema } from '../domain/validation';
 import {
   createAssociate,
@@ -25,7 +25,7 @@ import { getActorMeta, parseJsonBody, type AppEnv } from '../middleware/context'
 const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
 const compensationSchema = z.strictObject({
-  rateType: z.enum(['MONTHLY_RETAINER', 'DAILY', 'HOURLY', 'MILESTONE', 'ADVISORY', 'NONE']),
+  rateType: z.enum(['MONTHLY_RETAINER', 'DAILY', 'HOURLY', 'MILESTONE', 'NONE']),
   rateAmount: z.string().regex(NON_NEGATIVE_AMOUNT_REGEX),
   currency: z.enum(SUPPORTED_CURRENCIES),
   payoutMethod: z.string().max(120),
@@ -130,8 +130,8 @@ function canAccessSensitiveAssociateData(
   user: NonNullable<AppEnv['Variables']['authUser']>
 ): boolean {
   return (
-    hasPermission(user.role, user.isStaticSuperAdmin, 'accounting:read') ||
-    hasPermission(user.role, user.isStaticSuperAdmin, 'admin:users')
+    userHasPermission(user.permissions, 'associates:compensation:read') ||
+    userHasPermission(user.permissions, 'admin:users')
   );
 }
 
@@ -189,14 +189,14 @@ export function createAssociatesRoutes(): Hono<AppEnv> {
     return c.json(stripSensitiveIfNeeded(dto, includeCompensation));
   });
 
-  app.post('/:id/revoke', requirePermission('associates:write'), async (c) => {
+  app.post('/:id/revoke', requirePermission('associates:badges:manage'), async (c) => {
     const includeCompensation = canAccessSensitiveAssociateData(c.get('authUser')!);
     const body = await parseJsonBody(c, revokeSchema);
     const dto = await revokeAssociate(c.req.param('id'), body, getActorMeta(c));
     return c.json(stripSensitiveIfNeeded(dto, includeCompensation));
   });
 
-  app.post('/:id/reinstate', requirePermission('associates:write'), async (c) => {
+  app.post('/:id/reinstate', requirePermission('associates:badges:manage'), async (c) => {
     const includeCompensation = canAccessSensitiveAssociateData(c.get('authUser')!);
     const body = await parseJsonBody(c, reinstateSchema);
     const dto = await reinstateAssociate(c.req.param('id'), body, getActorMeta(c));

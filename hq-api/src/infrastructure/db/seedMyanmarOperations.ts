@@ -19,6 +19,62 @@ import {
   type TicketSource,
   type TicketStatus,
 } from './collections';
+import {
+  deriveSeverityFromPriority,
+  stampTicketSla,
+  type ProjectSlaDoc,
+} from '../../domain/sla';
+
+// Mixed plan coverage: PRJ-2026-002 has no SLA plan (best effort) while active support projects carry BASIC/STANDARD/PREMIUM.
+const SEED_SLA_BY_PROJECT: Record<string, ProjectSlaDoc> = {
+  'PRJ-2026-001': {
+    plan: 'PREMIUM',
+    startDate: dateOffset(-60),
+    endDate: dateOffset(305),
+    monthlyHours: 50,
+    custom: null,
+  },
+  'PRJ-2026-002': { plan: 'NONE', startDate: null, endDate: null, monthlyHours: 0, custom: null },
+  'PRJ-2026-003': {
+    plan: 'PREMIUM',
+    startDate: dateOffset(-55),
+    endDate: dateOffset(310),
+    monthlyHours: 50,
+    custom: null,
+  },
+  'PRJ-2026-004': {
+    plan: 'STANDARD',
+    startDate: dateOffset(-25),
+    endDate: dateOffset(340),
+    monthlyHours: 25,
+    custom: null,
+  },
+  'PRJ-2026-005': {
+    plan: 'STANDARD',
+    startDate: dateOffset(-45),
+    endDate: dateOffset(320),
+    monthlyHours: 25,
+    custom: null,
+  },
+  'PRJ-2026-006': {
+    plan: 'BASIC',
+    startDate: dateOffset(-40),
+    endDate: dateOffset(325),
+    monthlyHours: 10,
+    custom: null,
+  },
+};
+
+const SEED_ENGINEERING_HOURS: Record<string, number> = {
+  'TKT-2026-0001': 2.5,
+  'TKT-2026-0004': 1.5,
+  'TKT-2026-0005': 3,
+  'TKT-2026-0006': 4,
+  'TKT-2026-0008': 0.5,
+  'TKT-2026-0009': 1.5,
+  'TKT-2026-0013': 3,
+  'TKT-2026-0014': 2,
+};
 
 function dateOffset(daysFromToday: number): string {
   const d = new Date();
@@ -637,7 +693,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
           progressPct: 0,
           summary: 'Deployment onto MediTrust private cloud with observability dashboards.',
           milestones: [
-            { id: 'mt-ai-m7', title: 'Security Sign-Off & Telemetry Alerts', deliveryDate: dateOffset(40), status: 'PENDING', completedAt: null, deliverableNote: 'Reviewed by Cloud Security Advisor' },
+            { id: 'mt-ai-m7', title: 'Security Sign-Off & Telemetry Alerts', deliveryDate: dateOffset(40), status: 'PENDING', completedAt: null, deliverableNote: 'Reviewed by Cloud Security Engineer' },
             { id: 'mt-ai-m8', title: 'Team Training & Production Launch', deliveryDate: dateOffset(45), status: 'PENDING', completedAt: null, deliverableNote: 'Lab managers & procurement team onboarded' },
           ],
         },
@@ -949,6 +1005,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
         startDate: spec.startDate,
         targetEndDate: spec.targetEndDate,
         phases: spec.phases,
+        sla: SEED_SLA_BY_PROJECT[spec.code],
         version: 1,
         createdBy: 'seed-script',
         createdAt: hoursAgo(24 * 40),
@@ -956,6 +1013,11 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
       };
       await Collections.projects().insertOne(doc);
       existing = doc;
+    } else if (!existing.sla && SEED_SLA_BY_PROJECT[spec.code]) {
+      await Collections.projects().updateOne(
+        { _id: existing._id },
+        { $set: { sla: SEED_SLA_BY_PROJECT[spec.code]! } }
+      );
     }
     projectByCode.set(spec.code, existing._id);
     const seqNum = Number.parseInt(spec.code.split('-')[2] ?? '0', 10);
@@ -1272,8 +1334,14 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
   let maxTktSeq = 0;
   for (const spec of seedTickets) {
     const existing = await Collections.tickets().findOne({ ticketNumber: spec.ticketNumber });
+    const createdAt = hoursAgo(spec.hoursOld);
+    const projectSla = SEED_SLA_BY_PROJECT[spec.projectCode] ?? null;
+    const severity = deriveSeverityFromPriority(spec.priority);
+    const slaStamp = stampTicketSla(projectSla, severity, createdAt);
+    const firstPublicReply = spec.comments.find((c) => c.authorType === 'TEAM' && !c.isInternalNote);
+    const firstRespondedAt = firstPublicReply ? hoursAgo(firstPublicReply.hoursAgo) : null;
+
     if (!existing) {
-      const createdAt = hoursAgo(spec.hoursOld);
       const isClosed = spec.status === 'RESOLVED' || spec.status === 'CLOSED';
       const doc: TicketDoc = {
         _id: new ObjectId(),
@@ -1285,12 +1353,18 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
         description: spec.description,
         category: spec.category,
         priority: spec.priority,
+        severity,
         status: spec.status,
         source: spec.source,
         requesterName: spec.requesterName,
         requesterEmail: spec.requesterEmail,
         assignedAssociateId: assocByCode.get(spec.assignedCode) ?? null,
-        slaDueAt: isClosed ? null : hoursAhead(spec.priority === 'URGENT' ? 4 : 24),
+        slaPlan: slaStamp.slaPlan,
+        slaTargetMinutes: slaStamp.slaTargetMinutes,
+        slaCoverage: slaStamp.slaCoverage,
+        slaDueAt: slaStamp.slaDueAt,
+        firstRespondedAt,
+        engineeringHours: SEED_ENGINEERING_HOURS[spec.ticketNumber] ?? 0,
         resolvedAt: isClosed ? hoursAgo(Math.max(1, spec.hoursOld - 10)) : null,
         comments: spec.comments.map((c, idx) => ({
           id: `seed-cmt-${spec.ticketNumber}-${idx + 1}`,
@@ -1307,6 +1381,21 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
         updatedAt: spec.comments.length > 0 ? hoursAgo(spec.comments[spec.comments.length - 1]!.hoursAgo) : createdAt,
       };
       await Collections.tickets().insertOne(doc);
+    } else if (!existing.severity) {
+      await Collections.tickets().updateOne(
+        { _id: existing._id },
+        {
+          $set: {
+            severity,
+            slaPlan: slaStamp.slaPlan,
+            slaTargetMinutes: slaStamp.slaTargetMinutes,
+            slaCoverage: slaStamp.slaCoverage,
+            slaDueAt: slaStamp.slaDueAt,
+            firstRespondedAt,
+            engineeringHours: SEED_ENGINEERING_HOURS[spec.ticketNumber] ?? 0,
+          },
+        }
+      );
     }
     const seqNum = Number.parseInt(spec.ticketNumber.split('-')[2] ?? '0', 10);
     if (seqNum > maxTktSeq) maxTktSeq = seqNum;

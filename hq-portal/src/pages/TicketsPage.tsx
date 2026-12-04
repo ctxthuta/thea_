@@ -12,8 +12,14 @@ import {
 import { apiRequest, ApiError } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { canEditTickets } from '@/lib/rbac';
-import { formatDateShort, formatDateTime } from '@/lib/format';
+import { canEditTickets, canReplyTickets } from '@/lib/rbac';
+import { formatDateTime } from '@/lib/format';
+import {
+  SEVERITY_META,
+  formatSlaCountdown,
+  slaPlanTone,
+  slaStatusMeta,
+} from '@/lib/sla';
 import {
   EmptyState,
   ErrorBanner,
@@ -29,7 +35,7 @@ import type {
   ProjectDTO,
   TicketCategory,
   TicketDTO,
-  TicketPriority,
+  TicketSeverity,
   TicketStatus,
   TicketSummaryDTO,
 } from '@/types/hq';
@@ -43,7 +49,7 @@ const TICKET_STATUSES: Array<'ALL' | TicketStatus> = [
   'CLOSED',
 ];
 
-const TICKET_PRIORITIES: TicketPriority[] = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'];
+const TICKET_SEVERITIES: TicketSeverity[] = ['P1', 'P2', 'P3'];
 const TICKET_CATEGORIES: TicketCategory[] = [
   'BUG',
   'FEATURE_REQUEST',
@@ -52,13 +58,6 @@ const TICKET_CATEGORIES: TicketCategory[] = [
   'BILLING',
   'TRAINING',
 ];
-
-function priorityTone(priority: TicketPriority): 'neutral' | 'brand' | 'warn' | 'out' {
-  if (priority === 'URGENT') return 'out';
-  if (priority === 'HIGH') return 'warn';
-  if (priority === 'MEDIUM') return 'brand';
-  return 'neutral';
-}
 
 function ticketStatusTone(status: TicketStatus): 'in' | 'warn' | 'out' | 'brand' | 'neutral' {
   if (status === 'OPEN') return 'out';
@@ -72,6 +71,7 @@ export default function TicketsPage() {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const editable = canEditTickets(user);
+  const repliable = canReplyTickets(user);
 
   const [tickets, setTickets] = useState<TicketDTO[]>([]);
   const [summary, setSummary] = useState<TicketSummaryDTO | null>(null);
@@ -85,7 +85,7 @@ export default function TicketsPage() {
   const [accountFilter, setAccountFilter] = useState('ALL');
   const [projectFilter, setProjectFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<'ALL' | TicketStatus>('ALL');
-  const [priorityFilter, setPriorityFilter] = useState<'ALL' | TicketPriority>('ALL');
+  const [severityFilter, setSeverityFilter] = useState<'ALL' | TicketSeverity>('ALL');
   const [categoryFilter, setCategoryFilter] = useState<'ALL' | TicketCategory>('ALL');
   const [search, setSearch] = useState('');
 
@@ -93,6 +93,8 @@ export default function TicketsPage() {
   const [activeTicket, setActiveTicket] = useState<TicketDTO | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [updatingTriage, setUpdatingTriage] = useState(false);
+  const [hoursInput, setHoursInput] = useState('0');
+  const [savingHours, setSavingHours] = useState(false);
   const [replyBody, setReplyBody] = useState('');
   const [replyInternal, setReplyInternal] = useState(false);
   const [sendingReply, setSendingReply] = useState(false);
@@ -105,7 +107,7 @@ export default function TicketsPage() {
     title: '',
     description: '',
     category: 'SUPPORT' as TicketCategory,
-    priority: 'MEDIUM' as TicketPriority,
+    severity: 'P3' as TicketSeverity,
     requesterName: '',
     requesterEmail: '',
     assignedAssociateId: '',
@@ -157,10 +159,15 @@ export default function TicketsPage() {
       inProgress: tickets.filter((t) => t.status === 'IN_PROGRESS').length,
       waitingClient: tickets.filter((t) => t.status === 'WAITING_CLIENT').length,
       urgentOpen: tickets.filter(
-        (t) => t.priority === 'URGENT' && t.status !== 'RESOLVED' && t.status !== 'CLOSED'
+        (t) =>
+          (t.severity === 'P1' || t.priority === 'URGENT') &&
+          t.status !== 'RESOLVED' &&
+          t.status !== 'CLOSED'
       ).length,
       resolved: tickets.filter((t) => t.status === 'RESOLVED').length,
       closed: tickets.filter((t) => t.status === 'CLOSED').length,
+      slaBreached: tickets.filter((t) => t.slaStatus === 'BREACHED').length,
+      slaAtRisk: tickets.filter((t) => t.slaStatus === 'AT_RISK').length,
     };
   }, [summary, tickets]);
 
@@ -170,7 +177,7 @@ export default function TicketsPage() {
       if (accountFilter !== 'ALL' && t.accountId !== accountFilter) return false;
       if (projectFilter !== 'ALL' && t.projectId !== projectFilter) return false;
       if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
-      if (priorityFilter !== 'ALL' && t.priority !== priorityFilter) return false;
+      if (severityFilter !== 'ALL' && t.severity !== severityFilter) return false;
       if (categoryFilter !== 'ALL' && t.category !== categoryFilter) return false;
       if (!q) return true;
       return (
@@ -181,16 +188,18 @@ export default function TicketsPage() {
         t.requesterName.toLowerCase().includes(q)
       );
     });
-  }, [tickets, accountFilter, projectFilter, statusFilter, priorityFilter, categoryFilter, search]);
+  }, [tickets, accountFilter, projectFilter, statusFilter, severityFilter, categoryFilter, search]);
 
   const openTicketDetail = async (ticket: TicketDTO) => {
     setActiveTicket(ticket);
+    setHoursInput(String(ticket.engineeringHours ?? 0));
     setReplyBody('');
     setReplyInternal(false);
     setDetailLoading(true);
     try {
       const full = await apiRequest<TicketDTO>(`/api/v1/tickets/${ticket.id}`);
       setActiveTicket(full);
+      setHoursInput(String(full.engineeringHours ?? 0));
     } catch {
       // Keep list preview if detail call fails
     } finally {
@@ -207,6 +216,7 @@ export default function TicketsPage() {
         body: { ...patch, version: activeTicket.version },
       });
       setActiveTicket(updated);
+      setHoursInput(String(updated.engineeringHours ?? 0));
       pushToast({ variant: 'success', title: `Ticket ${updated.ticketNumber} updated` });
       await loadAll();
     } catch (err) {
@@ -220,9 +230,37 @@ export default function TicketsPage() {
     }
   };
 
+  const handleSaveEngineeringHours = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!activeTicket || !editable) return;
+    const parsed = Number(hoursInput);
+    if (!Number.isFinite(parsed) || parsed < 0 || parsed > 1000) {
+      pushToast({
+        variant: 'error',
+        title: 'Invalid engineering hours',
+        description: 'Enter hours between 0 and 1000 in 0.25h increments.',
+      });
+      return;
+    }
+    if (Math.round(parsed * 4) !== parsed * 4) {
+      pushToast({
+        variant: 'error',
+        title: 'Invalid increment',
+        description: 'Engineering hours must be in 0.25 hour increments.',
+      });
+      return;
+    }
+    setSavingHours(true);
+    try {
+      await handleTriagePatch({ engineeringHours: parsed });
+    } finally {
+      setSavingHours(false);
+    }
+  };
+
   const handleSendReply = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (!activeTicket || !replyBody.trim() || !editable) return;
+    if (!activeTicket || !replyBody.trim() || !repliable) return;
     setSendingReply(true);
     try {
       const updated = await apiRequest<TicketDTO>(`/api/v1/tickets/${activeTicket.id}/comments`, {
@@ -267,7 +305,7 @@ export default function TicketsPage() {
           title: createForm.title.trim(),
           description: createForm.description.trim(),
           category: createForm.category,
-          priority: createForm.priority,
+          severity: createForm.severity,
           requesterName: createForm.requesterName.trim() || 'Client Contact',
           requesterEmail: createForm.requesterEmail.trim() || 'client@example.com',
           assignedAssociateId: createForm.assignedAssociateId || null,
@@ -325,7 +363,7 @@ export default function TicketsPage() {
                 title: '',
                 description: '',
                 category: 'SUPPORT',
-                priority: 'MEDIUM',
+                severity: 'P3',
                 requesterName: '',
                 requesterEmail: '',
                 assignedAssociateId: '',
@@ -340,8 +378,8 @@ export default function TicketsPage() {
         )}
       </div>
 
-      {/* 5-KPI Strip */}
-      <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {/* 7-KPI Strip */}
+      <section className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-7">
         <div className="hq-card p-4">
           <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">Open</p>
           <p className="mt-1.5 font-ds-mono text-2xl font-semibold tabular-nums text-hq-out">
@@ -366,10 +404,26 @@ export default function TicketsPage() {
         </div>
         <div className="hq-card border-hq-out/35 p-4">
           <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-out">
-            Urgent Open
+            P1 Urgent Open
           </p>
           <p className="mt-1.5 font-ds-mono text-2xl font-semibold tabular-nums text-hq-out">
             {computedSummary.urgentOpen}
+          </p>
+        </div>
+        <div className="hq-card border-hq-warn/40 p-4">
+          <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-warn">
+            SLA At Risk
+          </p>
+          <p className="mt-1.5 font-ds-mono text-2xl font-semibold tabular-nums text-hq-warn">
+            {computedSummary.slaAtRisk}
+          </p>
+        </div>
+        <div className="hq-card border-hq-out/50 p-4">
+          <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-out">
+            SLA Breached
+          </p>
+          <p className="mt-1.5 font-ds-mono text-2xl font-semibold tabular-nums text-hq-out">
+            {computedSummary.slaBreached}
           </p>
         </div>
         <div className="hq-card p-4">
@@ -427,15 +481,15 @@ export default function TicketsPage() {
           </select>
 
           <select
-            aria-label="Filter by Priority"
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as 'ALL' | TicketPriority)}
+            aria-label="Filter by Severity"
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value as 'ALL' | TicketSeverity)}
             className="hq-input h-9 px-2.5 font-ds-mono text-xs md:col-span-1"
           >
-            <option value="ALL">Priority</option>
-            {TICKET_PRIORITIES.map((p) => (
-              <option key={p} value={p}>
-                {p}
+            <option value="ALL">Severity</option>
+            {TICKET_SEVERITIES.map((sev) => (
+              <option key={sev} value={sev}>
+                {SEVERITY_META[sev].shortLabel}
               </option>
             ))}
           </select>
@@ -491,17 +545,17 @@ export default function TicketsPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hq-scroll-table max-h-[540px]">
             <table className="w-full min-w-[1040px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase tracking-wider text-hq-textMuted">
                   <th className="px-4 py-3 whitespace-nowrap">Ticket #</th>
                   <th className="px-4 py-3">Subject &amp; Client / Project</th>
                   <th className="px-4 py-3 whitespace-nowrap">Category</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Priority</th>
+                  <th className="px-4 py-3 whitespace-nowrap">Severity</th>
                   <th className="px-4 py-3 whitespace-nowrap">Status</th>
                   <th className="px-4 py-3 whitespace-nowrap">Assigned To</th>
-                  <th className="px-4 py-3 whitespace-nowrap">Updated / SLA</th>
+                  <th className="px-4 py-3 whitespace-nowrap">SLA &amp; Clock</th>
                   <th className="px-4 py-3 text-right whitespace-nowrap">Action</th>
                 </tr>
               </thead>
@@ -528,7 +582,9 @@ export default function TicketsPage() {
                       </span>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
-                      <StatusPill tone={priorityTone(ticket.priority)}>{ticket.priority}</StatusPill>
+                      <StatusPill tone={SEVERITY_META[ticket.severity].tone}>
+                        {SEVERITY_META[ticket.severity].shortLabel}
+                      </StatusPill>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap">
                       <StatusPill tone={ticketStatusTone(ticket.status)}>
@@ -538,11 +594,26 @@ export default function TicketsPage() {
                     <td className="px-4 py-3 text-xs text-hq-textSecondary whitespace-nowrap">
                       {ticket.assignedAssociateName || 'Unassigned'}
                     </td>
-                    <td className="px-4 py-3 font-ds-mono text-xs tabular-nums text-hq-textSecondary whitespace-nowrap">
-                      <div>{formatDateShort(ticket.updatedAt)}</div>
-                      {ticket.slaDueAt && (
-                        <div className="text-[10px] text-hq-textMuted">
-                          SLA: {formatDateShort(ticket.slaDueAt)}
+                    <td className="px-4 py-3 text-xs whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <StatusPill tone={slaPlanTone(ticket.slaPlan, ticket.slaPlan !== 'NONE')}>
+                          {ticket.slaPlan}
+                        </StatusPill>
+                        <StatusPill tone={slaStatusMeta(ticket.slaStatus).tone}>
+                          {slaStatusMeta(ticket.slaStatus).label}
+                        </StatusPill>
+                      </div>
+                      <div className="mt-1 font-ds-mono text-[10px] tabular-nums text-hq-textMuted">
+                        {ticket.slaTargetLabel || 'Best effort'} ·{' '}
+                        {formatSlaCountdown(
+                          ticket.slaResponseDueAt,
+                          ticket.firstRespondedAt,
+                          ticket.slaStatus
+                        )}
+                      </div>
+                      {ticket.engineeringHours > 0 && (
+                        <div className="font-ds-mono text-[10px] tabular-nums text-hq-textSecondary">
+                          {ticket.engineeringHours}h logged
                         </div>
                       )}
                     </td>
@@ -603,17 +674,17 @@ export default function TicketsPage() {
 
                 <div>
                   <label className="mb-1 block font-ds-mono text-[10px] uppercase text-hq-textMuted">
-                    Priority
+                    Severity
                   </label>
                   <select
                     disabled={!editable || updatingTriage}
-                    value={activeTicket.priority}
-                    onChange={(e) => void handleTriagePatch({ priority: e.target.value })}
+                    value={activeTicket.severity}
+                    onChange={(e) => void handleTriagePatch({ severity: e.target.value })}
                     className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs"
                   >
-                    {TICKET_PRIORITIES.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
+                    {TICKET_SEVERITIES.map((sev) => (
+                      <option key={sev} value={sev}>
+                        {SEVERITY_META[sev].shortLabel}
                       </option>
                     ))}
                   </select>
@@ -685,13 +756,91 @@ export default function TicketsPage() {
                     ({activeTicket.requesterEmail})
                   </span>
                 </span>
-                {activeTicket.slaDueAt && (
-                  <span className="inline-flex items-center gap-1 font-ds-mono text-[11px]">
-                    <Clock className="h-3 w-3 text-hq-brandSoft" />
-                    SLA Due: {formatDateTime(activeTicket.slaDueAt)}
+                <span className="inline-flex items-center gap-1.5 font-ds-mono text-[11px]">
+                  <Clock className="h-3 w-3 text-hq-brandSoft" />
+                  <span>
+                    {formatSlaCountdown(
+                      activeTicket.slaResponseDueAt,
+                      activeTicket.firstRespondedAt,
+                      activeTicket.slaStatus
+                    )}
                   </span>
-                )}
+                </span>
               </div>
+            </div>
+
+            {/* SLA Contract & Engineering Hours */}
+            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
+                    SLA Response Target &amp; Plan Clock
+                  </p>
+                  <p className="mt-0.5 text-xs font-semibold text-hq-textPrimary">
+                    {activeTicket.slaPlan} Plan · {activeTicket.slaTargetLabel || 'Best effort'}
+                  </p>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <StatusPill tone={slaPlanTone(activeTicket.slaPlan, activeTicket.slaPlan !== 'NONE')}>
+                    {activeTicket.slaPlan}
+                  </StatusPill>
+                  <StatusPill tone={slaStatusMeta(activeTicket.slaStatus).tone}>
+                    {slaStatusMeta(activeTicket.slaStatus).label}
+                  </StatusPill>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
+                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                  <span className="block font-ds-mono text-[10px] text-hq-textMuted">Coverage Window</span>
+                  <span className="text-hq-textPrimary">{activeTicket.slaCoverageLabel}</span>
+                </div>
+                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                  <span className="block font-ds-mono text-[10px] text-hq-textMuted">Response Due</span>
+                  <span className="font-ds-mono text-hq-textPrimary">
+                    {activeTicket.slaResponseDueAt
+                      ? formatDateTime(activeTicket.slaResponseDueAt)
+                      : 'Best effort'}
+                  </span>
+                </div>
+                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                  <span className="block font-ds-mono text-[10px] text-hq-textMuted">First Responded</span>
+                  <span className="font-ds-mono text-hq-textPrimary">
+                    {activeTicket.firstRespondedAt
+                      ? formatDateTime(activeTicket.firstRespondedAt)
+                      : 'Awaiting public reply'}
+                  </span>
+                </div>
+              </div>
+
+              {editable && (
+                <form
+                  onSubmit={handleSaveEngineeringHours}
+                  className="flex flex-wrap items-end justify-between gap-3 border-t border-hq-borderSubtle pt-3"
+                >
+                  <div className="flex-1 min-w-[180px]">
+                    <label className="mb-1 block font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
+                      Logged Engineering Hours (0.25h steps, billed vs monthly SLA allowance)
+                    </label>
+                    <input
+                      type="number"
+                      min="0"
+                      max="1000"
+                      step="0.25"
+                      value={hoursInput}
+                      onChange={(e) => setHoursInput(e.target.value)}
+                      className="hq-input h-9 w-full sm:w-40 px-2.5 font-ds-mono text-xs tabular-nums"
+                    />
+                  </div>
+                  <button
+                    type="submit"
+                    disabled={savingHours || updatingTriage}
+                    className="hq-btn-secondary h-9 px-3 text-xs"
+                  >
+                    {savingHours ? 'Saving...' : 'Save Hours'}
+                  </button>
+                </form>
+              )}
             </div>
 
             {/* Ticket Description */}
@@ -776,7 +925,7 @@ export default function TicketsPage() {
             </div>
 
             {/* Reply Composer */}
-            {editable && (
+            {repliable && (
               <form
                 onSubmit={handleSendReply}
                 className={`rounded-xl border p-4 space-y-3 ${
@@ -931,17 +1080,17 @@ export default function TicketsPage() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Priority</label>
+              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Severity</label>
               <select
-                value={createForm.priority}
+                value={createForm.severity}
                 onChange={(e) =>
-                  setCreateForm({ ...createForm, priority: e.target.value as TicketPriority })
+                  setCreateForm({ ...createForm, severity: e.target.value as TicketSeverity })
                 }
                 className="hq-input h-10 w-full px-2.5 font-ds-mono text-xs"
               >
-                {TICKET_PRIORITIES.map((p) => (
-                  <option key={p} value={p}>
-                    {p}
+                {TICKET_SEVERITIES.map((sev) => (
+                  <option key={sev} value={sev}>
+                    {SEVERITY_META[sev].shortLabel}
                   </option>
                 ))}
               </select>
@@ -1008,6 +1157,35 @@ export default function TicketsPage() {
               className="hq-input w-full px-3 py-2 text-sm"
             />
           </div>
+
+          {(() => {
+            const selectedProj = accountProjectsForCreate.find(
+              (p) => p.id === createForm.projectId
+            );
+            if (!selectedProj) return null;
+            const target = selectedProj.sla.targets?.[createForm.severity];
+            return (
+              <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2 text-xs text-hq-textSecondary space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-hq-textPrimary">
+                    Project SLA: {selectedProj.sla.planLabel}
+                  </span>
+                  <StatusPill tone={slaPlanTone(selectedProj.sla.plan, selectedProj.sla.isActive)}>
+                    {target ? `${createForm.severity} target: ${target.label}` : 'Best effort'}
+                  </StatusPill>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-hq-textMuted">
+                  <span>{selectedProj.sla.coverageLabel}</span>
+                  {selectedProj.sla.monthlyHours > 0 && (
+                    <span className="font-ds-mono tabular-nums">
+                      Monthly hours: {selectedProj.sla.hoursUsedThisMonth} /{' '}
+                      {selectedProj.sla.monthlyHours}h
+                    </span>
+                  )}
+                </div>
+              </div>
+            );
+          })()}
 
           <div className="flex items-center gap-2 rounded-lg bg-hq-subtle px-3 py-2 text-xs text-hq-textMuted">
             <AlertCircle className="h-3.5 w-3.5 shrink-0 text-hq-brandSoft" />

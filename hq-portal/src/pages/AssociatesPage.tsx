@@ -489,7 +489,7 @@ export default function AssociatesPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             <span className="font-ds-mono text-[11px] uppercase text-hq-textMuted mr-1">Type:</span>
-            {(['all', 'contractor', 'freelancer', 'advisor', 'executive'] as const).map((t) => (
+            {(['all', 'contractor', 'freelancer'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
@@ -534,11 +534,11 @@ export default function AssociatesPage() {
             <EmptyState
               icon={<CreditCard className="h-5 w-5" />}
               title="No Associates Match Your Filters"
-              description="Adjust your search criteria or add a new contractor, freelancer, advisor, or executive."
+              description="Adjust your search criteria or add a new contractor or freelancer."
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hq-scroll-table max-h-[540px]">
             <table className="w-full min-w-[820px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase tracking-wider text-hq-textMuted">
@@ -805,8 +805,6 @@ export default function AssociatesPage() {
                   >
                     <option value="contractor">Contractor</option>
                     <option value="freelancer">Freelancer</option>
-                    <option value="advisor">Advisor</option>
-                    <option value="executive">Executive</option>
                   </select>
                 </div>
                 <div>
@@ -1400,7 +1398,6 @@ export default function AssociatesPage() {
                     <option value="DAILY">Daily</option>
                     <option value="HOURLY">Hourly</option>
                     <option value="MILESTONE">Milestone</option>
-                    <option value="ADVISORY">Advisory</option>
                     <option value="NONE">None</option>
                   </select>
                 </div>

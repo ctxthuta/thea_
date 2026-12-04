@@ -14,6 +14,7 @@ import type {
 } from '../infrastructure/db/collections';
 import {
   createExchangeRate,
+  getCurrencyConfig,
   getSystemBaseCurrency,
   listExchangeRates,
   resolveFxRate,
@@ -122,6 +123,14 @@ const upsertBudgetSchema = z.strictObject({
   currency: z.enum(SUPPORTED_CURRENCIES),
   targetAmount: z.string().regex(NON_NEGATIVE_AMOUNT_REGEX),
   notes: z.string().max(500).optional(),
+  budgetName: z.string().max(80).optional(),
+  dimensionDepartment: z.string().max(80).optional(),
+  dimensionCostCenter: z.string().max(80).optional(),
+  dimensionProject: z.string().max(120).optional(),
+  ownerName: z.string().max(120).optional(),
+  allocationMethod: z
+    .enum(['FIXED', 'EQUAL_SPLIT', 'PRIOR_ACTUAL', 'MILESTONE', 'USAGE_CAP'])
+    .optional(),
 });
 
 function parseOptionalCurrency(raw?: string): CurrencyCode | undefined {
@@ -136,6 +145,12 @@ export function createAccountingRoutes(): Hono<AppEnv> {
   const app = new Hono<AppEnv>();
 
   app.use('*', requireAuth());
+
+  // System Currency Configuration (LCY / ACY)
+  app.get('/currencies', requirePermission('accounting:read'), async (c) => {
+    const config = await getCurrencyConfig();
+    return c.json(config);
+  });
 
   // FX Rates
   app.get('/fx-rates', requirePermission('accounting:read'), async (c) => {
@@ -178,13 +193,13 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     });
   });
 
-  app.post('/fx-rates', requirePermission('accounting:write'), async (c) => {
+  app.post('/fx-rates', requirePermission('accounting:fx:write'), async (c) => {
     const body = await parseJsonBody(c, createFxSchema);
     const dto = await createExchangeRate(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.put('/fx-rates/:id', requirePermission('accounting:write'), async (c) => {
+  app.put('/fx-rates/:id', requirePermission('accounting:fx:write'), async (c) => {
     const body = await parseJsonBody(c, updateFxSchema);
     const dto = await updateExchangeRate(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
@@ -198,13 +213,13 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     return c.json({ items });
   });
 
-  app.post('/coa', requirePermission('accounting:write'), async (c) => {
+  app.post('/coa', requirePermission('accounting:coa:write'), async (c) => {
     const body = await parseJsonBody(c, createCoaSchema);
     const dto = await createCoaAccount(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.patch('/coa/:code', requirePermission('accounting:write'), async (c) => {
+  app.patch('/coa/:code', requirePermission('accounting:coa:write'), async (c) => {
     const body = await parseJsonBody(c, patchCoaSchema);
     const dto = await updateCoaAccount(c.req.param('code'), body, getActorMeta(c));
     return c.json(dto);
@@ -220,6 +235,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
       accountCode: c.req.query('accountCode') || undefined,
       currency: parseOptionalCurrency(c.req.query('currency')),
       associateId: c.req.query('associateId') || undefined,
+      displayCurrency: parseOptionalCurrency(c.req.query('displayCurrency')),
       cursor: c.req.query('cursor') || undefined,
       limit: c.req.query('limit') || undefined,
     });
@@ -227,25 +243,34 @@ export function createAccountingRoutes(): Hono<AppEnv> {
   });
 
   app.get('/journals/:id', requirePermission('accounting:read'), async (c) => {
-    const dto = await getJournalEntryById(c.req.param('id'));
+    const dto = await getJournalEntryById(
+      c.req.param('id'),
+      parseOptionalCurrency(c.req.query('displayCurrency'))
+    );
     return c.json(dto);
   });
 
-  app.post('/journals', requirePermission('accounting:write'), idempotencyMiddleware(), async (c) => {
+  app.post('/journals', requirePermission('accounting:journals:draft'), idempotencyMiddleware(), async (c) => {
     const body = await parseJsonBody(c, createJournalSchema);
+    if (body.postImmediately && !c.get('authUser')!.permissions.includes('*') && !c.get('authUser')!.permissions.includes('accounting:journals:post')) {
+      throw AppError.forbidden('Missing required permission: accounting:journals:post.');
+    }
     const dto = await createJournalEntry(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.put('/journals/:id', requirePermission('accounting:write'), async (c) => {
+  app.put('/journals/:id', requirePermission('accounting:journals:draft'), async (c) => {
     const body = await parseJsonBody(c, updateJournalSchema);
+    if (body.postImmediately && !c.get('authUser')!.permissions.includes('*') && !c.get('authUser')!.permissions.includes('accounting:journals:post')) {
+      throw AppError.forbidden('Missing required permission: accounting:journals:post.');
+    }
     const dto = await updateDraftJournalEntry(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
   });
 
   app.post(
     '/journals/:id/post',
-    requirePermission('accounting:write'),
+    requirePermission('accounting:journals:post'),
     idempotencyMiddleware(),
     async (c) => {
       const body = await parseJsonBody(c, postJournalSchema);
@@ -256,7 +281,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
 
   app.post(
     '/journals/:id/reverse',
-    requirePermission('accounting:write'),
+    requirePermission('accounting:journals:post'),
     idempotencyMiddleware(),
     async (c) => {
       const body = await parseJsonBody(c, reverseJournalSchema);
@@ -265,7 +290,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     }
   );
 
-  app.post('/journals/:id/void', requirePermission('accounting:write'), async (c) => {
+  app.post('/journals/:id/void', requirePermission('accounting:journals:draft'), async (c) => {
     const body = await parseJsonBody(c, z.strictObject({ version: z.number().int().min(1).optional() }));
     const dto = await voidDraftJournalEntry(c.req.param('id'), body.version, getActorMeta(c));
     return c.json(dto);
@@ -289,7 +314,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     });
   });
 
-  app.put('/budgets', requirePermission('accounting:write'), async (c) => {
+  app.put('/budgets', requirePermission('accounting:budgets:write'), async (c) => {
     const body = await parseJsonBody(c, upsertBudgetSchema);
     const dto = await upsertBudget(body, getActorMeta(c));
     return c.json(dto);
@@ -316,7 +341,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
   });
 
   // Reports
-  app.get('/reports/budget-vs-actual', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/budget-vs-actual', requirePermission('accounting:reports:read'), async (c) => {
     const periodType = (c.req.query('periodType') ?? 'MONTHLY').toUpperCase() as BudgetPeriodType;
     const periodKey = c.req.query('periodKey') ?? new Date().toISOString().slice(0, 7);
     const displayCurrency = parseOptionalCurrency(c.req.query('displayCurrency'));
@@ -324,6 +349,8 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     return c.json({
       periodKey: report.periodKey,
       periodType: report.periodType,
+      dateFrom: report.dateFrom,
+      dateTo: report.dateTo,
       baseCurrency: report.displayCurrency,
       displayCurrency: report.displayCurrency,
       reportingBaseCurrency: report.baseCurrency,
@@ -332,7 +359,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     });
   });
 
-  app.get('/reports/trial-balance', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/trial-balance', requirePermission('accounting:reports:read'), async (c) => {
     const asOf = c.req.query('asOf') ?? new Date().toISOString().slice(0, 10);
     const displayCurrency = parseOptionalCurrency(c.req.query('displayCurrency'));
     return c.json(await getTrialBalance(asOf, displayCurrency));
@@ -346,16 +373,16 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     return c.json(await getIncomeStatement(dateFrom, dateTo, displayCurrency));
   };
 
-  app.get('/reports/pnl', requirePermission('accounting:read'), handlePnl);
-  app.get('/reports/income-statement', requirePermission('accounting:read'), handlePnl);
+  app.get('/reports/pnl', requirePermission('accounting:reports:read'), handlePnl);
+  app.get('/reports/income-statement', requirePermission('accounting:reports:read'), handlePnl);
 
-  app.get('/reports/balance-sheet', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/balance-sheet', requirePermission('accounting:reports:read'), async (c) => {
     const asOf = c.req.query('asOf') ?? new Date().toISOString().slice(0, 10);
     const displayCurrency = parseOptionalCurrency(c.req.query('displayCurrency'));
     return c.json(await getBalanceSheet(asOf, displayCurrency));
   });
 
-  app.get('/reports/cash-flow', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/cash-flow', requirePermission('accounting:reports:read'), async (c) => {
     const today = new Date().toISOString().slice(0, 10);
     const dateFrom = c.req.query('dateFrom') ?? `${today.slice(0, 4)}-01-01`;
     const dateTo = c.req.query('dateTo') ?? today;
@@ -363,7 +390,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     return c.json(await getCashFlowReport(dateFrom, dateTo, displayCurrency));
   });
 
-  app.get('/reports/money-usage', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/money-usage', requirePermission('accounting:reports:read'), async (c) => {
     const today = new Date().toISOString().slice(0, 10);
     const dateFrom = c.req.query('dateFrom') ?? `${today.slice(0, 4)}-01-01`;
     const dateTo = c.req.query('dateTo') ?? today;
@@ -371,7 +398,7 @@ export function createAccountingRoutes(): Hono<AppEnv> {
     return c.json(await getMoneyUsageReport(dateFrom, dateTo, displayCurrency));
   });
 
-  app.get('/reports/summary', requirePermission('accounting:read'), async (c) => {
+  app.get('/reports/summary', requirePermission('accounting:reports:read'), async (c) => {
     const today = new Date().toISOString().slice(0, 10);
     const dateFrom = c.req.query('dateFrom') ?? `${today.slice(0, 4)}-01-01`;
     const dateTo = c.req.query('dateTo') ?? today;

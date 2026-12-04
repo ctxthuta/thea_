@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { SUPPORTED_CURRENCIES, type CurrencyCode } from '../domain/accounting/money';
-import { hasPermission } from '../domain/auth/rbac';
+import { userHasPermission } from '../domain/auth/rbac';
 import { getExecutiveOverview } from '../application/accounting/reportService';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, requirePermission } from '../middleware/auth';
 import type { AppEnv } from '../middleware/context';
 
 export function createOverviewRoutes(): Hono<AppEnv> {
@@ -10,15 +10,15 @@ export function createOverviewRoutes(): Hono<AppEnv> {
 
   app.use('*', requireAuth());
 
-  app.get('/', async (c) => {
+  app.get('/', requirePermission('overview:read'), async (c) => {
     const user = c.get('authUser')!;
     const rawCurrency = c.req.query('displayCurrency')?.toUpperCase();
     const displayCurrency = (SUPPORTED_CURRENCIES as readonly string[]).includes(rawCurrency ?? '')
       ? (rawCurrency as CurrencyCode)
       : undefined;
 
-    const canReadAccounting = hasPermission(user.role, user.isStaticSuperAdmin, 'accounting:read');
-    const canReadCrm = hasPermission(user.role, user.isStaticSuperAdmin, 'crm:read');
+    const canReadAccounting = userHasPermission(user.permissions, 'accounting:read');
+    const canReadCrm = userHasPermission(user.permissions, 'crm:read');
 
     const overview = await getExecutiveOverview({
       displayCurrency,

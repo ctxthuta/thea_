@@ -11,6 +11,7 @@ import {
 } from '../../domain/accounting/money';
 import {
   Collections,
+  type BudgetAllocationMethod,
   type BudgetDoc,
   type BudgetPeriodType,
   type CoaCategory,
@@ -36,6 +37,12 @@ export interface BudgetDTO {
   varianceBase?: string;
   variancePct?: number;
   notes: string;
+  budgetName?: string;
+  dimensionDepartment?: string;
+  dimensionCostCenter?: string;
+  dimensionProject?: string;
+  ownerName?: string;
+  allocationMethod?: BudgetAllocationMethod;
   version: number;
   createdBy: string;
   createdAt: string;
@@ -52,6 +59,15 @@ export interface BudgetVsActualRow {
   actualBase: string;
   varianceBase: string;
   variancePct: number;
+  notes?: string;
+  budgetName?: string;
+  dimensionDepartment?: string;
+  dimensionCostCenter?: string;
+  dimensionProject?: string;
+  ownerName?: string;
+  allocationMethod?: BudgetAllocationMethod;
+  version?: number;
+  updatedAt?: string;
 }
 
 export function getPeriodDateRange(
@@ -103,6 +119,12 @@ export function serializeBudget(doc: BudgetDoc): BudgetDTO {
     currency: doc.currency,
     targetAmount: formatMoneyMinor(parseMoneyMinor(doc.targetAmount)),
     notes: doc.notes,
+    ...(doc.budgetName ? { budgetName: doc.budgetName } : {}),
+    ...(doc.dimensionDepartment ? { dimensionDepartment: doc.dimensionDepartment } : {}),
+    ...(doc.dimensionCostCenter ? { dimensionCostCenter: doc.dimensionCostCenter } : {}),
+    ...(doc.dimensionProject ? { dimensionProject: doc.dimensionProject } : {}),
+    ...(doc.ownerName ? { ownerName: doc.ownerName } : {}),
+    ...(doc.allocationMethod ? { allocationMethod: doc.allocationMethod } : {}),
     version: doc.version,
     createdBy: doc.createdBy,
     createdAt: doc.createdAt.toISOString(),
@@ -118,6 +140,12 @@ export async function upsertBudget(
     currency: CurrencyCode;
     targetAmount: string;
     notes?: string;
+    budgetName?: string;
+    dimensionDepartment?: string;
+    dimensionCostCenter?: string;
+    dimensionProject?: string;
+    ownerName?: string;
+    allocationMethod?: BudgetAllocationMethod;
   },
   actor: Omit<AuditEntryInput, 'action' | 'resourceType' | 'resourceId'>
 ): Promise<BudgetDTO> {
@@ -139,6 +167,15 @@ export async function upsertBudget(
   }
 
   const now = new Date();
+  const bcMeta = {
+    budgetName: (input.budgetName ?? '').trim() || 'FY2026-MASTER',
+    dimensionDepartment: (input.dimensionDepartment ?? '').trim(),
+    dimensionCostCenter: (input.dimensionCostCenter ?? '').trim(),
+    dimensionProject: (input.dimensionProject ?? '').trim(),
+    ownerName: (input.ownerName ?? '').trim(),
+    allocationMethod: input.allocationMethod ?? 'FIXED',
+  };
+
   const existing = await Collections.budgets().findOne({
     periodType: input.periodType,
     periodKey: input.periodKey,
@@ -153,6 +190,7 @@ export async function upsertBudget(
           currency: input.currency,
           targetAmount: moneyMinorToDecimal128(targetMinor),
           notes: (input.notes ?? '').trim(),
+          ...bcMeta,
           updatedAt: now,
         },
         $inc: { version: 1 },
@@ -179,6 +217,7 @@ export async function upsertBudget(
     currency: input.currency,
     targetAmount: moneyMinorToDecimal128(targetMinor),
     notes: (input.notes ?? '').trim(),
+    ...bcMeta,
     version: 1,
     createdBy: actor.actorId,
     createdAt: now,
@@ -345,6 +384,15 @@ export async function getBudgetVsActualReport(params: {
       actualBase: formatMoneyMinor(actualDisplayMinor),
       varianceBase: formatMoneyMinor(varianceDisplayMinor),
       variancePct,
+      notes: budget.notes,
+      budgetName: budget.budgetName || 'FY2026-MASTER',
+      dimensionDepartment: budget.dimensionDepartment || '',
+      dimensionCostCenter: budget.dimensionCostCenter || '',
+      dimensionProject: budget.dimensionProject || '',
+      ownerName: budget.ownerName || '',
+      allocationMethod: budget.allocationMethod || 'FIXED',
+      version: budget.version,
+      updatedAt: budget.updatedAt.toISOString(),
     };
     rows.push(row);
 

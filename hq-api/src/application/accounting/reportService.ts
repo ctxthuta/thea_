@@ -17,6 +17,14 @@ import { getBudgetVsActualReport } from './budgetService';
 
 const CASH_ACCOUNT_CODES = new Set(['1010', '1020', '1030']);
 
+function getFiscalYearStartIso(referenceDateIso: string, startMonth: number): string {
+  const year = Number(referenceDateIso.slice(0, 4));
+  const month = Number(referenceDateIso.slice(5, 7));
+  const safeStart = startMonth >= 1 && startMonth <= 12 ? startMonth : 1;
+  const fyYear = month >= safeStart ? year : year - 1;
+  return `${fyYear}-${String(safeStart).padStart(2, '0')}-01`;
+}
+
 async function aggregateAccountBalances(filter: {
   dateFrom?: string;
   dateTo?: string;
@@ -383,7 +391,9 @@ export async function getExecutiveOverview(params: {
 }) {
   const now = new Date();
   const todayIso = now.toISOString().slice(0, 10);
-  const yearStart = `${todayIso.slice(0, 4)}-01-01`;
+  const settings = await Collections.systemSettings().findOne({ _id: 'global' });
+  const fiscalYearStartMonth = settings?.fiscalYearStartMonth ?? 1;
+  const yearStart = getFiscalYearStartIso(todayIso, fiscalYearStartMonth);
   const dateFrom = params.dateFrom ?? yearStart;
   const dateTo = params.dateTo ?? todayIso;
   const periodKey = params.periodKey ?? todayIso.slice(0, 7);
@@ -394,7 +404,7 @@ export async function getExecutiveOverview(params: {
     .toISOString()
     .slice(0, 10);
 
-  const baseCurrency = await getSystemBaseCurrency();
+  const baseCurrency = settings?.baseCurrency ?? 'THB';
   const displayCurrency = params.displayCurrency ?? baseCurrency;
 
   const [
@@ -465,6 +475,7 @@ export async function getExecutiveOverview(params: {
   return {
     displayCurrency: effectiveDisplayCurrency,
     baseCurrency: summary?.baseCurrency ?? baseCurrency,
+    fiscalYearStartMonth,
     fxTranslationBasis: FX_TRANSLATION_BASIS,
     dateFrom,
     dateTo,

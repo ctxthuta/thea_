@@ -5,7 +5,8 @@ import { AppError } from '../domain/errors';
 import {
   getPermissionsForRole,
   hasAnyRole,
-  hasPermission,
+  resolveEffectivePermissions,
+  userHasPermission,
   type Permission,
   type UserRole,
 } from '../domain/auth/rbac';
@@ -66,7 +67,7 @@ export function requireAuth(): MiddlewareHandler<AppEnv> {
       name: user.name,
       role: user.role,
       isStaticSuperAdmin: false,
-      permissions: getPermissionsForRole(user.role),
+      permissions: resolveEffectivePermissions(user.role, false, user.permissionOverrides),
     });
 
     await next();
@@ -94,7 +95,7 @@ export function requirePermission(permission: Permission): MiddlewareHandler<App
     if (!user) {
       throw AppError.unauthorized();
     }
-    if (!hasPermission(user.role, user.isStaticSuperAdmin, permission)) {
+    if (!userHasPermission(user.permissions, permission)) {
       throw AppError.forbidden(`Missing required permission: ${permission}.`);
     }
     await next();

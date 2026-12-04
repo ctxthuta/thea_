@@ -687,7 +687,7 @@ export default function CrmPage() {
             </div>
           ) : (
             <div className="hq-card overflow-hidden">
-              <div className="overflow-x-auto">
+              <div className="hq-scroll-table max-h-[540px]">
                 <table className="w-full min-w-[760px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase text-hq-textMuted">
@@ -767,7 +767,7 @@ export default function CrmPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="hq-scroll-table max-h-[420px]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[10px] uppercase text-hq-textMuted">
@@ -877,7 +877,7 @@ export default function CrmPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="hq-scroll-table max-h-[420px]">
                 <table className="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[10px] uppercase text-hq-textMuted">
@@ -987,7 +987,7 @@ export default function CrmPage() {
                 />
               </div>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="hq-scroll-table max-h-[540px]">
                 <table className="w-full min-w-[820px] border-collapse text-left">
                   <thead>
                     <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase text-hq-textMuted">

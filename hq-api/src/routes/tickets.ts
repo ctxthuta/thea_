@@ -96,7 +96,7 @@ export function createTicketsRoutes(): Hono<AppEnv> {
     return c.json(dto);
   });
 
-  app.post('/:id/comments', requirePermission('tickets:write'), async (c) => {
+  app.post('/:id/comments', requirePermission('tickets:reply'), async (c) => {
     const body = await parseJsonBody(c, teamCommentSchema);
     const user = c.get('authUser')!;
     const dto = await addTeamTicketComment(c.req.param('id'), body, {

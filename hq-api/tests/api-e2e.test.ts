@@ -49,6 +49,18 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
   }, 30000);
 
   test('Accounting: Daily FX rate, draft->post with idempotency, immutability, reversal, budgets & reports', async () => {
+    // Confirm system defaults to LCY = THB (Baht) and ACY = MMK
+    const currRes = await req('/api/v1/accounting/currencies', { token });
+    expect(currRes.status).toBe(200);
+    const currBody = (await currRes.json()) as {
+      lcyCurrency: string;
+      acyCurrency: string;
+      fxTranslationBasis: string;
+    };
+    expect(currBody.lcyCurrency).toBe('THB');
+    expect(currBody.acyCurrency).toBe('MMK');
+    expect(currBody.fxTranslationBasis).toBe('HISTORICAL_ENTRY_DATE');
+
     const fxRes = await req('/api/v1/accounting/fx-rates', {
       method: 'POST',
       token,
@@ -100,10 +112,12 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       id: string;
       status: string;
       version: number;
+      baseCurrency: string;
       totalDebitBase: string;
     };
     expect(draft.status).toBe('DRAFT');
-    expect(draft.totalDebitBase).toBe('2700000.00');
+    expect(draft.baseCurrency).toBe('THB');
+    expect(draft.totalDebitBase).toBe('20000.00');
 
     // Post DRAFT with Idempotency-Key
     const postRes = await req(`/api/v1/accounting/journals/${draft.id}/post`, {
@@ -115,7 +129,33 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(postRes.status).toBe(200);
     const posted = (await postRes.json()) as { status: string; version: number; fxRateUsed: string };
     expect(posted.status).toBe('POSTED');
-    expect(posted.fxRateUsed).toBe('135.000000');
+    expect(posted.fxRateUsed).toBe('1.000000');
+
+    // Also post an ACY (MMK) expense journal on the same date to verify cross-currency LCY stamping
+    const mmkExpenseRes = await req('/api/v1/accounting/journals', {
+      method: 'POST',
+      token,
+      body: {
+        entryType: 'EXPENSE',
+        entryDate: '2026-11-25',
+        currency: 'MMK',
+        description: 'Yangon office payout in MMK (ACY)',
+        lines: [
+          { accountCode: '6050', memo: 'Office rent', debitOrig: '135000.00', creditOrig: '0.00' },
+          { accountCode: '1020', memo: 'KBZ MMK', debitOrig: '0.00', creditOrig: '135000.00' },
+        ],
+        postImmediately: true,
+      },
+    });
+    expect(mmkExpenseRes.status).toBe(201);
+    const mmkExpense = (await mmkExpenseRes.json()) as {
+      totalDebitBase: string;
+      fxRateUsed: string;
+      fxRateDate: string;
+    };
+    expect(mmkExpense.fxRateUsed).toBe('0.007407');
+    expect(mmkExpense.totalDebitBase).toBe('999.94');
+    expect(mmkExpense.fxRateDate).toBe('2026-11-25');
 
     // Replay same Idempotency-Key returns cached response
     const replayRes = await req(`/api/v1/accounting/journals/${draft.id}/post`, {
@@ -145,7 +185,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     });
     expect(editPosted.status).toBe(409);
 
-    // Upsert budget and verify Budget vs. Actual variance
+    // Upsert budget with Business Central dimensions and verify Budget vs. Actual variance
     const budgetRes = await req('/api/v1/accounting/budgets', {
       method: 'PUT',
       token,
@@ -156,35 +196,58 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
         currency: 'MMK',
         targetAmount: '5000000.00',
         notes: 'Contractor budget',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Engineering & Delivery',
+        dimensionCostCenter: 'CC-GLOBAL',
+        dimensionProject: 'Core Platform',
+        ownerName: 'Kyaw Zin Htet',
+        allocationMethod: 'EQUAL_SPLIT',
       },
     });
     expect(budgetRes.status).toBe(200);
 
-    const bvaRes = await req('/api/v1/accounting/budgets?periodType=MONTHLY&periodKey=2026-11', {
-      token,
-    });
+    const bvaRes = await req(
+      '/api/v1/accounting/budgets?periodType=MONTHLY&periodKey=2026-11&displayCurrency=MMK',
+      { token }
+    );
     expect(bvaRes.status).toBe(200);
     const bva = (await bvaRes.json()) as {
-      rows: Array<{ accountCode: string; actualBase: string; varianceBase: string }>;
+      rows: Array<{
+        accountCode: string;
+        actualBase: string;
+        varianceBase: string;
+        budgetName?: string;
+        dimensionDepartment?: string;
+        dimensionCostCenter?: string;
+        allocationMethod?: string;
+      }>;
     };
     expect(bva.rows[0]?.accountCode).toBe('5010');
     expect(bva.rows[0]?.actualBase).toBe('2700000.00');
     expect(bva.rows[0]?.varianceBase).toBe('2300000.00');
+    expect(bva.rows[0]?.budgetName).toBe('FY2026-MASTER');
+    expect(bva.rows[0]?.dimensionDepartment).toBe('Engineering & Delivery');
+    expect(bva.rows[0]?.dimensionCostCenter).toBe('CC-GLOBAL');
+    expect(bva.rows[0]?.allocationMethod).toBe('EQUAL_SPLIT');
 
-    // Trial Balance, P&L, Balance Sheet, Cash Flow, Money Usage & Overview
-    const tbRes = await req('/api/v1/accounting/reports/trial-balance?asOf=2026-11-25', { token });
+    // Trial Balance, P&L, Balance Sheet, Cash Flow, Money Usage & Overview (LCY THB + ACY MMK)
+    const tbRes = await req(
+      '/api/v1/accounting/reports/trial-balance?asOf=2026-11-25&displayCurrency=MMK',
+      { token }
+    );
     expect(tbRes.status).toBe(200);
     const tb = (await tbRes.json()) as { isBalanced: boolean; totalDebitBase: string };
     expect(tb.isBalanced).toBe(true);
-    expect(tb.totalDebitBase).toBe('2700000.00');
+    expect(tb.totalDebitBase).toBe('2835000.00');
 
     const bsRes = await req('/api/v1/accounting/reports/balance-sheet?asOf=2026-11-25', { token });
     expect(bsRes.status).toBe(200);
     expect(((await bsRes.json()) as { isBalanced: boolean }).isBalanced).toBe(true);
 
-    const pnlRes = await req('/api/v1/accounting/reports/pnl?dateFrom=2026-11-01&dateTo=2026-11-30', {
-      token,
-    });
+    const pnlRes = await req(
+      '/api/v1/accounting/reports/pnl?dateFrom=2026-11-01&dateTo=2026-11-30&displayCurrency=MMK',
+      { token }
+    );
     expect(pnlRes.status).toBe(200);
     expect(((await pnlRes.json()) as { cogsTotal: string }).cogsTotal).toBe('2700000.00');
 
@@ -211,7 +274,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(rev.originalEntry.status).toBe('REVERSED');
     expect(rev.reversingEntry.status).toBe('POSTED');
     expect(rev.reversingEntry.reversesEntryId).toBe(draft.id);
-    expect(rev.reversingEntry.totalCreditBase).toBe('2700000.00');
+    expect(rev.reversingEntry.totalCreditBase).toBe('20000.00');
   });
 
   test('Associates: Auto-generated badge ID, public card, instant revoke & reinstate', async () => {
@@ -415,7 +478,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       body: {
         slug: 'dr-ohnmar-than',
         employeeId: 'THEA-XWUE',
-        associateType: 'executive',
+        associateType: 'contractor',
         name: 'Legacy Record',
         title: 'Legacy',
         department: 'Finance',
@@ -459,6 +522,22 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     const kzhtVerify = await req('/api/v1/public/verify/THEA-KZHT');
     expect(kzhtVerify.status).toBe(200);
     expect(((await kzhtVerify.json()) as { name: string }).name).toBe('Kyaw Zin Htet');
+
+    // Associates are strictly contractors and freelancers across 9 nationalities and mixed seniority
+    const allAssocRes = await req('/api/v1/associates?limit=50', { token });
+    expect(allAssocRes.status).toBe(200);
+    const allAssocBody = (await allAssocRes.json()) as {
+      items: Array<{ associateType: string; title: string; contact?: { location?: string } }>;
+    };
+    expect(allAssocBody.items.every((a) => a.associateType === 'contractor' || a.associateType === 'freelancer')).toBe(true);
+    const locationsJoined = allAssocBody.items.map((a) => a.contact?.location || '').join(' | ');
+    for (const country of ['Myanmar', 'Singapore', 'Algeria', 'Spain', 'Thailand', 'Vietnam', 'Indonesia', 'Malaysia', 'Egypt']) {
+      expect(locationsJoined).toContain(country);
+    }
+    const titlesJoined = allAssocBody.items.map((a) => a.title).join(' | ');
+    expect(titlesJoined).toContain('Junior');
+    expect(titlesJoined).toContain('Mid-Level');
+    expect(titlesJoined).toContain('Senior');
 
     // Verify 6 seeded projects and 14 seeded tickets
     const projRes = await req('/api/v1/projects?limit=50', { token });
@@ -628,9 +707,14 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       },
     });
     expect(openingEntryRes.status).toBe(201);
-    const openingEntry = (await openingEntryRes.json()) as { fxRateUsed: string; fxRateDate: string };
-    expect(openingEntry.fxRateUsed).toBe('130.000000');
-    expect(openingEntry.fxRateDate).toBe('2026-05-10');
+    const openingEntry = (await openingEntryRes.json()) as {
+      baseCurrency: string;
+      fxRateUsed: string;
+      fxRateDate: string;
+    };
+    expect(openingEntry.baseCurrency).toBe('THB');
+    expect(openingEntry.fxRateUsed).toBe('1.000000');
+    expect(openingEntry.fxRateDate).toBe('2026-05-12');
 
     // Post entry inside period (2026-05-21 @ 140.000000 -> 500 THB = 70,000 MMK)
     const periodEntryRes = await req('/api/v1/accounting/journals', {
@@ -660,23 +744,36 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     });
     expect(revPeriod.status).toBe(201);
 
-    // Query General Ledger summary mode
+    // Query General Ledger summary mode in ACY (MMK) and LCY (THB)
     const glSummaryRes = await req(
-      '/api/v1/accounting/ledger?accountCode=ALL&dateFrom=2026-05-15&dateTo=2026-05-31',
+      '/api/v1/accounting/ledger?accountCode=ALL&dateFrom=2026-05-15&dateTo=2026-05-31&displayCurrency=MMK',
       { token }
     );
     expect(glSummaryRes.status).toBe(200);
     const glSummary = (await glSummaryRes.json()) as {
       mode: string;
-      accounts: Array<{ code: string; openingBalanceBase: string; closingBalanceBase: string; entryCount: number }>;
+      baseCurrency: string;
+      displayCurrency: string;
+      accounts: Array<{
+        code: string;
+        openingBalance: string;
+        closingBalance: string;
+        openingBalanceBase: string;
+        closingBalanceBase: string;
+        entryCount: number;
+      }>;
     };
     expect(glSummary.mode).toBe('SUMMARY');
+    expect(glSummary.baseCurrency).toBe('THB');
+    expect(glSummary.displayCurrency).toBe('MMK');
     const acct4030Summary = glSummary.accounts.find((a) => a.code === '4030');
-    expect(acct4030Summary?.openingBalanceBase).toBe('130000.00');
-    expect(acct4030Summary?.closingBalanceBase).toBe('130000.00');
+    expect(acct4030Summary?.openingBalance).toBe('130000.00');
+    expect(acct4030Summary?.closingBalance).toBe('130000.00');
+    expect(acct4030Summary?.openingBalanceBase).toBe('1000.00');
+    expect(acct4030Summary?.closingBalanceBase).toBe('1000.00');
     expect(acct4030Summary?.entryCount).toBe(2);
 
-    // Query General Ledger detail mode for account 4030
+    // Query General Ledger detail mode for account 4030 in ACY (MMK)
     const glDetailRes = await req(
       '/api/v1/accounting/ledger?accountCode=4030&dateFrom=2026-05-15&dateTo=2026-05-31&displayCurrency=MMK',
       { token }
@@ -684,21 +781,28 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(glDetailRes.status).toBe(200);
     const glDetail = (await glDetailRes.json()) as {
       mode: string;
+      openingBalanceDisplay: string;
+      closingBalanceDisplay: string;
       openingBalanceBase: string;
-      periodDebitBase: string;
-      periodCreditBase: string;
       closingBalanceBase: string;
-      entries: Array<{ runningBalanceBase: string; isReversal: boolean; counterAccounts: string[] }>;
+      entries: Array<{
+        runningBalanceDisplay: string;
+        runningBalanceBase: string;
+        isReversal: boolean;
+        counterAccounts: string[];
+      }>;
     };
     expect(glDetail.mode).toBe('ACCOUNT');
-    expect(glDetail.openingBalanceBase).toBe('130000.00');
-    expect(glDetail.periodCreditBase).toBe('70000.00');
-    expect(glDetail.periodDebitBase).toBe('70000.00');
-    expect(glDetail.closingBalanceBase).toBe('130000.00');
+    expect(glDetail.openingBalanceDisplay).toBe('130000.00');
+    expect(glDetail.closingBalanceDisplay).toBe('130000.00');
+    expect(glDetail.openingBalanceBase).toBe('1000.00');
+    expect(glDetail.closingBalanceBase).toBe('1000.00');
     expect(glDetail.entries.length).toBe(2);
-    expect(glDetail.entries[0]?.runningBalanceBase).toBe('200000.00');
+    expect(glDetail.entries[0]?.runningBalanceDisplay).toBe('200000.00');
+    expect(glDetail.entries[0]?.runningBalanceBase).toBe('1500.00');
     expect(glDetail.entries[0]?.isReversal).toBe(false);
-    expect(glDetail.entries[1]?.runningBalanceBase).toBe('130000.00');
+    expect(glDetail.entries[1]?.runningBalanceDisplay).toBe('130000.00');
+    expect(glDetail.entries[1]?.runningBalanceBase).toBe('1000.00');
     expect(glDetail.entries[1]?.isReversal).toBe(true);
     expect(glDetail.entries[0]?.counterAccounts[0]).toContain('1030');
   });
@@ -886,14 +990,26 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     });
     expect(fx26Res.status).toBe(201);
 
-    // 4. Re-query all 5 reports in BOTH MMK and THB: every historical figure must be 100% identical
+    // 4. Re-query all 5 reports AND /journals in BOTH MMK and THB: historical figures remain identical
     const afterMmk = await snapshotAll('MMK');
     const afterThb = await snapshotAll('THB');
 
     expect(afterMmk).toEqual(beforeMmk);
     expect(afterThb).toEqual(beforeThb);
 
-    // 5. Editing the locked 2026-06-20 FX rate is rejected with 409 Conflict
+    const journalsMmkRes = await req(
+      '/api/v1/accounting/journals?dateFrom=2026-06-20&dateTo=2026-06-20&displayCurrency=MMK',
+      { token }
+    );
+    expect(journalsMmkRes.status).toBe(200);
+    const journalsMmk = (await journalsMmkRes.json()) as {
+      items: Array<{ description: string; totalDebitDisplay: string; displayFxRate: string }>;
+    };
+    const thbRowMmk = journalsMmk.items.find((j) => j.description.includes('Jun 20 THB'));
+    expect(thbRowMmk?.totalDebitDisplay).toBe('1350000.00');
+    expect(thbRowMmk?.displayFxRate).toBe('135.000000');
+
+    // 5. Editing or inserting an FX rate onto locked date 2026-06-20 is rejected with 409 Conflict
     const editLocked = await req(`/api/v1/accounting/fx-rates/${fx20.id}`, {
       method: 'PUT',
       token,
@@ -902,6 +1018,19 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(editLocked.status).toBe(409);
     const lockedBody = (await editLocked.json()) as { type: string };
     expect(lockedBody.type).toContain('fx-rate-locked');
+
+    const backfillLocked = await req('/api/v1/accounting/fx-rates', {
+      method: 'POST',
+      token,
+      body: {
+        date: '2026-06-20',
+        fromCurrency: 'MMK',
+        toCurrency: 'THB',
+        rate: '0.005000',
+        source: 'Backfill attempt',
+      },
+    });
+    expect(backfillLocked.status).toBe(409);
   });
 
   test('Projects, Phases/Milestones, Internal Helpdesk & Client Portal strict tenant/token isolation', async () => {
@@ -986,6 +1115,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
         title: 'Phlebotomy GPS pin offset in Bahan township',
         description: 'Pin drifts 200m near Shwedagon East Gate.',
         category: 'BUG',
+        severity: 'P2',
         priority: 'HIGH',
         status: 'WAITING_CLIENT',
         requesterName: 'Dr. Zaw Min Htut',
@@ -1123,5 +1253,213 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(rotateRes.status).toBe(200);
     const rotated = (await rotateRes.json()) as { portalAccessCode: string };
     expect(rotated.portalAccessCode).not.toBe('MT-2026');
+  });
+
+  test('SLA plans per project stamp P1/P2/P3 response targets and track monthly engineering hours', async () => {
+    const accountsRes = await req('/api/v1/crm/accounts?limit=50', { token });
+    const accountsBody = (await accountsRes.json()) as {
+      items: Array<{ id: string; portalSlug: string | null; portalAccessCode: string | null }>;
+    };
+    const mediTrust = accountsBody.items.find((a) => a.portalSlug === 'meditrust-yangon')!;
+
+    const baseProject = {
+      accountId: mediTrust.id,
+      status: 'ACTIVE',
+      currency: 'MMK',
+      budgetAmount: '1000000.00',
+      startDate: '2026-01-01',
+      targetEndDate: '2027-12-31',
+    };
+
+    const invalidCustom = await req('/api/v1/projects', {
+      method: 'POST',
+      token,
+      body: { ...baseProject, name: 'Invalid custom SLA', sla: { plan: 'CUSTOM' } },
+    });
+    expect(invalidCustom.status).toBe(400);
+
+    const standardRes = await req('/api/v1/projects', {
+      method: 'POST',
+      token,
+      body: {
+        ...baseProject,
+        name: 'MediTrust Standard Support Retainer',
+        sla: { plan: 'STANDARD', startDate: '2026-01-01' },
+      },
+    });
+    expect(standardRes.status).toBe(201);
+    const standardProj = (await standardRes.json()) as {
+      id: string;
+      sla: {
+        plan: string;
+        monthlyHours: number;
+        isActive: boolean;
+        targets: { P1: { minutes: number }; P2: { minutes: number }; P3: { minutes: number } };
+      };
+    };
+    expect(standardProj.sla.plan).toBe('STANDARD');
+    expect(standardProj.sla.monthlyHours).toBe(25);
+    expect(standardProj.sla.isActive).toBe(true);
+    expect(standardProj.sla.targets.P1.minutes).toBe(30);
+    expect(standardProj.sla.targets.P2.minutes).toBe(120);
+    expect(standardProj.sla.targets.P3.minutes).toBe(480);
+
+    const noSlaRes = await req('/api/v1/projects', {
+      method: 'POST',
+      token,
+      body: { ...baseProject, name: 'MediTrust Pilot Without SLA' },
+    });
+    expect(noSlaRes.status).toBe(201);
+    const noSlaProj = (await noSlaRes.json()) as { id: string; sla: { plan: string; targets: unknown } };
+    expect(noSlaProj.sla.plan).toBe('NONE');
+    expect(noSlaProj.sla.targets).toBeNull();
+
+    const ticketBody = {
+      accountId: mediTrust.id,
+      title: 'Production LIMS login outage',
+      description: 'No staff can sign in at any branch.',
+      category: 'INFRASTRUCTURE',
+      requesterName: 'Dr. Zaw Min Htut',
+      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
+    };
+
+    const p1Res = await req('/api/v1/tickets', {
+      method: 'POST',
+      token,
+      body: { ...ticketBody, projectId: standardProj.id, severity: 'P1' },
+    });
+    expect(p1Res.status).toBe(201);
+    const p1 = (await p1Res.json()) as {
+      id: string;
+      priority: string;
+      severity: string;
+      slaPlan: string;
+      slaTargetMinutes: number;
+      slaTargetLabel: string;
+      slaResponseDueAt: string;
+      slaStatus: string;
+      firstRespondedAt: string | null;
+      version: number;
+    };
+    expect(p1.severity).toBe('P1');
+    expect(p1.priority).toBe('URGENT');
+    expect(p1.slaPlan).toBe('STANDARD');
+    expect(p1.slaTargetMinutes).toBe(30);
+    expect(p1.slaTargetLabel).toBe('30 min');
+    expect(p1.slaStatus).toBe('ON_TRACK');
+    expect(p1.firstRespondedAt).toBeNull();
+    expect(new Date(p1.slaResponseDueAt).getTime()).toBeGreaterThan(Date.now());
+
+    const noSlaTicketRes = await req('/api/v1/tickets', {
+      method: 'POST',
+      token,
+      body: { ...ticketBody, projectId: noSlaProj.id, severity: 'P2' },
+    });
+    const noSlaTicket = (await noSlaTicketRes.json()) as {
+      slaPlan: string;
+      slaStatus: string;
+      slaResponseDueAt: string | null;
+    };
+    expect(noSlaTicket.slaPlan).toBe('NONE');
+    expect(noSlaTicket.slaStatus).toBe('NO_SLA');
+    expect(noSlaTicket.slaResponseDueAt).toBeNull();
+
+    const downgrade = await req(`/api/v1/tickets/${p1.id}`, {
+      method: 'PATCH',
+      token,
+      body: { severity: 'P3', engineeringHours: 1.5, version: p1.version },
+    });
+    expect(downgrade.status).toBe(200);
+    const downgraded = (await downgrade.json()) as {
+      severity: string;
+      slaTargetMinutes: number;
+      slaTargetLabel: string;
+      engineeringHours: number;
+    };
+    expect(downgraded.severity).toBe('P3');
+    expect(downgraded.slaTargetMinutes).toBe(480);
+    expect(downgraded.slaTargetLabel).toBe('8 covered hours');
+    expect(downgraded.engineeringHours).toBe(1.5);
+
+    const internalOnly = await req(`/api/v1/tickets/${p1.id}/comments`, {
+      method: 'POST',
+      token,
+      body: { message: 'Looking at auth logs.', isInternalNote: true },
+    });
+    expect(((await internalOnly.json()) as { firstRespondedAt: string | null }).firstRespondedAt).toBeNull();
+
+    const publicReply = await req(`/api/v1/tickets/${p1.id}/comments`, {
+      method: 'POST',
+      token,
+      body: { message: 'We acknowledge the ticket and have started triage.', isInternalNote: false },
+    });
+    const replied = (await publicReply.json()) as { firstRespondedAt: string | null; slaStatus: string };
+    expect(replied.firstRespondedAt).not.toBeNull();
+    expect(replied.slaStatus).toBe('MET');
+
+    const projectAfter = await req(`/api/v1/projects/${standardProj.id}`, { token });
+    const projectAfterBody = (await projectAfter.json()) as {
+      sla: { hoursUsedThisMonth: number; hoursRemainingThisMonth: number };
+    };
+    expect(projectAfterBody.sla.hoursUsedThisMonth).toBe(1.5);
+    expect(projectAfterBody.sla.hoursRemainingThisMonth).toBe(23.5);
+
+    const invalidSlaDue = await req('/api/v1/tickets', {
+      method: 'POST',
+      token,
+      body: { ...ticketBody, severity: 'P2', slaDueAt: '2030-01-01T00:00:00.000Z' },
+    });
+    expect(invalidSlaDue.status).toBe(400);
+    const missingSeverity = await req('/api/v1/tickets', { method: 'POST', token, body: ticketBody });
+    expect(missingSeverity.status).toBe(400);
+
+    const currentCode = mediTrust.portalAccessCode!;
+    const portalLogin = await req('/api/v1/client-portal/login', {
+      method: 'POST',
+      body: { portalSlug: 'meditrust-yangon', accessCode: currentCode },
+    });
+    expect(portalLogin.status).toBe(200);
+    const { token: clientToken } = (await portalLogin.json()) as { token: string };
+
+    const clientProjects = await req('/api/v1/client-portal/projects', { token: clientToken });
+    const clientProjectList = (await clientProjects.json()) as {
+      items: Array<{ id: string; sla: { plan: string } }>;
+    };
+    expect(clientProjectList.items.find((p) => p.id === standardProj.id)?.sla.plan).toBe('STANDARD');
+
+    const clientP1 = await req('/api/v1/client-portal/tickets', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        projectId: standardProj.id,
+        title: 'Report generation failing for all branches',
+        description: 'Critical outage, no workaround.',
+        category: 'BUG',
+        severity: 'P1',
+      },
+    });
+    expect(clientP1.status).toBe(201);
+    const clientP1Body = (await clientP1.json()) as {
+      severity: string;
+      priority: string;
+      slaTargetMinutes: number;
+      slaStatus: string;
+    };
+    expect(clientP1Body.severity).toBe('P1');
+    expect(clientP1Body.priority).toBe('URGENT');
+    expect(clientP1Body.slaTargetMinutes).toBe(30);
+    expect(clientP1Body.slaStatus).toBe('ON_TRACK');
+
+    const clientDefault = await req('/api/v1/client-portal/tickets', {
+      method: 'POST',
+      token: clientToken,
+      body: {
+        projectId: standardProj.id,
+        title: 'Rename a report column',
+        description: 'Minor wording change.',
+        category: 'SUPPORT',
+      },
+    });
+    expect(((await clientDefault.json()) as { severity: string }).severity).toBe('P3');
   });
 });

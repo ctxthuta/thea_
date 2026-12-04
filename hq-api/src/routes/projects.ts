@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { NON_NEGATIVE_AMOUNT_REGEX, SUPPORTED_CURRENCIES } from '../domain/accounting/money';
+import { userHasPermission } from '../domain/auth/rbac';
+import { AppError } from '../domain/errors';
 import { SLA_COVERAGES, SLA_PLANS } from '../domain/sla';
 import type { ProjectStatus } from '../infrastructure/db/collections';
 import {
@@ -104,12 +106,24 @@ export function createProjectsRoutes(): Hono<AppEnv> {
 
   app.post('/', requirePermission('projects:write'), async (c) => {
     const body = await parseJsonBody(c, createProjectSchema);
+    if (body.sla && body.sla.plan !== 'NONE') {
+      const user = c.get('authUser')!;
+      if (!userHasPermission(user.permissions, 'projects:sla:manage')) {
+        throw AppError.forbidden('Missing required permission: projects:sla:manage.');
+      }
+    }
     const dto = await createProject(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
   app.put('/:id', requirePermission('projects:write'), async (c) => {
     const body = await parseJsonBody(c, updateProjectSchema);
+    if (body.sla !== undefined) {
+      const user = c.get('authUser')!;
+      if (!userHasPermission(user.permissions, 'projects:sla:manage')) {
+        throw AppError.forbidden('Missing required permission: projects:sla:manage.');
+      }
+    }
     const dto = await updateProject(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
   });

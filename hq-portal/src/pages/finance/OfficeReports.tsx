@@ -115,13 +115,29 @@ export default function OfficeReports({
     <article className="hq-print-sheet rounded-lg border border-stone-300 bg-white text-[#1A1816] shadow-sm p-6 sm:p-10 space-y-8">
       {/* Official Corporate Letterhead */}
       <header className="flex flex-col gap-6 border-b-2 border-[#5F1F2F] pb-6 md:flex-row md:items-start md:justify-between">
-        <div className="space-y-2.5">
-          <img
-            src="/thea_dark_horizontal.png"
-            alt="Thea Solutions"
-            className="h-9 w-auto object-contain"
-          />
-          <div>
+        <div className="space-y-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl border border-stone-200 bg-stone-50 p-2.5">
+              <img
+                src="/thea_icon_dark.png"
+                alt="Thea Solutions Emblem"
+                className="h-full w-full object-contain"
+              />
+            </div>
+            <div>
+              <p className="font-ds-display text-lg sm:text-xl font-bold tracking-tight text-[#1A1816] uppercase">
+                Thea Solutions
+              </p>
+              <p className="text-xs font-medium text-stone-600">
+                Enterprise Software, AI &amp; Systems Engineering · theasolutions.co
+              </p>
+              <p className="mt-0.5 font-ds-mono text-[11px] text-stone-500">
+                Corporate Treasury &amp; Multi-Currency General Ledger (THB / MMK)
+              </p>
+            </div>
+          </div>
+
+          <div className="border-t border-stone-200 pt-3">
             <h2 className="font-ds-display text-xl sm:text-2xl font-bold tracking-tight text-[#1A1816]">
               {meta.title}
             </h2>
