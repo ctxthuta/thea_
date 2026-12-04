@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
-  ExternalLink,
   FileCode2,
   FolderKanban,
   Landmark,
@@ -57,8 +56,16 @@ const ROUTE_LABELS: Record<string, string> = {
 
 export default function AppShell() {
   const { user, logout } = useAuth();
-  const { displayCurrency, setDisplayCurrency, activeRate, thbToMmkRate, fxStatus, fxHistory } =
-    useCurrency();
+  const {
+    displayCurrency,
+    setDisplayCurrency,
+    baseCurrency,
+    acyCurrency,
+    activeRate,
+    thbToMmkRate,
+    fxStatus,
+    fxHistory,
+  } = useCurrency();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -156,20 +163,7 @@ export default function AppShell() {
   );
 
   const renderUserCard = (isMobile = false) => (
-    <div className="shrink-0 border-t border-hq-borderSubtle p-3 bg-hq-surface space-y-2.5">
-      <a
-        href="/client"
-        target="_blank"
-        rel="noopener noreferrer"
-        title="Preview Client-Facing Portal"
-        className={`flex items-center gap-2 rounded-lg border border-hq-borderSubtle bg-hq-subtle px-2.5 py-2 text-xs font-medium text-hq-textSecondary hover:border-hq-brand/40 hover:text-hq-textPrimary transition-colors ${
-          collapsed && !isMobile ? 'justify-center px-0' : 'justify-between'
-        }`}
-      >
-        {(!collapsed || isMobile) && <span className="truncate">Client Portal</span>}
-        <ExternalLink className="h-3.5 w-3.5 shrink-0 text-hq-brandSoft" />
-      </a>
-
+    <div className="shrink-0 border-t border-hq-borderSubtle p-3 bg-hq-surface">
       <div className={`flex items-center gap-2.5 ${collapsed && !isMobile ? 'justify-center' : ''}`}>
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-hq-brand text-xs font-semibold text-white">
           {initials}
@@ -241,16 +235,11 @@ export default function AppShell() {
                 />
               </div>
             ) : (
-              <div className="flex items-center gap-2.5 min-w-0">
-                <img
-                  src={brandLogoSrc}
-                  alt="Thea Solutions"
-                  className="h-11 w-auto object-contain shrink-0"
-                />
-                <span className="rounded border border-hq-borderDefault bg-hq-subtle px-1.5 py-0.5 font-ds-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-hq-textMuted shrink-0">
-                  HQ
-                </span>
-              </div>
+              <img
+                src={brandLogoSrc}
+                alt="Thea Solutions"
+                className="h-11 w-auto object-contain shrink-0"
+              />
             )}
           </Link>
         </div>
@@ -274,16 +263,11 @@ export default function AppShell() {
           />
           <aside className="relative z-10 flex h-full w-[280px] flex-col border-r border-hq-borderSubtle bg-hq-surface">
             <div className="flex h-16 shrink-0 items-center justify-between border-b border-hq-borderSubtle px-4">
-              <div className="flex items-center gap-2.5">
-                <img
-                  src={brandLogoSrc}
-                  alt="Thea Solutions"
-                  className="h-11 w-auto object-contain"
-                />
-                <span className="rounded border border-hq-borderDefault bg-hq-subtle px-1.5 py-0.5 font-ds-mono text-[9px] font-semibold uppercase tracking-[0.12em] text-hq-textMuted">
-                  HQ
-                </span>
-              </div>
+              <img
+                src={brandLogoSrc}
+                alt="Thea Solutions"
+                className="h-11 w-auto object-contain"
+              />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
@@ -327,14 +311,16 @@ export default function AppShell() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-2.5">
-              {/* Global Display Currency Switch */}
+              {/* Global Display Currency Switch (LCY / ACY) */}
               <div
                 role="radiogroup"
-                aria-label="Display Currency"
+                aria-label="Display Currency (LCY / ACY)"
+                title={`LCY: ${baseCurrency} | ACY: ${acyCurrency}`}
                 className="inline-flex items-center rounded-full border border-hq-borderDefault bg-hq-subtle p-0.5"
               >
-                {(['MMK', 'THB'] as CurrencyCode[]).map((code) => {
+                {(['THB', 'MMK'] as CurrencyCode[]).map((code) => {
                   const active = displayCurrency === code;
+                  const roleTag = code === baseCurrency ? 'LCY' : 'ACY';
                   return (
                     <button
                       key={code}
@@ -348,7 +334,7 @@ export default function AppShell() {
                           : 'text-hq-textSecondary hover:text-hq-textPrimary'
                       }`}
                     >
-                      {code}
+                      {code} <span className="opacity-75 text-[9px]">{roleTag}</span>
                     </button>
                   );
                 })}
@@ -360,12 +346,12 @@ export default function AppShell() {
                   type="button"
                   onClick={() => {
                     if (canEditFinance(user)) {
-                      navigate('/admin?tab=fx');
+                      navigate('/finance?tab=fx');
                     } else {
                       setFxPopoverOpen((prev) => !prev);
                     }
                   }}
-                  title="Daily THB to MMK exchange rate"
+                  title="Open Currency & Exchange Rates module"
                   className="inline-flex h-9 items-center gap-2 rounded-full border border-hq-borderDefault bg-hq-subtle px-3 font-ds-mono text-xs tabular-nums text-hq-textPrimary hover:border-hq-brand transition-colors"
                 >
                   <span className={`h-2 w-2 rounded-full ${fxDotClass}`} />

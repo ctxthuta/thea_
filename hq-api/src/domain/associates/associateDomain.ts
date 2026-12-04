@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { AppError } from '../errors';
 
-export const ASSOCIATE_TYPES = ['contractor', 'freelancer', 'advisor', 'executive'] as const;
+export const ASSOCIATE_TYPES = ['contractor', 'freelancer'] as const;
 export type AssociateType = (typeof ASSOCIATE_TYPES)[number];
 
 export const ASSOCIATE_STATUSES = ['ACTIVE', 'INACTIVE', 'REVOKED'] as const;

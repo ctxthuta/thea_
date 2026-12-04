@@ -1,7 +1,7 @@
 import { Collection, Decimal128, ObjectId } from 'mongodb';
 import { getDb } from './mongo';
 import type { CurrencyCode } from '../../domain/accounting/money';
-import type { DbUserRole, UserRole } from '../../domain/auth/rbac';
+import type { DbUserRole, PermissionOverrides, UserRole } from '../../domain/auth/rbac';
 import type { AssociateStatus, AssociateType } from '../../domain/associates/associateDomain';
 import type {
   ProjectSlaDoc,
@@ -16,6 +16,7 @@ export interface UserDoc {
   name: string;
   passwordHash: string;
   role: DbUserRole;
+  permissionOverrides?: PermissionOverrides;
   status: 'ACTIVE' | 'DISABLED';
   version: number;
   lastLoginAt: Date | null;
@@ -152,6 +153,12 @@ export interface JournalEntryDoc {
 }
 
 export type BudgetPeriodType = 'MONTHLY' | 'QUARTERLY';
+export type BudgetAllocationMethod =
+  | 'FIXED'
+  | 'EQUAL_SPLIT'
+  | 'PRIOR_ACTUAL'
+  | 'MILESTONE'
+  | 'USAGE_CAP';
 
 export interface BudgetDoc {
   _id: ObjectId;
@@ -161,6 +168,12 @@ export interface BudgetDoc {
   currency: CurrencyCode;
   targetAmount: Decimal128;
   notes: string;
+  budgetName?: string;
+  dimensionDepartment?: string;
+  dimensionCostCenter?: string;
+  dimensionProject?: string;
+  ownerName?: string;
+  allocationMethod?: BudgetAllocationMethod;
   version: number;
   createdBy: string;
   createdAt: Date;
@@ -168,7 +181,7 @@ export interface BudgetDoc {
 }
 
 export interface AssociateCompensationDoc {
-  rateType: 'MONTHLY_RETAINER' | 'DAILY' | 'HOURLY' | 'MILESTONE' | 'ADVISORY' | 'NONE';
+  rateType: 'MONTHLY_RETAINER' | 'DAILY' | 'HOURLY' | 'MILESTONE' | 'NONE';
   rateAmount: string;
   currency: CurrencyCode;
   payoutMethod: string;

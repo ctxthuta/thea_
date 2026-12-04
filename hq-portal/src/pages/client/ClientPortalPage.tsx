@@ -10,6 +10,7 @@ import {
   ChevronUp,
   Circle,
   Clock,
+  FileText,
   FolderKanban,
   LifeBuoy,
   Lock,
@@ -17,13 +18,21 @@ import {
   MessageSquare,
   Moon,
   Plus,
+  RotateCcw,
   Send,
+  ShieldCheck,
   Sun,
 } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useToast } from '@/context/ToastContext';
 import { formatDateShort, formatDateTime } from '@/lib/format';
-import { EmptyState, Modal, SlideOver, StatusPill } from '@/components/ui/Primitives';
+import {
+  SEVERITY_META,
+  formatSlaCountdown,
+  slaPlanTone,
+  slaStatusMeta,
+} from '@/lib/sla';
+import { EmptyState, SlideOver, StatusPill } from '@/components/ui/Primitives';
 import type {
   ClientPortalSessionDTO,
   ClientProjectDTO,
@@ -34,7 +43,7 @@ import type {
   ProjectHealth,
   ProjectStatus,
   TicketCategory,
-  TicketPriority,
+  TicketSeverity,
   TicketStatus,
 } from '@/types/hq';
 
@@ -127,12 +136,44 @@ function ticketStatusTone(status: TicketStatus): 'in' | 'warn' | 'out' | 'brand'
   return 'neutral';
 }
 
-function priorityTone(priority: TicketPriority): 'neutral' | 'brand' | 'warn' | 'out' {
-  if (priority === 'URGENT') return 'out';
-  if (priority === 'HIGH') return 'warn';
-  if (priority === 'MEDIUM') return 'brand';
-  return 'neutral';
-}
+const CATEGORY_CARDS: Array<{
+  value: TicketCategory;
+  label: string;
+  hint: string;
+}> = [
+  {
+    value: 'SUPPORT',
+    label: 'Technical Support',
+    hint: 'Operational assistance, permissions, data exports, or workflow questions.',
+  },
+  {
+    value: 'BUG',
+    label: 'Defect / Bug Report',
+    hint: 'Unexpected error, broken screen, or incorrect calculation in production.',
+  },
+  {
+    value: 'FEATURE_REQUEST',
+    label: 'Enhancement / Change Request',
+    hint: 'New report, UI improvement, or additional integration capability.',
+  },
+  {
+    value: 'INFRASTRUCTURE',
+    label: 'Infrastructure & Uptime',
+    hint: 'Server performance, SSL/DNS, backups, or environment configuration.',
+  },
+  {
+    value: 'BILLING',
+    label: 'Billing & Plan Allowance',
+    hint: 'Invoice clarifications, retainer hours, or SLA plan adjustments.',
+  },
+  {
+    value: 'TRAINING',
+    label: 'Team Onboarding & Training',
+    hint: 'User walkthroughs, documentation requests, or operator training.',
+  },
+];
+
+const SEVERITY_ORDER: TicketSeverity[] = ['P1', 'P2', 'P3'];
 
 export default function ClientPortalPage() {
   const { slug } = useParams<{ slug?: string }>();
@@ -153,21 +194,23 @@ export default function ClientPortalPage() {
   const [loggingIn, setLoggingIn] = useState(false);
 
   // Workspace State
-  const [activeTab, setActiveTab] = useState<'projects' | 'tickets'>('projects');
+  const [activeTab, setActiveTab] = useState<'projects' | 'submit' | 'tickets'>('projects');
   const [projects, setProjects] = useState<ClientProjectDTO[]>([]);
   const [tickets, setTickets] = useState<ClientTicketDTO[]>([]);
   const [loadingWorkspace, setLoadingWorkspace] = useState(false);
   const [expandedProjectId, setExpandedProjectId] = useState<string | null>(null);
 
-  // Submit New Ticket Modal
-  const [ticketModalOpen, setTicketModalOpen] = useState(false);
+  // Google-Form Ticket Intake State
+  const [submittedTicket, setSubmittedTicket] = useState<ClientTicketDTO | null>(null);
   const [ticketForm, setTicketForm] = useState({
     projectId: '',
     phaseId: '',
     category: 'SUPPORT' as TicketCategory,
-    priority: 'MEDIUM' as TicketPriority,
+    severity: 'P3' as TicketSeverity,
     title: '',
     description: '',
+    requesterName: '',
+    requesterEmail: '',
   });
   const [submittingTicket, setSubmittingTicket] = useState(false);
 
@@ -204,6 +247,11 @@ export default function ClientPortalPage() {
     try {
       const res = await clientApi<{ client: ClientPortalSessionDTO }>('/api/v1/client-portal/me');
       setSession(res.client);
+      setTicketForm((prev) => ({
+        ...prev,
+        requesterName: prev.requesterName || res.client.requesterName || '',
+        requesterEmail: prev.requesterEmail || res.client.requesterEmail || '',
+      }));
       await loadWorkspaceData();
     } catch {
       setSession(null);
@@ -243,6 +291,11 @@ export default function ClientPortalPage() {
         clientBearerToken = res.token;
       }
       setSession(res.client);
+      setTicketForm((prev) => ({
+        ...prev,
+        requesterName: res.client.requesterName || prev.requesterName || '',
+        requesterEmail: res.client.requesterEmail || prev.requesterEmail || '',
+      }));
       setAccessCode('');
       if (res.client.portalSlug) {
         navigate(`/client/${res.client.portalSlug}`, { replace: true });
@@ -270,15 +323,32 @@ export default function ClientPortalPage() {
   };
 
   const openSubmitTicketForProject = (projectId = '') => {
+    setSubmittedTicket(null);
     setTicketForm({
       projectId: projectId || projects[0]?.id || '',
       phaseId: '',
       category: 'SUPPORT',
-      priority: 'MEDIUM',
+      severity: 'P3',
       title: '',
       description: '',
+      requesterName: session?.requesterName || '',
+      requesterEmail: session?.requesterEmail || '',
     });
-    setTicketModalOpen(true);
+    setActiveTab('submit');
+  };
+
+  const resetTicketForm = () => {
+    setSubmittedTicket(null);
+    setTicketForm({
+      projectId: projects[0]?.id || '',
+      phaseId: '',
+      category: 'SUPPORT',
+      severity: 'P3',
+      title: '',
+      description: '',
+      requesterName: session?.requesterName || '',
+      requesterEmail: session?.requesterEmail || '',
+    });
   };
 
   const handleSubmitTicket = async (event: React.FormEvent) => {
@@ -293,20 +363,24 @@ export default function ClientPortalPage() {
           projectId: ticketForm.projectId || null,
           phaseId: ticketForm.phaseId || null,
           category: ticketForm.category,
-          priority: ticketForm.priority,
+          severity: ticketForm.severity,
           title: ticketForm.title.trim(),
           description: ticketForm.description.trim(),
+          ...(ticketForm.requesterName.trim()
+            ? { requesterName: ticketForm.requesterName.trim() }
+            : {}),
+          ...(ticketForm.requesterEmail.trim()
+            ? { requesterEmail: ticketForm.requesterEmail.trim() }
+            : {}),
         },
       });
       pushToast({
         variant: 'success',
         title: `Ticket ${created.ticketNumber} submitted`,
-        description: 'Our engineering team has been notified.',
+        description: created.slaTargetLabel ?? undefined,
       });
-      setTicketModalOpen(false);
-      setActiveTab('tickets');
+      setSubmittedTicket(created);
       await loadWorkspaceData();
-      setActiveTicket(created);
     } catch (err) {
       pushToast({
         variant: 'error',
@@ -356,7 +430,7 @@ export default function ClientPortalPage() {
     }
   };
 
-  const selectedModalProject = useMemo(
+  const selectedFormProject = useMemo(
     () => projects.find((p) => p.id === ticketForm.projectId) || null,
     [projects, ticketForm.projectId]
   );
@@ -371,9 +445,7 @@ export default function ClientPortalPage() {
     [tickets]
   );
 
-  const horizontalLogoSrc =
-    theme === 'dark' ? '/thea_light_horizontal.png' : '/thea_dark_horizontal.png';
-  const stackedLogoSrc =
+  const brandLogoSrc =
     theme === 'dark' ? '/dark_tranStacked_logo.png' : '/light_tranStacked_logo.png';
 
   if (checkingSession) {
@@ -394,7 +466,7 @@ export default function ClientPortalPage() {
     return (
       <div className="relative flex min-h-[100dvh] flex-col justify-between bg-hq-canvas px-4 py-6 text-hq-textPrimary">
         <header className="mx-auto flex w-full max-w-5xl items-center justify-between">
-          <img src={horizontalLogoSrc} alt="Thea Solutions" className="h-7 w-auto object-contain" />
+          <img src={brandLogoSrc} alt="Thea Solutions" className="h-10 w-auto object-contain" />
           <button
             type="button"
             onClick={toggleTheme}
@@ -412,9 +484,9 @@ export default function ClientPortalPage() {
             <div className="p-6 sm:p-8">
               <div className="flex flex-col items-center text-center">
                 <img
-                  src={stackedLogoSrc}
+                  src={brandLogoSrc}
                   alt="Thea Solutions"
-                  className="h-14 w-auto object-contain"
+                  className="h-16 w-auto object-contain"
                 />
                 <h1 className="mt-4 font-ds-display text-2xl font-semibold tracking-[-0.02em] text-hq-textPrimary">
                   Client Delivery Portal
@@ -541,7 +613,7 @@ export default function ClientPortalPage() {
       <header className="sticky top-0 z-20 border-b border-hq-borderSubtle bg-hq-surface/95 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
-            <img src={horizontalLogoSrc} alt="Thea Solutions" className="h-6 w-auto object-contain shrink-0" />
+            <img src={brandLogoSrc} alt="Thea Solutions" className="h-10 w-auto object-contain shrink-0" />
             <span className="hidden sm:inline-block h-5 w-px bg-hq-borderSubtle" />
             <span className="inline-flex items-center gap-1.5 rounded-full border border-hq-brand/35 bg-hq-brand/10 px-3 py-1 text-xs font-semibold text-hq-brandSoft truncate">
               <Building2 className="h-3.5 w-3.5 shrink-0" />
@@ -571,14 +643,14 @@ export default function ClientPortalPage() {
         </div>
 
         {/* Client Sub-Navigation Tabs */}
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 sm:px-6 border-t border-hq-borderSubtle/70">
-          <div role="tablist" className="flex gap-1">
+        <div className="mx-auto flex flex-wrap max-w-6xl items-center justify-between gap-2 px-4 sm:px-6 border-t border-hq-borderSubtle/70">
+          <div role="tablist" className="flex flex-wrap gap-1">
             <button
               type="button"
               role="tab"
               aria-selected={activeTab === 'projects'}
               onClick={() => setActiveTab('projects')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
                 activeTab === 'projects'
                   ? 'border-hq-brandVibrant text-hq-textPrimary'
                   : 'border-transparent text-hq-textSecondary hover:text-hq-textPrimary'
@@ -590,9 +662,23 @@ export default function ClientPortalPage() {
             <button
               type="button"
               role="tab"
+              aria-selected={activeTab === 'submit'}
+              onClick={() => openSubmitTicketForProject(ticketForm.projectId)}
+              className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
+                activeTab === 'submit'
+                  ? 'border-hq-brandVibrant text-hq-textPrimary'
+                  : 'border-transparent text-hq-textSecondary hover:text-hq-textPrimary'
+              }`}
+            >
+              <FileText className="h-3.5 w-3.5" />
+              <span>Submit Ticket</span>
+            </button>
+            <button
+              type="button"
+              role="tab"
               aria-selected={activeTab === 'tickets'}
               onClick={() => setActiveTab('tickets')}
-              className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-2 border-b-2 px-3.5 py-2.5 text-xs font-semibold transition-colors ${
                 activeTab === 'tickets'
                   ? 'border-hq-brandVibrant text-hq-textPrimary'
                   : 'border-transparent text-hq-textSecondary hover:text-hq-textPrimary'
@@ -609,7 +695,7 @@ export default function ClientPortalPage() {
             className="hq-btn-primary inline-flex h-8 items-center gap-1.5 px-3.5 text-xs my-1.5"
           >
             <Plus className="h-3.5 w-3.5" />
-            <span>Submit Ticket</span>
+            <span>New Request</span>
           </button>
         </div>
       </header>
@@ -745,6 +831,99 @@ export default function ClientPortalPage() {
                             </p>
                           </div>
                         </div>
+
+                        {/* Project SLA Plan & Engineering Hours */}
+                        <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface/60 p-4 space-y-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <ShieldCheck className="h-4 w-4 text-hq-brandSoft shrink-0" />
+                              <span className="text-xs font-semibold text-hq-textPrimary">
+                                Support SLA: {project.sla.planLabel} Plan
+                              </span>
+                              <StatusPill tone={slaPlanTone(project.sla.plan, project.sla.isActive)}>
+                                {project.sla.plan}
+                              </StatusPill>
+                              {project.sla.plan !== 'NONE' && !project.sla.isActive && (
+                                <StatusPill tone="out">Expired</StatusPill>
+                              )}
+                            </div>
+                            <span className="font-ds-mono text-[11px] text-hq-textSecondary">
+                              {project.sla.coverageLabel}
+                            </span>
+                          </div>
+
+                          {project.sla.targets ? (
+                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
+                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                                <span className="font-ds-mono text-[11px] text-hq-out font-semibold">
+                                  P1 Critical
+                                </span>
+                                <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                                  {project.sla.targets.P1.label}
+                                </span>
+                              </div>
+                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                                <span className="font-ds-mono text-[11px] text-hq-warn font-semibold">
+                                  P2 Major
+                                </span>
+                                <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                                  {project.sla.targets.P2.label}
+                                </span>
+                              </div>
+                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                                <span className="font-ds-mono text-[11px] text-hq-textSecondary font-semibold">
+                                  P3 Routine
+                                </span>
+                                <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                                  {project.sla.targets.P3.label}
+                                </span>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-xs text-hq-textSecondary">
+                              Best-effort support without guaranteed SLA response targets.
+                            </p>
+                          )}
+
+                          {project.sla.monthlyHours > 0 && (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-xs">
+                                <span className="text-hq-textSecondary">
+                                  Monthly Engineering Allowance
+                                </span>
+                                <span className="font-ds-mono font-semibold tabular-nums text-hq-textPrimary">
+                                  {project.sla.hoursUsedThisMonth} / {project.sla.monthlyHours} hrs used
+                                  ({project.sla.hoursRemainingThisMonth} hrs left)
+                                </span>
+                              </div>
+                              <div className="h-2 w-full overflow-hidden rounded-full bg-hq-subtle border border-hq-borderSubtle">
+                                <div
+                                  className={`h-full transition-all ${
+                                    project.sla.hoursUsedThisMonth >= project.sla.monthlyHours
+                                      ? 'bg-red-500'
+                                      : 'bg-hq-brand'
+                                  }`}
+                                  style={{
+                                    width: `${Math.min(
+                                      100,
+                                      Math.round(
+                                        (project.sla.hoursUsedThisMonth /
+                                          project.sla.monthlyHours) *
+                                          100
+                                      )
+                                    )}%`,
+                                  }}
+                                />
+                              </div>
+                            </div>
+                          )}
+
+                          {project.sla.plan !== 'NONE' && !project.sla.isActive && (
+                            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+                              Your support agreement window has ended. New requests are handled on a best-effort basis until renewed.
+                            </div>
+                          )}
+                        </div>
                       </div>
 
                       {/* Expanded Phase-by-Phase Delivery Timeline */}
@@ -868,8 +1047,407 @@ export default function ClientPortalPage() {
               </div>
             )}
           </div>
+        ) : activeTab === 'submit' ? (
+          /* TAB 2: GOOGLE-FORM SUPPORT INTAKE */
+          <div className="mx-auto max-w-3xl space-y-4 pb-8">
+            {submittedTicket ? (
+              <div className="hq-card overflow-hidden border-hq-brand/40">
+                <div className="h-2 w-full bg-gradient-to-r from-hq-brand via-hq-brandVibrant to-hq-brand" />
+                <div className="p-6 sm:p-8 space-y-5">
+                  <div className="flex items-start gap-3">
+                    <CheckCircle2 className="h-7 w-7 text-hq-in shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <span className="font-ds-mono text-xs uppercase tracking-wider text-hq-textMuted">
+                        Support Request Recorded
+                      </span>
+                      <h1 className="font-ds-display text-2xl font-semibold text-hq-textPrimary">
+                        {submittedTicket.ticketNumber} — {submittedTicket.title}
+                      </h1>
+                      <p className="text-sm text-hq-textSecondary">
+                        Your request has been logged with our engineering team and synced to your Client Portal.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 text-xs">
+                    <div>
+                      <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                        Severity Level
+                      </span>
+                      <div className="mt-1">
+                        <StatusPill tone={SEVERITY_META[submittedTicket.severity].tone}>
+                          {SEVERITY_META[submittedTicket.severity].shortLabel}
+                        </StatusPill>
+                      </div>
+                    </div>
+                    <div>
+                      <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                        SLA Commitment
+                      </span>
+                      <p className="mt-1 font-semibold text-hq-textPrimary">
+                        {submittedTicket.slaPlan} · {submittedTicket.slaTargetLabel || 'Best effort'}
+                      </p>
+                    </div>
+                    <div>
+                      <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                        Target First Response
+                      </span>
+                      <p className="mt-1 font-ds-mono text-hq-textPrimary">
+                        {submittedTicket.slaResponseDueAt
+                          ? formatDateTime(submittedTicket.slaResponseDueAt)
+                          : 'Best effort'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-3 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveTab('tickets');
+                        void openTicketDetail(submittedTicket);
+                      }}
+                      className="hq-btn-primary inline-flex h-10 items-center gap-2 px-5 text-xs"
+                    >
+                      <MessageSquare className="h-3.5 w-3.5" />
+                      <span>View Ticket Thread</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={resetTicketForm}
+                      className="hq-btn-secondary inline-flex h-10 items-center gap-2 px-4 text-xs"
+                    >
+                      <RotateCcw className="h-3.5 w-3.5" />
+                      <span>Submit Another Request</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <form onSubmit={handleSubmitTicket} className="space-y-4">
+                {/* Google-Form Header Banner Card */}
+                <div className="hq-card overflow-hidden">
+                  <div className="h-2.5 w-full bg-gradient-to-r from-hq-brand via-hq-brandVibrant to-hq-brand" />
+                  <div className="p-6 space-y-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-ds-mono text-[11px] uppercase tracking-wider text-hq-brandSoft">
+                        Thea Solutions Client Support Intake
+                      </span>
+                      <span className="font-ds-mono text-[11px] text-hq-textMuted">
+                        {session.accountName}
+                      </span>
+                    </div>
+                    <h1 className="font-ds-display text-2xl font-semibold text-hq-textPrimary">
+                      Submit a Support or Change Request
+                    </h1>
+                    <p className="text-sm text-hq-textSecondary leading-relaxed">
+                      Tell us which project needs attention, select the operational severity, and describe what happened. Response targets adjust automatically to your project SLA plan.
+                    </p>
+                    <p className="font-ds-mono text-[11px] text-hq-out pt-1">
+                      * Indicates required question
+                    </p>
+                  </div>
+                </div>
+
+                {/* Card 1: Project, Phase & Live SLA Preview */}
+                <section className="hq-card p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-hq-textPrimary">
+                      1. Which project and delivery phase is this related to?
+                    </h2>
+                    <p className="mt-0.5 text-xs text-hq-textSecondary">
+                      Choose a specific engagement so our assigned engineering pod receives immediate context.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                        Project / Engagement
+                      </label>
+                      <select
+                        value={ticketForm.projectId}
+                        onChange={(e) =>
+                          setTicketForm({ ...ticketForm, projectId: e.target.value, phaseId: '' })
+                        }
+                        className="hq-input h-10 w-full px-3 text-sm"
+                      >
+                        <option value="">General Account Support (No Specific Project)</option>
+                        {projects.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.code} — {p.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                        Related Phase (Optional)
+                      </label>
+                      <select
+                        disabled={!selectedFormProject}
+                        value={ticketForm.phaseId}
+                        onChange={(e) => setTicketForm({ ...ticketForm, phaseId: e.target.value })}
+                        className="hq-input h-10 w-full px-3 text-sm disabled:opacity-50"
+                      >
+                        <option value="">All / Not Phase-Specific</option>
+                        {(selectedFormProject?.phases || []).map((ph) => (
+                          <option key={ph.id} value={ph.id}>
+                            Phase {String(ph.order).padStart(2, '0')} — {ph.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  {selectedFormProject && (
+                    <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-2">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck className="h-4 w-4 text-hq-brandSoft shrink-0" />
+                          <span className="text-xs font-semibold text-hq-textPrimary">
+                            Active Coverage: {selectedFormProject.sla.planLabel} Plan
+                          </span>
+                          <StatusPill
+                            tone={slaPlanTone(
+                              selectedFormProject.sla.plan,
+                              selectedFormProject.sla.isActive
+                            )}
+                          >
+                            {selectedFormProject.sla.plan}
+                          </StatusPill>
+                        </div>
+                        {selectedFormProject.sla.monthlyHours > 0 && (
+                          <span className="font-ds-mono text-[11px] tabular-nums text-hq-textSecondary">
+                            {selectedFormProject.sla.hoursRemainingThisMonth} /{' '}
+                            {selectedFormProject.sla.monthlyHours}h remaining this month
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-hq-textSecondary">
+                        {selectedFormProject.sla.coverageLabel}
+                      </p>
+                      {selectedFormProject.sla.plan !== 'NONE' &&
+                        !selectedFormProject.sla.isActive && (
+                          <p className="text-xs text-red-700">
+                            This project SLA agreement has expired; requests default to best-effort response until renewed.
+                          </p>
+                        )}
+                    </div>
+                  )}
+                </section>
+
+                {/* Card 2: Severity Radio Cards (P1 / P2 / P3) */}
+                <section className="hq-card p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-hq-textPrimary">
+                      2. How urgent is this impact on your operations? <span className="text-hq-out">*</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-hq-textSecondary">
+                      Each severity maps directly to your selected project&apos;s SLA response target.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    {SEVERITY_ORDER.map((sev) => {
+                      const meta = SEVERITY_META[sev];
+                      const selected = ticketForm.severity === sev;
+                      const projectTarget = selectedFormProject?.sla.targets?.[sev];
+                      return (
+                        <label
+                          key={sev}
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                            selected
+                              ? 'border-hq-brand bg-hq-brand/10'
+                              : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderDefault'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="ticket-severity"
+                            value={sev}
+                            checked={selected}
+                            onChange={() => setTicketForm({ ...ticketForm, severity: sev })}
+                            className="mt-1 h-4 w-4 accent-[#5F1F2F]"
+                          />
+                          <div className="flex-1 min-w-0 space-y-1">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <span className="text-sm font-semibold text-hq-textPrimary">
+                                {meta.shortLabel}
+                              </span>
+                              <StatusPill tone={projectTarget ? meta.tone : 'neutral'}>
+                                {projectTarget
+                                  ? `Target: ${projectTarget.label}`
+                                  : 'Best effort'}
+                              </StatusPill>
+                            </div>
+                            <p className="text-xs text-hq-textSecondary leading-relaxed">
+                              {meta.description}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Card 3: Request Category */}
+                <section className="hq-card p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-hq-textPrimary">
+                      3. What type of request is this? <span className="text-hq-out">*</span>
+                    </h2>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+                    {CATEGORY_CARDS.map((cat) => {
+                      const selected = ticketForm.category === cat.value;
+                      return (
+                        <label
+                          key={cat.value}
+                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                            selected
+                              ? 'border-hq-brand bg-hq-brand/10'
+                              : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderDefault'
+                          }`}
+                        >
+                          <input
+                            type="radio"
+                            name="ticket-category"
+                            value={cat.value}
+                            checked={selected}
+                            onChange={() =>
+                              setTicketForm({ ...ticketForm, category: cat.value })
+                            }
+                            className="mt-0.5 h-4 w-4 accent-[#5F1F2F]"
+                          />
+                          <div className="space-y-0.5">
+                            <span className="block text-xs font-semibold text-hq-textPrimary">
+                              {cat.label}
+                            </span>
+                            <span className="block text-[11px] text-hq-textSecondary leading-snug">
+                              {cat.hint}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* Card 4: Subject & Description */}
+                <section className="hq-card p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-hq-textPrimary">
+                      4. Describe the issue or request <span className="text-hq-out">*</span>
+                    </h2>
+                    <p className="mt-0.5 text-xs text-hq-textSecondary">
+                      Include page names, error codes, or steps to reproduce so we can investigate immediately.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                      Short Subject <span className="text-hq-out">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      maxLength={180}
+                      value={ticketForm.title}
+                      onChange={(e) => setTicketForm({ ...ticketForm, title: e.target.value })}
+                      placeholder="e.g., Cold-chain CSV export timing out on Mandalay depot filter"
+                      className="hq-input h-11 w-full px-3.5 text-sm"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                      Detailed Description <span className="text-hq-out">*</span>
+                    </label>
+                    <textarea
+                      rows={5}
+                      required
+                      value={ticketForm.description}
+                      onChange={(e) =>
+                        setTicketForm({ ...ticketForm, description: e.target.value })
+                      }
+                      placeholder="What happened, what you expected instead, and any affected users or timeframes..."
+                      className="hq-input w-full px-3.5 py-2.5 text-sm"
+                    />
+                  </div>
+                </section>
+
+                {/* Card 5: Contact Confirmation */}
+                <section className="hq-card p-6 space-y-4">
+                  <div>
+                    <h2 className="text-sm font-semibold text-hq-textPrimary">
+                      5. Contact details for updates
+                    </h2>
+                    <p className="mt-0.5 text-xs text-hq-textSecondary">
+                      Leave as-is to use your portal sign-in identity, or specify a teammate for replies.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                        Your Name
+                      </label>
+                      <input
+                        type="text"
+                        value={ticketForm.requesterName}
+                        onChange={(e) =>
+                          setTicketForm({ ...ticketForm, requesterName: e.target.value })
+                        }
+                        placeholder={session.requesterName || 'Your full name'}
+                        className="hq-input h-10 w-full px-3 text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1.5 block text-xs font-medium text-hq-textPrimary">
+                        Your Email
+                      </label>
+                      <input
+                        type="email"
+                        value={ticketForm.requesterEmail}
+                        onChange={(e) =>
+                          setTicketForm({ ...ticketForm, requesterEmail: e.target.value })
+                        }
+                        placeholder={session.requesterEmail || 'you@company.com'}
+                        className="hq-input h-10 w-full px-3 text-sm"
+                      />
+                    </div>
+                  </div>
+                </section>
+
+                {/* Form Action Footer */}
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <button
+                    type="submit"
+                    disabled={
+                      submittingTicket || !ticketForm.title.trim() || !ticketForm.description.trim()
+                    }
+                    className="hq-btn-primary inline-flex h-11 items-center gap-2 px-6 text-sm"
+                  >
+                    <Send className="h-4 w-4" />
+                    <span>{submittingTicket ? 'Submitting Request...' : 'Submit Ticket'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={resetTicketForm}
+                    className="inline-flex h-10 items-center gap-1.5 px-3 text-xs font-medium text-hq-textSecondary hover:text-hq-textPrimary"
+                  >
+                    <RotateCcw className="h-3.5 w-3.5" />
+                    <span>Clear form</span>
+                  </button>
+                </div>
+              </form>
+            )}
+          </div>
         ) : (
-          /* TAB 2: CLIENT SUPPORT TICKETS */
+          /* TAB 3: CLIENT SUPPORT TICKETS */
           <div className="space-y-5">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -930,16 +1508,16 @@ export default function ClientPortalPage() {
                   />
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[780px] border-collapse text-left">
+                <div className="hq-scroll-table max-h-[540px]">
+                  <table className="w-full min-w-[860px] border-collapse text-left">
                     <thead>
                       <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase text-hq-textMuted">
                         <th className="px-4 py-3 whitespace-nowrap">Ticket #</th>
                         <th className="px-4 py-3">Subject &amp; Project</th>
                         <th className="px-4 py-3 whitespace-nowrap">Category</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Priority</th>
+                        <th className="px-4 py-3 whitespace-nowrap">Severity</th>
                         <th className="px-4 py-3 whitespace-nowrap">Status</th>
-                        <th className="px-4 py-3 whitespace-nowrap">Last Updated</th>
+                        <th className="px-4 py-3 whitespace-nowrap">SLA Target</th>
                         <th className="px-4 py-3 text-right whitespace-nowrap">Details</th>
                       </tr>
                     </thead>
@@ -963,15 +1541,27 @@ export default function ClientPortalPage() {
                             {tkt.category.replace('_', ' ')}
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
-                            <StatusPill tone={priorityTone(tkt.priority)}>{tkt.priority}</StatusPill>
+                            <StatusPill tone={SEVERITY_META[tkt.severity].tone}>
+                              {SEVERITY_META[tkt.severity].shortLabel}
+                            </StatusPill>
                           </td>
                           <td className="px-4 py-3 whitespace-nowrap">
                             <StatusPill tone={ticketStatusTone(tkt.status)}>
                               {tkt.status.replace(/_/g, ' ')}
                             </StatusPill>
                           </td>
-                          <td className="px-4 py-3 font-ds-mono text-xs tabular-nums text-hq-textSecondary whitespace-nowrap">
-                            {formatDateShort(tkt.updatedAt)}
+                          <td className="px-4 py-3 text-xs whitespace-nowrap">
+                            <div className="flex items-center gap-1.5">
+                              <StatusPill tone={slaPlanTone(tkt.slaPlan, tkt.slaPlan !== 'NONE')}>
+                                {tkt.slaPlan}
+                              </StatusPill>
+                              <StatusPill tone={slaStatusMeta(tkt.slaStatus).tone}>
+                                {slaStatusMeta(tkt.slaStatus).label}
+                              </StatusPill>
+                            </div>
+                            <div className="mt-1 font-ds-mono text-[10px] text-hq-textMuted">
+                              {tkt.slaTargetLabel || 'Best effort'}
+                            </div>
                           </td>
                           <td className="px-4 py-3 text-right whitespace-nowrap">
                             <button
@@ -996,135 +1586,6 @@ export default function ClientPortalPage() {
         )}
       </main>
 
-      {/* Client Submit Ticket Modal */}
-      <Modal
-        open={ticketModalOpen}
-        onClose={() => setTicketModalOpen(false)}
-        title="Submit Support or Change Request Ticket"
-        subtitle={`Workspace: ${session.accountName}`}
-        maxWidthClass="max-w-xl"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setTicketModalOpen(false)}
-              className="hq-btn-secondary h-9 px-4 text-xs"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              form="client-ticket-form"
-              disabled={submittingTicket}
-              className="hq-btn-primary h-9 px-5 text-xs"
-            >
-              {submittingTicket ? 'Submitting...' : 'Submit Ticket'}
-            </button>
-          </>
-        }
-      >
-        <form id="client-ticket-form" onSubmit={handleSubmitTicket} className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Project</label>
-              <select
-                value={ticketForm.projectId}
-                onChange={(e) =>
-                  setTicketForm({ ...ticketForm, projectId: e.target.value, phaseId: '' })
-                }
-                className="hq-input h-10 w-full px-3 text-sm"
-              >
-                <option value="">General Account Support</option>
-                {projects.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.code} — {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">
-                Related Phase (Optional)
-              </label>
-              <select
-                disabled={!selectedModalProject}
-                value={ticketForm.phaseId}
-                onChange={(e) => setTicketForm({ ...ticketForm, phaseId: e.target.value })}
-                className="hq-input h-10 w-full px-3 text-sm"
-              >
-                <option value="">All / Not Phase-Specific</option>
-                {(selectedModalProject?.phases || []).map((ph) => (
-                  <option key={ph.id} value={ph.id}>
-                    Phase {String(ph.order).padStart(2, '0')} — {ph.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Category</label>
-              <select
-                value={ticketForm.category}
-                onChange={(e) =>
-                  setTicketForm({ ...ticketForm, category: e.target.value as TicketCategory })
-                }
-                className="hq-input h-10 w-full px-3 font-ds-mono text-xs"
-              >
-                <option value="SUPPORT">SUPPORT</option>
-                <option value="BUG">BUG</option>
-                <option value="FEATURE_REQUEST">FEATURE REQUEST</option>
-                <option value="INFRASTRUCTURE">INFRASTRUCTURE</option>
-                <option value="BILLING">BILLING</option>
-                <option value="TRAINING">TRAINING</option>
-              </select>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Priority</label>
-              <select
-                value={ticketForm.priority}
-                onChange={(e) =>
-                  setTicketForm({ ...ticketForm, priority: e.target.value as TicketPriority })
-                }
-                className="hq-input h-10 w-full px-3 font-ds-mono text-xs"
-              >
-                <option value="LOW">LOW</option>
-                <option value="MEDIUM">MEDIUM</option>
-                <option value="HIGH">HIGH</option>
-                <option value="URGENT">URGENT</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-hq-textSecondary">Subject *</label>
-            <input
-              type="text"
-              required
-              value={ticketForm.title}
-              onChange={(e) => setTicketForm({ ...ticketForm, title: e.target.value })}
-              placeholder="Brief summary of your issue or request"
-              className="hq-input h-10 w-full px-3 text-sm"
-            />
-          </div>
-
-          <div>
-            <label className="mb-1 block text-xs font-medium text-hq-textSecondary">
-              Detailed Description *
-            </label>
-            <textarea
-              rows={5}
-              required
-              value={ticketForm.description}
-              onChange={(e) => setTicketForm({ ...ticketForm, description: e.target.value })}
-              placeholder="Include steps to reproduce, expected outcome, or scope notes..."
-              className="hq-input w-full px-3 py-2 text-sm"
-            />
-          </div>
-        </form>
-      </Modal>
-
       {/* Client Ticket Detail Drawer */}
       <SlideOver
         open={Boolean(activeTicket)}
@@ -1139,8 +1600,14 @@ export default function ClientPortalPage() {
               <StatusPill tone={ticketStatusTone(activeTicket.status)}>
                 {activeTicket.status.replace(/_/g, ' ')}
               </StatusPill>
-              <StatusPill tone={priorityTone(activeTicket.priority)}>
-                {activeTicket.priority}
+              <StatusPill tone={SEVERITY_META[activeTicket.severity].tone}>
+                {SEVERITY_META[activeTicket.severity].shortLabel}
+              </StatusPill>
+              <StatusPill tone={slaPlanTone(activeTicket.slaPlan, activeTicket.slaPlan !== 'NONE')}>
+                {activeTicket.slaPlan}
+              </StatusPill>
+              <StatusPill tone={slaStatusMeta(activeTicket.slaStatus).tone}>
+                {slaStatusMeta(activeTicket.slaStatus).label}
               </StatusPill>
               <StatusPill tone="neutral">{activeTicket.category.replace('_', ' ')}</StatusPill>
               {activeTicket.assignedAssociateName && (
@@ -1148,6 +1615,35 @@ export default function ClientPortalPage() {
                   Assigned: <strong className="text-hq-textPrimary">{activeTicket.assignedAssociateName}</strong>
                 </span>
               )}
+            </div>
+
+            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
+              <div>
+                <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                  SLA Response Target
+                </span>
+                <span className="font-semibold text-hq-textPrimary">
+                  {activeTicket.slaTargetLabel || 'Best effort'}
+                </span>
+              </div>
+              <div>
+                <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                  Coverage Window
+                </span>
+                <span className="text-hq-textSecondary">{activeTicket.slaCoverageLabel}</span>
+              </div>
+              <div>
+                <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
+                  Response Status
+                </span>
+                <span className="font-ds-mono text-hq-textPrimary">
+                  {formatSlaCountdown(
+                    activeTicket.slaResponseDueAt,
+                    activeTicket.firstRespondedAt,
+                    activeTicket.slaStatus
+                  )}
+                </span>
+              </div>
             </div>
 
             <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-2">

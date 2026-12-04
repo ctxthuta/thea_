@@ -65,8 +65,12 @@ export function createApp(): Hono<AppEnv> {
     throw AppError.notFound(`Endpoint ${c.req.method} ${c.req.path} does not exist.`);
   });
 
-  // Serve compiled ../hq-portal/dist statically with SPA fallback when present
-  const portalDistDir = resolve(import.meta.dir, '../..', 'hq-portal', 'dist');
+  // Serve compiled SPA assets from hq-api/public (Vercel build) or ../hq-portal/dist (local preview)
+  const vercelPublicDir = resolve(import.meta.dir, '..', 'public');
+  const workspaceDistDir = resolve(import.meta.dir, '../..', 'hq-portal', 'dist');
+  const portalDistDir = existsSync(join(vercelPublicDir, 'index.html'))
+    ? vercelPublicDir
+    : workspaceDistDir;
   const portalIndexPath = join(portalDistDir, 'index.html');
 
   if (existsSync(portalIndexPath)) {

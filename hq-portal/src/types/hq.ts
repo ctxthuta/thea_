@@ -19,11 +19,35 @@ export interface AuthUser {
   permissions?: string[];
 }
 
+export interface PermissionOverridesDTO {
+  grants: string[];
+  denies: string[];
+}
+
+export interface RbacModuleCatalogItem {
+  module: string;
+  label: string;
+  permissions: Array<{
+    key: string;
+    label: string;
+    description: string;
+    sensitive?: boolean;
+  }>;
+}
+
+export interface RbacCatalogDTO {
+  roles: DbUserRole[];
+  modules: RbacModuleCatalogItem[];
+  roleDefaults: Record<DbUserRole, string[]>;
+}
+
 export interface UserDTO {
   id: string;
   email: string;
   name: string;
   role: DbUserRole;
+  permissionOverrides?: PermissionOverridesDTO;
+  permissions?: string[];
   status: 'ACTIVE' | 'DISABLED';
   version: number;
   lastLoginAt: string | null;
@@ -67,9 +91,19 @@ export interface ExchangeRateDTO {
   rate: string;
   source: string;
   notes?: string;
+  isLocked?: boolean;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface CurrencyConfigDTO {
+  baseCurrency: CurrencyCode;
+  lcyCurrency: CurrencyCode;
+  acyCurrency: CurrencyCode;
+  fiscalYearStartMonth: number;
+  fxTranslationBasis: 'HISTORICAL_ENTRY_DATE';
+  latestRate: ExchangeRateDTO | null;
 }
 
 export interface ResolvedFxRateDTO {
@@ -164,6 +198,8 @@ export interface JournalLineDTO {
   creditOrig: string;
   debitBase?: string;
   creditBase?: string;
+  debitDisplay?: string;
+  creditDisplay?: string;
 }
 
 export interface JournalEntryDTO {
@@ -174,8 +210,12 @@ export interface JournalEntryDTO {
   entryDate: string;
   currency: CurrencyCode;
   baseCurrency: CurrencyCode;
+  displayCurrency?: CurrencyCode;
   fxRateUsed: string;
   fxRateDate: string;
+  displayFxRate?: string;
+  displayFxDate?: string;
+  fxTranslationBasis?: 'HISTORICAL_ENTRY_DATE';
   description: string;
   reference?: string;
   associateId?: string | null;
@@ -184,6 +224,8 @@ export interface JournalEntryDTO {
   totalCreditOrig: string;
   totalDebitBase: string;
   totalCreditBase: string;
+  totalDebitDisplay?: string;
+  totalCreditDisplay?: string;
   reversedByEntryId?: string | null;
   reversesEntryId?: string | null;
   version: number;
@@ -195,6 +237,12 @@ export interface JournalEntryDTO {
 }
 
 export type BudgetPeriodType = 'MONTHLY' | 'QUARTERLY';
+export type BudgetAllocationMethod =
+  | 'FIXED'
+  | 'EQUAL_SPLIT'
+  | 'PRIOR_ACTUAL'
+  | 'MILESTONE'
+  | 'USAGE_CAP';
 
 export interface BudgetDTO {
   id: string;
@@ -204,6 +252,12 @@ export interface BudgetDTO {
   currency: CurrencyCode;
   targetAmount: string;
   notes?: string;
+  budgetName?: string;
+  dimensionDepartment?: string;
+  dimensionCostCenter?: string;
+  dimensionProject?: string;
+  ownerName?: string;
+  allocationMethod?: BudgetAllocationMethod;
   version: number;
   createdAt: string;
   updatedAt: string;
@@ -213,15 +267,30 @@ export interface BudgetVsActualRow {
   accountCode: string;
   accountName: string;
   category: CoaCategory;
+  currency?: CurrencyCode;
+  targetOrig?: string;
   targetBase: string;
   actualBase: string;
   varianceBase: string;
   variancePct: string | number;
+  notes?: string;
+  budgetName?: string;
+  dimensionDepartment?: string;
+  dimensionCostCenter?: string;
+  dimensionProject?: string;
+  ownerName?: string;
+  allocationMethod?: BudgetAllocationMethod;
+  version?: number;
+  updatedAt?: string;
 }
 
 export interface BudgetVsActualReport {
   periodKey: string;
+  periodType?: BudgetPeriodType;
+  dateFrom?: string;
+  dateTo?: string;
   baseCurrency: CurrencyCode;
+  displayCurrency?: CurrencyCode;
   rows: BudgetVsActualRow[];
 }
 
@@ -346,7 +415,7 @@ export interface ExecutiveOverviewDTO {
   }>;
 }
 
-export type AssociateType = 'contractor' | 'freelancer' | 'advisor' | 'executive';
+export type AssociateType = 'contractor' | 'freelancer';
 export type AssociateStatus = 'ACTIVE' | 'INACTIVE' | 'REVOKED';
 
 export interface AssociateEducation {
@@ -396,7 +465,6 @@ export type CompensationRateType =
   | 'DAILY'
   | 'HOURLY'
   | 'MILESTONE'
-  | 'ADVISORY'
   | 'NONE';
 
 export interface AssociateCompensation {
@@ -658,6 +726,38 @@ export type ProjectHealth = 'ON_TRACK' | 'AT_RISK' | 'DELAYED';
 export type PhaseStatus = 'UPCOMING' | 'IN_PROGRESS' | 'COMPLETED' | 'DELAYED';
 export type MilestoneStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' | 'AT_RISK';
 
+export type SlaPlan = 'NONE' | 'BASIC' | 'STANDARD' | 'PREMIUM' | 'CUSTOM';
+export type TicketSeverity = 'P1' | 'P2' | 'P3';
+export type SlaCoverage = 'WEEKDAY_09_18' | 'WEEKDAY_08_20' | 'ALWAYS_24X7';
+export type SlaStatus = 'NO_SLA' | 'ON_TRACK' | 'AT_RISK' | 'BREACHED' | 'MET' | 'MET_LATE';
+
+export interface ProjectSlaView {
+  plan: SlaPlan;
+  planLabel: string;
+  monthlyFeeMmk: number | null;
+  monthlyHours: number;
+  startDate: string | null;
+  endDate: string | null;
+  isActive: boolean;
+  coverageLabel: string;
+  targets: Record<TicketSeverity, { minutes: number; label: string }> | null;
+  hoursUsedThisMonth: number;
+  hoursRemainingThisMonth: number;
+}
+
+export interface ProjectSlaInput {
+  plan: SlaPlan;
+  startDate?: string | null;
+  endDate?: string | null;
+  monthlyHours?: number;
+  custom?: {
+    p1Minutes: number;
+    p2Minutes: number;
+    p3Minutes: number;
+    coverage: SlaCoverage;
+  };
+}
+
 export interface ProjectMilestoneDTO {
   id: string;
   title: string;
@@ -697,6 +797,7 @@ export interface ProjectDTO {
   targetEndDate: string;
   overallProgressPct: number;
   openTicketCount: number;
+  sla: ProjectSlaView;
   phases: ProjectPhaseDTO[];
   version: number;
   createdBy?: string;
@@ -744,13 +845,22 @@ export interface TicketDTO {
   description: string;
   category: TicketCategory;
   priority: TicketPriority;
+  severity: TicketSeverity;
   status: TicketStatus;
   source?: 'CLIENT_PORTAL' | 'INTERNAL' | 'EMAIL';
   requesterName: string;
   requesterEmail: string;
   assignedAssociateId: string | null;
   assignedAssociateName: string | null;
+  slaPlan: SlaPlan;
+  slaTargetMinutes: number | null;
+  slaTargetLabel: string | null;
+  slaCoverageLabel: string | null;
   slaDueAt: string | null;
+  slaResponseDueAt: string | null;
+  firstRespondedAt: string | null;
+  slaStatus: SlaStatus;
+  engineeringHours: number;
   resolvedAt: string | null;
   comments: TicketCommentDTO[];
   version: number;
@@ -766,6 +876,8 @@ export interface TicketSummaryDTO {
   resolved: number;
   closed: number;
   urgentOpen: number;
+  slaBreached: number;
+  slaAtRisk: number;
 }
 
 export interface ClientPortalSessionDTO {
@@ -789,6 +901,7 @@ export interface ClientProjectDTO {
   targetEndDate: string;
   overallProgressPct: number;
   openTicketCount: number;
+  sla: ProjectSlaView;
   phases: ProjectPhaseDTO[];
   updatedAt: string;
 }

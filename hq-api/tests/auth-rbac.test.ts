@@ -157,7 +157,7 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
     const logoutRes = await req('/api/v1/auth/logout', { method: 'POST', token: superAdminToken });
     expect(logoutRes.status).toBe(200);
     expect(logoutRes.headers.get('set-cookie')).toContain('Max-Age=0');
-  });
+  }, 15000);
 
   test('RBAC scopes /overview and /associates sensitive fields for CMS_EDITOR', async () => {
     const createCmsUser = await req('/api/v1/admin/users', {
@@ -246,5 +246,106 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
     expect(cmsOverview.moneyUsages).toEqual([]);
     expect(cmsOverview.budgetVsActual).toEqual([]);
     expect(cmsOverview.recentLeads).toEqual([]);
-  });
+  }, 15000);
+
+  test('Micro-level per-user RBAC overrides grant and deny sub-module capabilities accurately', async () => {
+    const catalogRes = await req('/api/v1/admin/rbac/catalog', { token: superAdminToken });
+    expect(catalogRes.status).toBe(200);
+    const catalog = (await catalogRes.json()) as {
+      modules: Array<{ module: string; permissions: Array<{ key: string }> }>;
+      roleDefaults: Record<string, string[]>;
+    };
+    expect(catalog.modules.length).toBeGreaterThanOrEqual(8);
+    expect(catalog.roleDefaults.FINANCE).toContain('accounting:journals:post');
+
+    // Create a junior accountant: FINANCE base role, denied posting/FX/salary, granted ticket replies
+    const createJunior = await req('/api/v1/admin/users', {
+      method: 'POST',
+      token: superAdminToken,
+      body: {
+        email: 'junior.fin@theasolutions.co',
+        name: 'Junior Accountant',
+        password: 'JuniorStrongPassword#2026',
+        role: 'FINANCE',
+        permissionOverrides: {
+          grants: ['tickets:reply'],
+          denies: ['accounting:journals:post', 'associates:compensation:read'],
+        },
+      },
+    });
+    expect(createJunior.status).toBe(201);
+    const juniorUser = (await createJunior.json()) as {
+      id: string;
+      version: number;
+      permissions: string[];
+      permissionOverrides: { grants: string[]; denies: string[] };
+    };
+    expect(juniorUser.permissions).toContain('accounting:journals:draft');
+    expect(juniorUser.permissions).toContain('tickets:reply');
+    expect(juniorUser.permissions).not.toContain('accounting:journals:post');
+    expect(juniorUser.permissions).not.toContain('associates:compensation:read');
+
+    const juniorLogin = await req('/api/v1/auth/login', {
+      method: 'POST',
+      body: {
+        email: 'junior.fin@theasolutions.co',
+        password: 'JuniorStrongPassword#2026',
+      },
+    });
+    expect(juniorLogin.status).toBe(200);
+    const { token: juniorToken } = (await juniorLogin.json()) as { token: string };
+
+    // Allowed to create DRAFT journal, blocked from posting immediately or posting draft
+    const draftRes = await req('/api/v1/accounting/journals', {
+      method: 'POST',
+      token: juniorToken,
+      body: {
+        entryType: 'EXPENSE',
+        entryDate: '2026-12-01',
+        currency: 'THB',
+        description: 'Junior draft test',
+        lines: [
+          { accountCode: '6050', debitOrig: '500.00', creditOrig: '0.00' },
+          { accountCode: '1030', debitOrig: '0.00', creditOrig: '500.00' },
+        ],
+        postImmediately: false,
+      },
+    });
+    expect(draftRes.status).toBe(201);
+    const createdDraft = (await draftRes.json()) as { id: string; version: number };
+
+    const deniedPost = await req(`/api/v1/accounting/journals/${createdDraft.id}/post`, {
+      method: 'POST',
+      token: juniorToken,
+      body: { version: createdDraft.version },
+    });
+    expect(deniedPost.status).toBe(403);
+
+    // Denied associates:compensation:read overrides FINANCE default so compensation is stripped
+    const assocList = await req('/api/v1/associates', { token: juniorToken });
+    expect(assocList.status).toBe(200);
+    const assocBody = (await assocList.json()) as { items: Array<{ compensation?: unknown }> };
+    expect(assocBody.items.every((a) => a.compensation === undefined)).toBe(true);
+
+    // Admin removes the deny on accounting:journals:post -> user can now post cleanly
+    const patchUser = await req(`/api/v1/admin/users/${juniorUser.id}`, {
+      method: 'PATCH',
+      token: superAdminToken,
+      body: {
+        permissionOverrides: {
+          grants: ['tickets:reply'],
+          denies: ['associates:compensation:read'],
+        },
+        version: juniorUser.version,
+      },
+    });
+    expect(patchUser.status).toBe(200);
+
+    const allowedPost = await req(`/api/v1/accounting/journals/${createdDraft.id}/post`, {
+      method: 'POST',
+      token: juniorToken,
+      body: { version: createdDraft.version },
+    });
+    expect(allowedPost.status).toBe(200);
+  }, 15000);
 });

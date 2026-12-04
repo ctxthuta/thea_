@@ -3,7 +3,7 @@ import { deleteCookie, setCookie } from 'hono/cookie';
 import { z } from 'zod';
 import { getEnv } from '../config/env';
 import { AppError } from '../domain/errors';
-import { getPermissionsForRole } from '../domain/auth/rbac';
+import { getPermissionsForRole, resolveEffectivePermissions } from '../domain/auth/rbac';
 import { Collections } from '../infrastructure/db/collections';
 import {
   hashPassword,
@@ -161,7 +161,11 @@ export function createAuthRoutes(): Hono<AppEnv> {
           name: payload.name,
           role: payload.role,
           isStaticSuperAdmin: false,
-          permissions: getPermissionsForRole(payload.role),
+          permissions: resolveEffectivePermissions(
+            payload.role,
+            false,
+            user.permissionOverrides
+          ),
         },
         token,
       });

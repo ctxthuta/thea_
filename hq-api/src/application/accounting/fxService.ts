@@ -26,12 +26,13 @@ export interface ExchangeRateDTO {
   rate: string;
   source: string;
   notes: string;
+  isLocked: boolean;
   createdBy: string;
   createdAt: string;
   updatedAt: string;
 }
 
-export function serializeExchangeRate(doc: ExchangeRateDoc): ExchangeRateDTO {
+export function serializeExchangeRate(doc: ExchangeRateDoc, isLocked = false): ExchangeRateDTO {
   return {
     id: doc._id.toHexString(),
     date: doc.date,
@@ -40,6 +41,7 @@ export function serializeExchangeRate(doc: ExchangeRateDoc): ExchangeRateDTO {
     rate: formatFxMicro(parseFxMicro(doc.rate)),
     source: doc.source,
     notes: doc.notes,
+    isLocked,
     createdBy: doc.createdBy,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
@@ -51,7 +53,27 @@ export async function getSystemBaseCurrency(session?: ClientSession): Promise<Cu
     { _id: 'global' },
     session ? { session } : undefined
   );
-  return settings?.baseCurrency ?? 'MMK';
+  return settings?.baseCurrency ?? 'THB';
+}
+
+export async function getCurrencyConfig() {
+  const settings = await Collections.systemSettings().findOne({ _id: 'global' });
+  const lcyCurrency = settings?.baseCurrency ?? 'THB';
+  const acyCurrency: CurrencyCode = lcyCurrency === 'THB' ? 'MMK' : 'THB';
+  const fiscalYearStartMonth = settings?.fiscalYearStartMonth ?? 1;
+  const latestDoc = await Collections.exchangeRates()
+    .find({})
+    .sort({ date: -1, _id: -1 })
+    .limit(1)
+    .next();
+  return {
+    baseCurrency: lcyCurrency,
+    lcyCurrency,
+    acyCurrency,
+    fiscalYearStartMonth,
+    fxTranslationBasis: 'HISTORICAL_ENTRY_DATE' as const,
+    latestRate: latestDoc ? serializeExchangeRate(latestDoc) : null,
+  };
 }
 
 export interface ResolvedFxRate {
@@ -155,8 +177,26 @@ export async function listExchangeRates(params: {
     .toArray();
 
   const page = slicePaginated(docs, limit, (doc) => ({ sortValue: doc.date, id: doc._id }));
+  const dates = [...new Set(page.items.map((d) => d.date))];
+  const lockedDates = new Set<string>();
+  if (dates.length > 0) {
+    const lockedJournals = await Collections.journalEntries()
+      .find(
+        {
+          status: { $in: ['POSTED', 'REVERSED'] },
+          $or: [{ entryDate: { $in: dates } }, { fxRateDate: { $in: dates } }],
+        },
+        { projection: { entryDate: 1, fxRateDate: 1 } }
+      )
+      .toArray();
+    for (const j of lockedJournals) {
+      if (j.entryDate) lockedDates.add(j.entryDate);
+      if (j.fxRateDate) lockedDates.add(j.fxRateDate);
+    }
+  }
+
   return {
-    items: page.items.map(serializeExchangeRate),
+    items: page.items.map((doc) => serializeExchangeRate(doc, lockedDates.has(doc.date))),
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
   };
@@ -196,6 +236,9 @@ export async function createExchangeRate(
     ]);
   }
 
+  // Block backfilling new rates onto any date already locked by posted or reversed journals
+  await assertFxDateUnlocked(input.date);
+
   const existingSameDate = await Collections.exchangeRates().findOne(
     {
       date: input.date,
@@ -205,7 +248,10 @@ export async function createExchangeRate(
     { projection: { _id: 1 } }
   );
   if (existingSameDate) {
-    await assertFxDateUnlocked(input.date);
+    throw AppError.conflict(
+      `An exchange rate for ${input.fromCurrency}/${input.toCurrency} already exists on ${input.date}.`,
+      'fx-rate-exists'
+    );
   }
 
   const rateMicro = parseFxMicro(input.rate, 'rate');

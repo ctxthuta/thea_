@@ -9,6 +9,8 @@ dist/
 build/
 out/
 *.tsbuildinfo
+.vercel
+hq-api/public/
 
 # Environment & Secrets (never commit credentials)
 .env

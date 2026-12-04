@@ -86,11 +86,26 @@ export async function runSeed(): Promise<void> {
     );
   }
 
-  // 2. Remove Dr. Ohnmar Than completely if present in pre-seeded DBs, then seed 8 realistic Myanmar associates
+  // 2. Remove Dr. Ohnmar Than, convert any legacy non-contractor/freelancer types, and seed diverse associates
   const assocCol = Collections.associates();
   await assocCol.deleteMany({
     $or: [{ slug: 'dr-ohnmar-than' }, { employeeId: 'THEA-XWUE' }],
   });
+  await assocCol.updateMany(
+    { associateType: { $nin: ['contractor', 'freelancer'] as unknown as never[] } },
+    { $set: { associateType: 'contractor', updatedAt: now } }
+  );
+  await assocCol.updateOne(
+    { employeeId: 'THEA-MKKO', 'compensation.rateType': 'ADVISORY' as unknown as never },
+    {
+      $set: {
+        associateType: 'contractor',
+        title: 'Senior Cloud Infrastructure & Security Engineer',
+        'compensation.rateType': 'MONTHLY_RETAINER',
+        updatedAt: now,
+      },
+    }
+  );
 
   const seedAssociates = getSeedAssociates();
   for (const assoc of seedAssociates) {
@@ -187,17 +202,133 @@ export async function runSeed(): Promise<void> {
       currency: 'MMK' | 'THB';
       targetAmount: string;
       notes: string;
+      budgetName: string;
+      dimensionDepartment: string;
+      dimensionCostCenter: string;
+      dimensionProject: string;
+      ownerName: string;
+      allocationMethod: 'FIXED' | 'EQUAL_SPLIT' | 'PRIOR_ACTUAL' | 'MILESTONE' | 'USAGE_CAP';
     }> = [
-      { accountCode: '4010', currency: 'MMK', targetAmount: '35000000.00', notes: 'Custom software milestone revenue target (MediTrust, Shwe Taung, Yoma Fresh)' },
-      { accountCode: '4020', currency: 'MMK', targetAmount: '14000000.00', notes: 'AI & automation retainers target (MediTrust AI, Ayeyarwady Agro OCR)' },
-      { accountCode: '5010', currency: 'THB', targetAmount: '145000.00', notes: 'Engineering contractor sprint allocation' },
-      { accountCode: '5020', currency: 'MMK', targetAmount: '2500000.00', notes: 'Product design & UX freelancer allocation' },
-      { accountCode: '5030', currency: 'THB', targetAmount: '22000.00', notes: 'Client LLM API tokens & project cloud environments' },
-      { accountCode: '6010', currency: 'THB', targetAmount: '16000.00', notes: 'SaaS, GitLab, Figma, AI coding tooling' },
-      { accountCode: '6020', currency: 'THB', targetAmount: '12000.00', notes: 'Internal GCP, MongoDB Atlas, domains & SSL' },
-      { accountCode: '6030', currency: 'MMK', targetAmount: '2000000.00', notes: 'Yangon B2B events & LinkedIn lead generation' },
-      { accountCode: '6040', currency: 'MMK', targetAmount: '1200000.00', notes: 'Myanmar corporate tax & legal advisory' },
-      { accountCode: '6050', currency: 'MMK', targetAmount: '1800000.00', notes: 'Yangon/Mandalay remote work & fiber stipends' },
+      {
+        accountCode: '4010',
+        currency: 'MMK',
+        targetAmount: '35000000.00',
+        notes: 'Custom software milestone revenue target (MediTrust, Shwe Taung, Yoma Fresh)',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Engineering & Delivery',
+        dimensionCostCenter: 'CC-GLOBAL',
+        dimensionProject: 'MediTrust / Shwe Taung',
+        ownerName: 'Thiri Chan Nyein',
+        allocationMethod: 'MILESTONE',
+      },
+      {
+        accountCode: '4020',
+        currency: 'MMK',
+        targetAmount: '14000000.00',
+        notes: 'AI & automation retainers target (MediTrust AI, Ayeyarwady Agro OCR)',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'AI & Automation',
+        dimensionCostCenter: 'CC-BKK',
+        dimensionProject: 'Ayeyarwady Agro OCR',
+        ownerName: 'Su Myat Noe',
+        allocationMethod: 'FIXED',
+      },
+      {
+        accountCode: '5010',
+        currency: 'THB',
+        targetAmount: '145000.00',
+        notes: 'Engineering contractor sprint allocation',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Engineering & Delivery',
+        dimensionCostCenter: 'CC-GLOBAL',
+        dimensionProject: 'Cross-Pod Delivery',
+        ownerName: 'Kyaw Zin Htet',
+        allocationMethod: 'EQUAL_SPLIT',
+      },
+      {
+        accountCode: '5020',
+        currency: 'MMK',
+        targetAmount: '2500000.00',
+        notes: 'Product design & UX freelancer allocation',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Product & UI/UX',
+        dimensionCostCenter: 'CC-YGN',
+        dimensionProject: 'Design System & Portals',
+        ownerName: 'May Myat Noe Win',
+        allocationMethod: 'EQUAL_SPLIT',
+      },
+      {
+        accountCode: '5030',
+        currency: 'THB',
+        targetAmount: '22000.00',
+        notes: 'Client LLM API tokens & project cloud environments',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Cloud & Security',
+        dimensionCostCenter: 'CC-SG',
+        dimensionProject: 'Client Production Workloads',
+        ownerName: 'Min Khant Ko',
+        allocationMethod: 'USAGE_CAP',
+      },
+      {
+        accountCode: '6010',
+        currency: 'THB',
+        targetAmount: '16000.00',
+        notes: 'SaaS, GitLab, Figma, AI coding tooling',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Engineering & Delivery',
+        dimensionCostCenter: 'CC-GLOBAL',
+        dimensionProject: 'Internal Platform Ops',
+        ownerName: 'Farah Aisyah Rahman',
+        allocationMethod: 'FIXED',
+      },
+      {
+        accountCode: '6020',
+        currency: 'THB',
+        targetAmount: '12000.00',
+        notes: 'Internal GCP, MongoDB Atlas, domains & SSL',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Cloud & Security',
+        dimensionCostCenter: 'CC-SG',
+        dimensionProject: 'HQ Core Infrastructure',
+        ownerName: 'Wei Lin Tan',
+        allocationMethod: 'USAGE_CAP',
+      },
+      {
+        accountCode: '6030',
+        currency: 'MMK',
+        targetAmount: '2000000.00',
+        notes: 'Yangon B2B events & LinkedIn lead generation',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'Growth & Sales',
+        dimensionCostCenter: 'CC-YGN',
+        dimensionProject: 'APAC Pipeline',
+        ownerName: 'Thiri Chan Nyein',
+        allocationMethod: 'FIXED',
+      },
+      {
+        accountCode: '6040',
+        currency: 'MMK',
+        targetAmount: '1200000.00',
+        notes: 'Myanmar corporate tax & legal advisory',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'General & Admin',
+        dimensionCostCenter: 'CC-YGN',
+        dimensionProject: 'Statutory Compliance',
+        ownerName: 'Chue Yamin Lwin',
+        allocationMethod: 'PRIOR_ACTUAL',
+      },
+      {
+        accountCode: '6050',
+        currency: 'MMK',
+        targetAmount: '1800000.00',
+        notes: 'Yangon/Mandalay remote work & fiber stipends',
+        budgetName: 'FY2026-MASTER',
+        dimensionDepartment: 'General & Admin',
+        dimensionCostCenter: 'CC-YGN',
+        dimensionProject: 'Remote Stipends',
+        ownerName: 'Chue Yamin Lwin',
+        allocationMethod: 'EQUAL_SPLIT',
+      },
     ];
     for (const b of defaultBudgets) {
       await upsertBudget(
@@ -208,6 +339,12 @@ export async function runSeed(): Promise<void> {
           currency: b.currency,
           targetAmount: b.targetAmount,
           notes: b.notes,
+          budgetName: b.budgetName,
+          dimensionDepartment: b.dimensionDepartment,
+          dimensionCostCenter: b.dimensionCostCenter,
+          dimensionProject: b.dimensionProject,
+          ownerName: b.ownerName,
+          allocationMethod: b.allocationMethod,
         },
         SYSTEM_ACTOR
       );
@@ -460,7 +597,7 @@ export async function runSeed(): Promise<void> {
         entryType: 'EXPENSE',
         daysAgo: 1,
         currency: 'THB',
-        description: 'Quarterly cloud security audit advisory fee — Min Khant Ko (Pending Review)',
+        description: 'Quarterly cloud security audit fee — Min Khant Ko (Pending Review)',
         reference: 'DRAFT-SEC-Q4',
         associateCode: 'THEA-MKKO',
         postImmediately: false,

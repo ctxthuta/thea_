@@ -1,4 +1,5 @@
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { useId, useRef, useState, type DragEvent, type ReactNode } from 'react';
+import { GripVertical, Plus, Trash2 } from 'lucide-react';
 import type { CmsSectionKey } from '@/types/hq';
 
 interface SectionFormProps {
@@ -33,11 +34,90 @@ function asRecord(val: unknown): Record<string, unknown> {
 }
 
 function moveItem<T>(arr: T[], from: number, to: number): T[] {
-  if (to < 0 || to >= arr.length) return arr;
+  if (from === to || from < 0 || to < 0 || from >= arr.length || to >= arr.length) return arr;
   const copy = [...arr];
   const [moved] = copy.splice(from, 1);
   copy.splice(to, 0, moved);
   return copy;
+}
+
+function useDragReorder<T>(
+  items: T[],
+  onChange: (next: T[]) => void,
+  disabled: boolean
+) {
+  const listId = useId();
+  const dragAllowedRef = useRef(false);
+  const [draggingIndex, setDraggingIndex] = useState<number | null>(null);
+  const [overIndex, setOverIndex] = useState<number | null>(null);
+
+  const armHandle = () => {
+    if (!disabled) {
+      dragAllowedRef.current = true;
+    }
+  };
+
+  const resetDrag = () => {
+    dragAllowedRef.current = false;
+    setDraggingIndex(null);
+    setOverIndex(null);
+  };
+
+  const handleDragStart = (event: DragEvent<HTMLElement>, idx: number) => {
+    event.stopPropagation();
+    if (disabled || !dragAllowedRef.current) {
+      event.preventDefault();
+      return;
+    }
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', `${listId}:${idx}`);
+    setDraggingIndex(idx);
+    setOverIndex(idx);
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLElement>, idx: number) => {
+    if (disabled || draggingIndex === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.dataTransfer.dropEffect = 'move';
+    if (overIndex !== idx) {
+      setOverIndex(idx);
+    }
+  };
+
+  const handleDrop = (event: DragEvent<HTMLElement>, idx: number) => {
+    if (disabled || draggingIndex === null) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (draggingIndex !== idx) {
+      onChange(moveItem(items, draggingIndex, idx));
+    }
+    resetDrag();
+  };
+
+  const handleKeyReorder = (key: string, idx: number): boolean => {
+    if (disabled) return false;
+    if (key === 'ArrowUp' && idx > 0) {
+      onChange(moveItem(items, idx, idx - 1));
+      return true;
+    }
+    if (key === 'ArrowDown' && idx < items.length - 1) {
+      onChange(moveItem(items, idx, idx + 1));
+      return true;
+    }
+    return false;
+  };
+
+  return {
+    draggingIndex,
+    overIndex,
+    armHandle,
+    resetDrag,
+    handleDragStart,
+    handleDragOver,
+    handleDrop,
+    handleKeyReorder,
+  };
 }
 
 function TextField({
@@ -96,6 +176,17 @@ function StringListEditor({
   placeholder?: string;
   disabled?: boolean;
 }) {
+  const {
+    draggingIndex,
+    overIndex,
+    armHandle,
+    resetDrag,
+    handleDragStart,
+    handleDragOver,
+    handleDrop,
+    handleKeyReorder,
+  } = useDragReorder(items, onChange, disabled);
+
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between">
@@ -115,108 +206,196 @@ function StringListEditor({
         <p className="text-xs text-hq-textMuted italic">No items configured.</p>
       ) : (
         <div className="space-y-2">
-          {items.map((item, idx) => (
-            <div key={idx} className="flex items-center gap-1.5">
-              <input
-                type="text"
-                disabled={disabled}
-                value={item}
-                onChange={(e) => {
-                  const next = [...items];
-                  next[idx] = e.target.value;
-                  onChange(next);
-                }}
-                placeholder={placeholder}
-                className="hq-input h-9 flex-1 px-3 text-xs"
-              />
-              {!disabled && (
-                <>
+          {items.map((item, idx) => {
+            const isDragging = draggingIndex === idx;
+            const isDropTarget = overIndex === idx && draggingIndex !== null && draggingIndex !== idx;
+
+            return (
+              <div
+                key={idx}
+                draggable={!disabled}
+                onDragStart={(e) => handleDragStart(e, idx)}
+                onDragOver={(e) => handleDragOver(e, idx)}
+                onDrop={(e) => handleDrop(e, idx)}
+                onDragEnd={resetDrag}
+                className={`flex items-center gap-1.5 rounded-lg transition-all ${
+                  isDragging ? 'opacity-45 ring-1 ring-hq-brand/40' : ''
+                } ${
+                  isDropTarget
+                    ? 'bg-hq-brand/10 p-1 ring-2 ring-hq-brandVibrant'
+                    : ''
+                }`}
+              >
+                {!disabled && (
                   <button
                     type="button"
-                    onClick={() => onChange(moveItem(items, idx, idx - 1))}
-                    disabled={idx === 0}
-                    aria-label="Move up"
-                    className="rounded-md border border-hq-borderDefault p-1.5 text-hq-textSecondary hover:bg-hq-elevated disabled:opacity-30"
+                    onMouseDown={armHandle}
+                    onMouseUp={() => {
+                      if (draggingIndex === null) resetDrag();
+                    }}
+                    onKeyDown={(e) => {
+                      if (handleKeyReorder(e.key, idx)) {
+                        e.preventDefault();
+                      }
+                    }}
+                    aria-label={`Drag or use Arrow keys to reorder ${label} item ${idx + 1}`}
+                    title="Drag to reorder (or Arrow Up/Down)"
+                    className="flex h-9 w-7 shrink-0 cursor-grab items-center justify-center rounded-md border border-hq-borderSubtle bg-hq-surface text-hq-textMuted hover:border-hq-brand/40 hover:text-hq-textPrimary active:cursor-grabbing"
                   >
-                    <ArrowUp className="h-3.5 w-3.5" />
+                    <GripVertical className="h-3.5 w-3.5" />
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => onChange(moveItem(items, idx, idx + 1))}
-                    disabled={idx === items.length - 1}
-                    aria-label="Move down"
-                    className="rounded-md border border-hq-borderDefault p-1.5 text-hq-textSecondary hover:bg-hq-elevated disabled:opacity-30"
-                  >
-                    <ArrowDown className="h-3.5 w-3.5" />
-                  </button>
+                )}
+                <input
+                  type="text"
+                  disabled={disabled}
+                  value={item}
+                  onChange={(e) => {
+                    const next = [...items];
+                    next[idx] = e.target.value;
+                    onChange(next);
+                  }}
+                  placeholder={placeholder}
+                  className="hq-input h-9 flex-1 px-3 text-xs"
+                />
+                {!disabled && (
                   <button
                     type="button"
                     onClick={() => onChange(items.filter((_, i) => i !== idx))}
                     aria-label="Remove item"
-                    className="rounded-md border border-hq-out/40 p-1.5 text-hq-out hover:bg-hq-outBg"
+                    className="rounded-md border border-hq-out/40 p-2 text-hq-out hover:bg-hq-outBg shrink-0"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
-                </>
-              )}
-            </div>
-          ))}
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
   );
 }
 
+function DraggableArrayList<T>({
+  items,
+  onReorder,
+  disabled = false,
+  renderItem,
+}: {
+  items: T[];
+  onReorder: (next: T[]) => void;
+  disabled?: boolean;
+  renderItem: (
+    item: T,
+    idx: number,
+    dnd: {
+      armHandle: () => void;
+      onKeyReorder: (key: string) => boolean;
+      isDropTarget: boolean;
+    }
+  ) => ReactNode;
+}) {
+  const {
+    draggingIndex,
+    overIndex,
+    armHandle,
+    resetDrag,
+    handleDragStart,
+    handleDragOver,
+    handleDrop,
+    handleKeyReorder,
+  } = useDragReorder(items, onReorder, disabled);
+
+  return (
+    <div className="space-y-3">
+      {items.map((item, idx) => {
+        const isDragging = draggingIndex === idx;
+        const isDropTarget = overIndex === idx && draggingIndex !== null && draggingIndex !== idx;
+
+        return (
+          <div
+            key={idx}
+            draggable={!disabled}
+            onDragStart={(e) => handleDragStart(e, idx)}
+            onDragOver={(e) => handleDragOver(e, idx)}
+            onDrop={(e) => handleDrop(e, idx)}
+            onDragEnd={resetDrag}
+            onMouseUp={() => {
+              if (draggingIndex === null) resetDrag();
+            }}
+            className={`rounded-xl border p-4 space-y-3 transition-all ${
+              isDropTarget
+                ? 'border-hq-brandVibrant bg-hq-brand/10 ring-2 ring-hq-brandVibrant/45'
+                : 'border-hq-borderSubtle bg-hq-subtle/60'
+            } ${isDragging ? 'opacity-45 ring-2 ring-hq-brand/40' : ''}`}
+          >
+            {renderItem(item, idx, {
+              armHandle,
+              onKeyReorder: (key) => handleKeyReorder(key, idx),
+              isDropTarget,
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function ItemToolbar({
   title,
-  index,
-  total,
-  onMoveUp,
-  onMoveDown,
+  onArmDrag,
+  onKeyReorder,
+  isDropTarget,
   onRemove,
   disabled,
 }: {
   title: string;
-  index: number;
-  total: number;
-  onMoveUp: () => void;
-  onMoveDown: () => void;
+  onArmDrag: () => void;
+  onKeyReorder: (key: string) => boolean;
+  isDropTarget?: boolean;
   onRemove: () => void;
   disabled?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between border-b border-hq-borderSubtle pb-2.5 mb-3">
-      <span className="font-ds-mono text-xs font-semibold text-hq-brandSoft">{title}</span>
-      {!disabled && (
-        <div className="flex items-center gap-1">
+    <div className="flex items-center justify-between gap-2 border-b border-hq-borderSubtle pb-2.5 mb-3">
+      <div className="flex items-center gap-2 min-w-0">
+        {!disabled && (
           <button
             type="button"
-            onClick={onMoveUp}
-            disabled={index === 0}
-            aria-label="Move item up"
-            className="rounded border border-hq-borderDefault p-1 text-hq-textSecondary hover:bg-hq-elevated disabled:opacity-30"
+            onMouseDown={onArmDrag}
+            onKeyDown={(e) => {
+              if (onKeyReorder(e.key)) {
+                e.preventDefault();
+              }
+            }}
+            aria-label={`Drag or use Arrow keys to reorder ${title}`}
+            title="Drag card to reorder (or Arrow Up/Down)"
+            className="flex h-7 w-7 shrink-0 cursor-grab items-center justify-center rounded-md border border-hq-borderDefault bg-hq-surface text-hq-textMuted hover:border-hq-brand/40 hover:text-hq-textPrimary active:cursor-grabbing"
           >
-            <ArrowUp className="h-3.5 w-3.5" />
+            <GripVertical className="h-3.5 w-3.5" />
           </button>
-          <button
-            type="button"
-            onClick={onMoveDown}
-            disabled={index === total - 1}
-            aria-label="Move item down"
-            className="rounded border border-hq-borderDefault p-1 text-hq-textSecondary hover:bg-hq-elevated disabled:opacity-30"
-          >
-            <ArrowDown className="h-3.5 w-3.5" />
-          </button>
+        )}
+        <span className="font-ds-mono text-xs font-semibold text-hq-brandSoft truncate">
+          {title}
+        </span>
+      </div>
+      <div className="flex items-center gap-2 shrink-0">
+        {isDropTarget && (
+          <span className="rounded-full bg-hq-brand px-2 py-0.5 font-ds-mono text-[10px] font-semibold text-white">
+            Drop here
+          </span>
+        )}
+        {!disabled && (
           <button
             type="button"
             onClick={onRemove}
             aria-label="Delete item"
-            className="rounded border border-hq-out/40 p-1 text-hq-out hover:bg-hq-outBg"
+            className="rounded border border-hq-out/40 p-1.5 text-hq-out hover:bg-hq-outBg"
           >
             <Trash2 className="h-3.5 w-3.5" />
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -329,40 +508,44 @@ export default function CmsSectionForm({
             )}
           </div>
 
-          {items.map((item, idx) => (
-            <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-              <ItemToolbar
-                title={`Service #${idx + 1}`}
-                index={idx}
-                total={items.length}
-                onMoveUp={() => updateField('items', moveItem(items, idx, idx - 1))}
-                onMoveDown={() => updateField('items', moveItem(items, idx, idx + 1))}
-                onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <TextField
-                  label="Tag"
-                  value={asString(item.tag)}
-                  onChange={(v) => updateItem(idx, { tag: v })}
+          <DraggableArrayList
+            items={items}
+            onReorder={(next) => updateField('items', next)}
+            disabled={disabled}
+            renderItem={(item, idx, dnd) => (
+              <>
+                <ItemToolbar
+                  title={`Service #${idx + 1}`}
+                  onArmDrag={dnd.armHandle}
+                  onKeyReorder={dnd.onKeyReorder}
+                  isDropTarget={dnd.isDropTarget}
+                  onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
                   disabled={disabled}
                 />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <TextField
+                    label="Tag"
+                    value={asString(item.tag)}
+                    onChange={(v) => updateItem(idx, { tag: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Title"
+                    value={asString(item.title)}
+                    onChange={(v) => updateItem(idx, { title: v })}
+                    disabled={disabled}
+                  />
+                </div>
                 <TextField
-                  label="Title"
-                  value={asString(item.title)}
-                  onChange={(v) => updateItem(idx, { title: v })}
+                  label="Description"
+                  value={asString(item.description)}
+                  onChange={(v) => updateItem(idx, { description: v })}
+                  multiline
                   disabled={disabled}
                 />
-              </div>
-              <TextField
-                label="Description"
-                value={asString(item.description)}
-                onChange={(v) => updateItem(idx, { description: v })}
-                multiline
-                disabled={disabled}
-              />
-            </div>
-          ))}
+              </>
+            )}
+          />
         </div>
       </div>
     );
@@ -425,91 +608,95 @@ export default function CmsSectionForm({
             )}
           </div>
 
-          {phases.map((phase, idx) => (
-            <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-              <ItemToolbar
-                title={`Phase ${asString(phase.step) || String(idx + 1).padStart(2, '0')} · ${asString(phase.tag) || 'Untitled'}`}
-                index={idx}
-                total={phases.length}
-                onMoveUp={() => updateField('phases', moveItem(phases, idx, idx - 1))}
-                onMoveDown={() => updateField('phases', moveItem(phases, idx, idx + 1))}
-                onRemove={() => updateField('phases', phases.filter((_, i) => i !== idx))}
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-                <TextField
-                  label="Step"
-                  value={asString(phase.step)}
-                  onChange={(v) => updatePhase(idx, { step: v })}
+          <DraggableArrayList
+            items={phases}
+            onReorder={(next) => updateField('phases', next)}
+            disabled={disabled}
+            renderItem={(phase, idx, dnd) => (
+              <>
+                <ItemToolbar
+                  title={`Phase ${asString(phase.step) || String(idx + 1).padStart(2, '0')} · ${asString(phase.tag) || 'Untitled'}`}
+                  onArmDrag={dnd.armHandle}
+                  onKeyReorder={dnd.onKeyReorder}
+                  isDropTarget={dnd.isDropTarget}
+                  onRemove={() => updateField('phases', phases.filter((_, i) => i !== idx))}
                   disabled={disabled}
                 />
-                <TextField
-                  label="Tag"
-                  value={asString(phase.tag)}
-                  onChange={(v) => updatePhase(idx, { tag: v })}
-                  disabled={disabled}
-                />
-                <TextField
-                  label="Timeframe"
-                  value={asString(phase.timeframe)}
-                  onChange={(v) => updatePhase(idx, { timeframe: v })}
-                  disabled={disabled}
-                />
-                <div>
-                  <label className="mb-1.5 block text-xs font-medium text-hq-textSecondary">
-                    Icon Key
-                  </label>
-                  <select
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                  <TextField
+                    label="Step"
+                    value={asString(phase.step)}
+                    onChange={(v) => updatePhase(idx, { step: v })}
                     disabled={disabled}
-                    value={asString(phase.iconKey) || 'compass'}
-                    onChange={(e) => updatePhase(idx, { iconKey: e.target.value })}
-                    className="hq-input h-10 w-full px-3 text-sm"
-                  >
-                    <option value="compass">compass</option>
-                    <option value="layers">layers</option>
-                    <option value="terminal">terminal</option>
-                    <option value="shield">shield</option>
-                    <option value="rocket">rocket</option>
-                    <option value="activity">activity</option>
-                  </select>
+                  />
+                  <TextField
+                    label="Tag"
+                    value={asString(phase.tag)}
+                    onChange={(v) => updatePhase(idx, { tag: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Timeframe"
+                    value={asString(phase.timeframe)}
+                    onChange={(v) => updatePhase(idx, { timeframe: v })}
+                    disabled={disabled}
+                  />
+                  <div>
+                    <label className="mb-1.5 block text-xs font-medium text-hq-textSecondary">
+                      Icon Key
+                    </label>
+                    <select
+                      disabled={disabled}
+                      value={asString(phase.iconKey) || 'compass'}
+                      onChange={(e) => updatePhase(idx, { iconKey: e.target.value })}
+                      className="hq-input h-10 w-full px-3 text-sm"
+                    >
+                      <option value="compass">compass</option>
+                      <option value="layers">layers</option>
+                      <option value="terminal">terminal</option>
+                      <option value="shield">shield</option>
+                      <option value="rocket">rocket</option>
+                      <option value="activity">activity</option>
+                    </select>
+                  </div>
                 </div>
-              </div>
-              <TextField
-                label="Title"
-                value={asString(phase.title)}
-                onChange={(v) => updatePhase(idx, { title: v })}
-                disabled={disabled}
-              />
-              <TextField
-                label="Summary"
-                value={asString(phase.summary)}
-                onChange={(v) => updatePhase(idx, { summary: v })}
-                multiline
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <TextField
-                  label="Business Outcome"
-                  value={asString(phase.businessOutcome)}
-                  onChange={(v) => updatePhase(idx, { businessOutcome: v })}
+                  label="Title"
+                  value={asString(phase.title)}
+                  onChange={(v) => updatePhase(idx, { title: v })}
                   disabled={disabled}
                 />
                 <TextField
-                  label="Client Touchpoint"
-                  value={asString(phase.touchpoint)}
-                  onChange={(v) => updatePhase(idx, { touchpoint: v })}
+                  label="Summary"
+                  value={asString(phase.summary)}
+                  onChange={(v) => updatePhase(idx, { summary: v })}
+                  multiline
                   disabled={disabled}
                 />
-              </div>
-              <StringListEditor
-                label="Deliverables"
-                items={asStringArray(phase.deliverables)}
-                onChange={(next) => updatePhase(idx, { deliverables: next })}
-                addLabel="Add Deliverable"
-                disabled={disabled}
-              />
-            </div>
-          ))}
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <TextField
+                    label="Business Outcome"
+                    value={asString(phase.businessOutcome)}
+                    onChange={(v) => updatePhase(idx, { businessOutcome: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Client Touchpoint"
+                    value={asString(phase.touchpoint)}
+                    onChange={(v) => updatePhase(idx, { touchpoint: v })}
+                    disabled={disabled}
+                  />
+                </div>
+                <StringListEditor
+                  label="Deliverables"
+                  items={asStringArray(phase.deliverables)}
+                  onChange={(next) => updatePhase(idx, { deliverables: next })}
+                  addLabel="Add Deliverable"
+                  disabled={disabled}
+                />
+              </>
+            )}
+          />
         </div>
       </div>
     );
@@ -561,82 +748,86 @@ export default function CmsSectionForm({
           )}
         </div>
 
-        {items.map((item, idx) => (
-          <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-            <ItemToolbar
-              title={`${asString(item.id) || `product-${idx + 1}`} — ${asString(item.name) || 'Untitled'}`}
-              index={idx}
-              total={items.length}
-              onMoveUp={() => updateField('items', moveItem(items, idx, idx - 1))}
-              onMoveDown={() => updateField('items', moveItem(items, idx, idx + 1))}
-              onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
-              disabled={disabled}
-            />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <TextField
-                label="Product ID"
-                value={asString(item.id)}
-                onChange={(v) => updateItem(idx, { id: v })}
+        <DraggableArrayList
+          items={items}
+          onReorder={(next) => updateField('items', next)}
+          disabled={disabled}
+          renderItem={(item, idx, dnd) => (
+            <>
+              <ItemToolbar
+                title={`${asString(item.id) || `product-${idx + 1}`} — ${asString(item.name) || 'Untitled'}`}
+                onArmDrag={dnd.armHandle}
+                onKeyReorder={dnd.onKeyReorder}
+                isDropTarget={dnd.isDropTarget}
+                onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
                 disabled={disabled}
               />
-              <TextField
-                label="Name"
-                value={asString(item.name)}
-                onChange={(v) => updateItem(idx, { name: v })}
-                disabled={disabled}
-              />
-              <div>
-                <label className="mb-1.5 block text-xs font-medium text-hq-textSecondary">
-                  Category
-                </label>
-                <select
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <TextField
+                  label="Product ID"
+                  value={asString(item.id)}
+                  onChange={(v) => updateItem(idx, { id: v })}
                   disabled={disabled}
-                  value={asString(item.category) || 'corporate-agents'}
-                  onChange={(e) => updateItem(idx, { category: e.target.value })}
-                  className="hq-input h-10 w-full px-3 text-sm"
-                >
-                  <option value="corporate-agents">corporate-agents</option>
-                  <option value="corporate-intelligence">corporate-intelligence</option>
-                  <option value="legal-compliance-intelligence">legal-compliance-intelligence</option>
-                  <option value="actions">actions</option>
-                </select>
+                />
+                <TextField
+                  label="Name"
+                  value={asString(item.name)}
+                  onChange={(v) => updateItem(idx, { name: v })}
+                  disabled={disabled}
+                />
+                <div>
+                  <label className="mb-1.5 block text-xs font-medium text-hq-textSecondary">
+                    Category
+                  </label>
+                  <select
+                    disabled={disabled}
+                    value={asString(item.category) || 'corporate-agents'}
+                    onChange={(e) => updateItem(idx, { category: e.target.value })}
+                    className="hq-input h-10 w-full px-3 text-sm"
+                  >
+                    <option value="corporate-agents">corporate-agents</option>
+                    <option value="corporate-intelligence">corporate-intelligence</option>
+                    <option value="legal-compliance-intelligence">legal-compliance-intelligence</option>
+                    <option value="actions">actions</option>
+                  </select>
+                </div>
               </div>
-            </div>
-            <TextField
-              label="Description"
-              value={asString(item.description)}
-              onChange={(v) => updateItem(idx, { description: v })}
-              multiline
-              disabled={disabled}
-            />
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <StringListEditor
-                label="Features"
-                items={asStringArray(item.features)}
-                onChange={(next) => updateItem(idx, { features: next })}
-                addLabel="Add Feature"
+              <TextField
+                label="Description"
+                value={asString(item.description)}
+                onChange={(v) => updateItem(idx, { description: v })}
+                multiline
                 disabled={disabled}
               />
-              <StringListEditor
-                label="Target Audience"
-                items={asStringArray(item.targetAudience)}
-                onChange={(next) => updateItem(idx, { targetAudience: next })}
-                addLabel="Add Audience"
-                disabled={disabled}
-              />
-            </div>
-            <label className="inline-flex items-center gap-2 text-xs text-hq-textPrimary">
-              <input
-                type="checkbox"
-                disabled={disabled}
-                checked={asBool(item.demoAvailable)}
-                onChange={(e) => updateItem(idx, { demoAvailable: e.target.checked })}
-                className="h-4 w-4 accent-[#5F1F2F]"
-              />
-              Demo Scheduling Available
-            </label>
-          </div>
-        ))}
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <StringListEditor
+                  label="Features"
+                  items={asStringArray(item.features)}
+                  onChange={(next) => updateItem(idx, { features: next })}
+                  addLabel="Add Feature"
+                  disabled={disabled}
+                />
+                <StringListEditor
+                  label="Target Audience"
+                  items={asStringArray(item.targetAudience)}
+                  onChange={(next) => updateItem(idx, { targetAudience: next })}
+                  addLabel="Add Audience"
+                  disabled={disabled}
+                />
+              </div>
+              <label className="inline-flex items-center gap-2 text-xs text-hq-textPrimary">
+                <input
+                  type="checkbox"
+                  disabled={disabled}
+                  checked={asBool(item.demoAvailable)}
+                  onChange={(e) => updateItem(idx, { demoAvailable: e.target.checked })}
+                  className="h-4 w-4 accent-[#5F1F2F]"
+                />
+                Demo Scheduling Available
+              </label>
+            </>
+          )}
+        />
       </div>
     );
   }
@@ -701,76 +892,80 @@ export default function CmsSectionForm({
             )}
           </div>
 
-          {models.map((model, idx) => (
-            <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-              <ItemToolbar
-                title={`Model #${idx + 1} · ${asString(model.name) || 'Untitled'}`}
-                index={idx}
-                total={models.length}
-                onMoveUp={() => updateField('engagementModels', moveItem(models, idx, idx - 1))}
-                onMoveDown={() => updateField('engagementModels', moveItem(models, idx, idx + 1))}
-                onRemove={() =>
-                  updateField(
-                    'engagementModels',
-                    models.filter((_, i) => i !== idx)
-                  )
-                }
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <TextField
-                  label="Model Name"
-                  value={asString(model.name)}
-                  onChange={(v) => updateModel(idx, { name: v })}
+          <DraggableArrayList
+            items={models}
+            onReorder={(next) => updateField('engagementModels', next)}
+            disabled={disabled}
+            renderItem={(model, idx, dnd) => (
+              <>
+                <ItemToolbar
+                  title={`Model #${idx + 1} · ${asString(model.name) || 'Untitled'}`}
+                  onArmDrag={dnd.armHandle}
+                  onKeyReorder={dnd.onKeyReorder}
+                  isDropTarget={dnd.isDropTarget}
+                  onRemove={() =>
+                    updateField(
+                      'engagementModels',
+                      models.filter((_, i) => i !== idx)
+                    )
+                  }
                   disabled={disabled}
                 />
-                <TextField
-                  label="Eyebrow"
-                  value={asString(model.eyebrow)}
-                  onChange={(v) => updateModel(idx, { eyebrow: v })}
-                  disabled={disabled}
-                />
-                <TextField
-                  label="Timeline"
-                  value={asString(model.timeline)}
-                  onChange={(v) => updateModel(idx, { timeline: v })}
-                  disabled={disabled}
-                />
-              </div>
-              <TextField
-                label="Tagline"
-                value={asString(model.tagline)}
-                onChange={(v) => updateModel(idx, { tagline: v })}
-                multiline
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
-                <TextField
-                  label="CTA Button Text"
-                  value={asString(model.actionText)}
-                  onChange={(v) => updateModel(idx, { actionText: v })}
-                  disabled={disabled}
-                />
-                <label className="inline-flex h-10 items-center gap-2 text-xs text-hq-textPrimary">
-                  <input
-                    type="checkbox"
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <TextField
+                    label="Model Name"
+                    value={asString(model.name)}
+                    onChange={(v) => updateModel(idx, { name: v })}
                     disabled={disabled}
-                    checked={asBool(model.popular)}
-                    onChange={(e) => updateModel(idx, { popular: e.target.checked })}
-                    className="h-4 w-4 accent-[#5F1F2F]"
                   />
-                  Highlight as Most Popular
-                </label>
-              </div>
-              <StringListEditor
-                label="Deliverables Included"
-                items={asStringArray(model.features)}
-                onChange={(next) => updateModel(idx, { features: next })}
-                addLabel="Add Deliverable"
-                disabled={disabled}
-              />
-            </div>
-          ))}
+                  <TextField
+                    label="Eyebrow"
+                    value={asString(model.eyebrow)}
+                    onChange={(v) => updateModel(idx, { eyebrow: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Timeline"
+                    value={asString(model.timeline)}
+                    onChange={(v) => updateModel(idx, { timeline: v })}
+                    disabled={disabled}
+                  />
+                </div>
+                <TextField
+                  label="Tagline"
+                  value={asString(model.tagline)}
+                  onChange={(v) => updateModel(idx, { tagline: v })}
+                  multiline
+                  disabled={disabled}
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 items-end">
+                  <TextField
+                    label="CTA Button Text"
+                    value={asString(model.actionText)}
+                    onChange={(v) => updateModel(idx, { actionText: v })}
+                    disabled={disabled}
+                  />
+                  <label className="inline-flex h-10 items-center gap-2 text-xs text-hq-textPrimary">
+                    <input
+                      type="checkbox"
+                      disabled={disabled}
+                      checked={asBool(model.popular)}
+                      onChange={(e) => updateModel(idx, { popular: e.target.checked })}
+                      className="h-4 w-4 accent-[#5F1F2F]"
+                    />
+                    Highlight as Most Popular
+                  </label>
+                </div>
+                <StringListEditor
+                  label="Deliverables Included"
+                  items={asStringArray(model.features)}
+                  onChange={(next) => updateModel(idx, { features: next })}
+                  addLabel="Add Deliverable"
+                  disabled={disabled}
+                />
+              </>
+            )}
+          />
         </div>
       </div>
     );
@@ -832,86 +1027,90 @@ export default function CmsSectionForm({
             )}
           </div>
 
-          {openings.map((job, idx) => (
-            <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-              <ItemToolbar
-                title={`Role #${idx + 1} · ${asString(job.title) || 'Untitled Role'}`}
-                index={idx}
-                total={openings.length}
-                onMoveUp={() => updateField('openings', moveItem(openings, idx, idx - 1))}
-                onMoveDown={() => updateField('openings', moveItem(openings, idx, idx + 1))}
-                onRemove={() => updateField('openings', openings.filter((_, i) => i !== idx))}
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <DraggableArrayList
+            items={openings}
+            onReorder={(next) => updateField('openings', next)}
+            disabled={disabled}
+            renderItem={(job, idx, dnd) => (
+              <>
+                <ItemToolbar
+                  title={`Role #${idx + 1} · ${asString(job.title) || 'Untitled Role'}`}
+                  onArmDrag={dnd.armHandle}
+                  onKeyReorder={dnd.onKeyReorder}
+                  isDropTarget={dnd.isDropTarget}
+                  onRemove={() => updateField('openings', openings.filter((_, i) => i !== idx))}
+                  disabled={disabled}
+                />
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <TextField
+                    label="Role Title"
+                    value={asString(job.title)}
+                    onChange={(v) => updateOpening(idx, { title: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Team"
+                    value={asString(job.team)}
+                    onChange={(v) => updateOpening(idx, { team: v })}
+                    disabled={disabled}
+                  />
+                </div>
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <TextField
+                    label="Level"
+                    value={asString(job.level)}
+                    onChange={(v) => updateOpening(idx, { level: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Location"
+                    value={asString(job.location)}
+                    onChange={(v) => updateOpening(idx, { location: v })}
+                    disabled={disabled}
+                  />
+                  <TextField
+                    label="Engagement Type"
+                    value={asString(job.type)}
+                    onChange={(v) => updateOpening(idx, { type: v })}
+                    disabled={disabled}
+                  />
+                </div>
                 <TextField
-                  label="Role Title"
-                  value={asString(job.title)}
-                  onChange={(v) => updateOpening(idx, { title: v })}
+                  label="Description"
+                  value={asString(job.description)}
+                  onChange={(v) => updateOpening(idx, { description: v })}
+                  multiline
                   disabled={disabled}
                 />
-                <TextField
-                  label="Team"
-                  value={asString(job.team)}
-                  onChange={(v) => updateOpening(idx, { team: v })}
-                  disabled={disabled}
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <TextField
-                  label="Level"
-                  value={asString(job.level)}
-                  onChange={(v) => updateOpening(idx, { level: v })}
-                  disabled={disabled}
-                />
-                <TextField
-                  label="Location"
-                  value={asString(job.location)}
-                  onChange={(v) => updateOpening(idx, { location: v })}
-                  disabled={disabled}
-                />
-                <TextField
-                  label="Engagement Type"
-                  value={asString(job.type)}
-                  onChange={(v) => updateOpening(idx, { type: v })}
-                  disabled={disabled}
-                />
-              </div>
-              <TextField
-                label="Description"
-                value={asString(job.description)}
-                onChange={(v) => updateOpening(idx, { description: v })}
-                multiline
-                disabled={disabled}
-              />
-              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                <StringListEditor
-                  label="Skills"
-                  items={asStringArray(job.skills)}
-                  onChange={(next) => updateOpening(idx, { skills: next })}
-                  addLabel="Add Skill"
-                  disabled={disabled}
-                />
-                <StringListEditor
-                  label="Core Focus Areas"
-                  items={asStringArray(job.focus)}
-                  onChange={(next) => updateOpening(idx, { focus: next })}
-                  addLabel="Add Focus"
-                  disabled={disabled}
-                />
-              </div>
-              <label className="inline-flex items-center gap-2 text-xs text-hq-textPrimary">
-                <input
-                  type="checkbox"
-                  disabled={disabled}
-                  checked={job.isOpen !== false}
-                  onChange={(e) => updateOpening(idx, { isOpen: e.target.checked })}
-                  className="h-4 w-4 accent-[#5F1F2F]"
-                />
-                Published &amp; Accepting Applications
-              </label>
-            </div>
-          ))}
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <StringListEditor
+                    label="Skills"
+                    items={asStringArray(job.skills)}
+                    onChange={(next) => updateOpening(idx, { skills: next })}
+                    addLabel="Add Skill"
+                    disabled={disabled}
+                  />
+                  <StringListEditor
+                    label="Core Focus Areas"
+                    items={asStringArray(job.focus)}
+                    onChange={(next) => updateOpening(idx, { focus: next })}
+                    addLabel="Add Focus"
+                    disabled={disabled}
+                  />
+                </div>
+                <label className="inline-flex items-center gap-2 text-xs text-hq-textPrimary">
+                  <input
+                    type="checkbox"
+                    disabled={disabled}
+                    checked={job.isOpen !== false}
+                    onChange={(e) => updateOpening(idx, { isOpen: e.target.checked })}
+                    className="h-4 w-4 accent-[#5F1F2F]"
+                  />
+                  Published &amp; Accepting Applications
+                </label>
+              </>
+            )}
+          />
         </div>
       </div>
     );
@@ -948,42 +1147,51 @@ export default function CmsSectionForm({
           )}
         </div>
 
-        {items.map((faq, idx) => (
-          <div key={idx} className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/60 p-4 space-y-3">
-            <ItemToolbar
-              title={`FAQ #${idx + 1}`}
-              index={idx}
-              total={items.length}
-              onMoveUp={() => updateField('items', moveItem(items, idx, idx - 1))}
-              onMoveDown={() => updateField('items', moveItem(items, idx, idx + 1))}
-              onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
-              disabled={disabled}
-            />
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-              <div className="sm:col-span-2">
+        <DraggableArrayList
+          items={items}
+          onReorder={(next) =>
+            updateField(
+              'items',
+              next.map((row, idx) => ({ ...row, sortOrder: idx + 1 }))
+            )
+          }
+          disabled={disabled}
+          renderItem={(faq, idx, dnd) => (
+            <>
+              <ItemToolbar
+                title={`FAQ #${idx + 1}`}
+                onArmDrag={dnd.armHandle}
+                onKeyReorder={dnd.onKeyReorder}
+                isDropTarget={dnd.isDropTarget}
+                onRemove={() => updateField('items', items.filter((_, i) => i !== idx))}
+                disabled={disabled}
+              />
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <div className="sm:col-span-2">
+                  <TextField
+                    label="Question"
+                    value={asString(faq.question)}
+                    onChange={(v) => updateItem(idx, { question: v })}
+                    disabled={disabled}
+                  />
+                </div>
                 <TextField
-                  label="Question"
-                  value={asString(faq.question)}
-                  onChange={(v) => updateItem(idx, { question: v })}
+                  label="Category"
+                  value={asString(faq.category)}
+                  onChange={(v) => updateItem(idx, { category: v })}
                   disabled={disabled}
                 />
               </div>
               <TextField
-                label="Category"
-                value={asString(faq.category)}
-                onChange={(v) => updateItem(idx, { category: v })}
+                label="Answer"
+                value={asString(faq.answer)}
+                onChange={(v) => updateItem(idx, { answer: v })}
+                multiline
                 disabled={disabled}
               />
-            </div>
-            <TextField
-              label="Answer"
-              value={asString(faq.answer)}
-              onChange={(v) => updateItem(idx, { answer: v })}
-              multiline
-              disabled={disabled}
-            />
-          </div>
-        ))}
+            </>
+          )}
+        />
       </div>
     );
   }

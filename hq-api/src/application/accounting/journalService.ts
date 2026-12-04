@@ -28,6 +28,10 @@ import {
 import { withTransaction } from '../../infrastructure/db/mongo';
 import { writeAuditLog, type AuditEntryInput } from '../../infrastructure/audit/auditLogger';
 import { getSystemBaseCurrency, resolveFxRate } from './fxService';
+import {
+  FX_TRANSLATION_BASIS,
+  translateJournalLinesToCurrency,
+} from './fxTranslation';
 
 export interface JournalLineDTO {
   lineNo: number;
@@ -38,6 +42,8 @@ export interface JournalLineDTO {
   creditOrig: string;
   debitBase: string;
   creditBase: string;
+  debitDisplay: string;
+  creditDisplay: string;
 }
 
 export interface JournalEntryDTO {
@@ -48,8 +54,12 @@ export interface JournalEntryDTO {
   entryDate: string;
   currency: CurrencyCode;
   baseCurrency: CurrencyCode;
+  displayCurrency: CurrencyCode;
   fxRateUsed: string;
   fxRateDate: string;
+  displayFxRate: string;
+  displayFxDate: string;
+  fxTranslationBasis: typeof FX_TRANSLATION_BASIS;
   description: string;
   reference: string;
   associateId: string | null;
@@ -58,6 +68,8 @@ export interface JournalEntryDTO {
   totalCreditOrig: string;
   totalDebitBase: string;
   totalCreditBase: string;
+  totalDebitDisplay: string;
+  totalCreditDisplay: string;
   reversedByEntryId: string | null;
   reversesEntryId: string | null;
   version: number;
@@ -69,6 +81,8 @@ export interface JournalEntryDTO {
 }
 
 export function serializeJournalEntry(doc: JournalEntryDoc): JournalEntryDTO {
+  const totalDebitBase = formatMoneyMinor(parseMoneyMinor(doc.totalDebitBase));
+  const totalCreditBase = formatMoneyMinor(parseMoneyMinor(doc.totalCreditBase));
   return {
     id: doc._id.toHexString(),
     entryNumber: doc.entryNumber,
@@ -77,25 +91,37 @@ export function serializeJournalEntry(doc: JournalEntryDoc): JournalEntryDTO {
     entryDate: doc.entryDate,
     currency: doc.currency,
     baseCurrency: doc.baseCurrency,
+    displayCurrency: doc.baseCurrency,
     fxRateUsed: formatFxMicro(parseFxMicro(doc.fxRateUsed)),
     fxRateDate: doc.fxRateDate,
+    displayFxRate: formatFxMicro(parseFxMicro(doc.fxRateUsed)),
+    displayFxDate: doc.fxRateDate,
+    fxTranslationBasis: FX_TRANSLATION_BASIS,
     description: doc.description,
     reference: doc.reference,
     associateId: doc.associateId ? doc.associateId.toHexString() : null,
-    lines: doc.lines.map((l) => ({
-      lineNo: l.lineNo,
-      accountCode: l.accountCode,
-      accountNameSnapshot: l.accountNameSnapshot,
-      memo: l.memo,
-      debitOrig: formatMoneyMinor(parseMoneyMinor(l.debitOrig)),
-      creditOrig: formatMoneyMinor(parseMoneyMinor(l.creditOrig)),
-      debitBase: formatMoneyMinor(parseMoneyMinor(l.debitBase)),
-      creditBase: formatMoneyMinor(parseMoneyMinor(l.creditBase)),
-    })),
+    lines: doc.lines.map((l) => {
+      const debitBase = formatMoneyMinor(parseMoneyMinor(l.debitBase));
+      const creditBase = formatMoneyMinor(parseMoneyMinor(l.creditBase));
+      return {
+        lineNo: l.lineNo,
+        accountCode: l.accountCode,
+        accountNameSnapshot: l.accountNameSnapshot,
+        memo: l.memo,
+        debitOrig: formatMoneyMinor(parseMoneyMinor(l.debitOrig)),
+        creditOrig: formatMoneyMinor(parseMoneyMinor(l.creditOrig)),
+        debitBase,
+        creditBase,
+        debitDisplay: debitBase,
+        creditDisplay: creditBase,
+      };
+    }),
     totalDebitOrig: formatMoneyMinor(parseMoneyMinor(doc.totalDebitOrig)),
     totalCreditOrig: formatMoneyMinor(parseMoneyMinor(doc.totalCreditOrig)),
-    totalDebitBase: formatMoneyMinor(parseMoneyMinor(doc.totalDebitBase)),
-    totalCreditBase: formatMoneyMinor(parseMoneyMinor(doc.totalCreditBase)),
+    totalDebitBase,
+    totalCreditBase,
+    totalDebitDisplay: totalDebitBase,
+    totalCreditDisplay: totalCreditBase,
     reversedByEntryId: doc.reversedByEntryId ? doc.reversedByEntryId.toHexString() : null,
     reversesEntryId: doc.reversesEntryId ? doc.reversesEntryId.toHexString() : null,
     version: doc.version,
@@ -105,6 +131,59 @@ export function serializeJournalEntry(doc: JournalEntryDoc): JournalEntryDTO {
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };
+}
+
+async function serializeJournalEntryWithDisplay(
+  doc: JournalEntryDoc,
+  displayCurrency: CurrencyCode,
+  rateCache: Map<string, bigint>
+): Promise<JournalEntryDTO> {
+  const baseDto = serializeJournalEntry(doc);
+  if (displayCurrency === doc.baseCurrency) {
+    return baseDto;
+  }
+
+  try {
+    const translated = await translateJournalLinesToCurrency(doc, displayCurrency, rateCache);
+    let totalDebitDisp = 0n;
+    let totalCreditDisp = 0n;
+    const lines = baseDto.lines.map((l, idx) => {
+      const tr = translated[idx];
+      const deb = tr ? tr.debitDisplay : 0n;
+      const cred = tr ? tr.creditDisplay : 0n;
+      totalDebitDisp += deb;
+      totalCreditDisp += cred;
+      return {
+        ...l,
+        debitDisplay: formatMoneyMinor(deb),
+        creditDisplay: formatMoneyMinor(cred),
+      };
+    });
+
+    const lookupDate = doc.reversesEntryId && doc.fxRateDate ? doc.fxRateDate : doc.entryDate;
+    let displayFxRate = baseDto.fxRateUsed;
+    let displayFxDate = doc.fxRateDate || doc.entryDate;
+    if (displayCurrency === doc.currency) {
+      displayFxRate = '1.000000';
+      displayFxDate = doc.entryDate;
+    } else {
+      const resolved = await resolveFxRate(lookupDate, doc.baseCurrency, displayCurrency);
+      displayFxRate = resolved.rateString;
+      displayFxDate = resolved.fxRateDate;
+    }
+
+    return {
+      ...baseDto,
+      displayCurrency,
+      displayFxRate,
+      displayFxDate,
+      lines,
+      totalDebitDisplay: formatMoneyMinor(totalDebitDisp),
+      totalCreditDisplay: formatMoneyMinor(totalCreditDisp),
+    };
+  } catch {
+    return baseDto;
+  }
 }
 
 async function generateEntryNumber(entryDate: string, session?: ClientSession): Promise<string> {
@@ -161,6 +240,7 @@ export async function listJournalEntries(params: {
   accountCode?: string;
   currency?: CurrencyCode;
   associateId?: string;
+  displayCurrency?: CurrencyCode;
   cursor?: string;
   limit?: string;
 }): Promise<PaginatedResult<JournalEntryDTO>> {
@@ -192,14 +272,23 @@ export async function listJournalEntries(params: {
     .toArray();
 
   const page = slicePaginated(docs, limit, (doc) => ({ sortValue: doc.entryDate, id: doc._id }));
+  const targetDisplay = params.displayCurrency ?? (await getSystemBaseCurrency());
+  const rateCache = new Map<string, bigint>();
+  const items = await Promise.all(
+    page.items.map((doc) => serializeJournalEntryWithDisplay(doc, targetDisplay, rateCache))
+  );
+
   return {
-    items: page.items.map(serializeJournalEntry),
+    items,
     nextCursor: page.nextCursor,
     hasMore: page.hasMore,
   };
 }
 
-export async function getJournalEntryById(id: string): Promise<JournalEntryDTO> {
+export async function getJournalEntryById(
+  id: string,
+  displayCurrency?: CurrencyCode
+): Promise<JournalEntryDTO> {
   if (!ObjectId.isValid(id)) {
     throw AppError.badRequest('Invalid journal entry ID.');
   }
@@ -207,7 +296,8 @@ export async function getJournalEntryById(id: string): Promise<JournalEntryDTO> 
   if (!doc) {
     throw AppError.notFound('Journal entry not found.');
   }
-  return serializeJournalEntry(doc);
+  const targetDisplay = displayCurrency ?? (await getSystemBaseCurrency());
+  return serializeJournalEntryWithDisplay(doc, targetDisplay, new Map());
 }
 
 export async function createJournalEntry(

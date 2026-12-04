@@ -72,16 +72,11 @@ export default function LoginPage() {
       </div>
 
       <header className="relative z-10 mx-auto flex w-full max-w-5xl items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <img
-            src={brandLogoSrc}
-            alt="Thea Solutions"
-            className="h-11 w-auto object-contain"
-          />
-          <span className="rounded border border-hq-borderDefault bg-hq-surface px-2 py-0.5 font-ds-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-hq-textMuted">
-            HQ
-          </span>
-        </div>
+        <img
+          src={brandLogoSrc}
+          alt="Thea Solutions"
+          className="h-11 w-auto object-contain"
+        />
 
         <button
           type="button"

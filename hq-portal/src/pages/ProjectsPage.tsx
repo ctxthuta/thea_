@@ -40,8 +40,12 @@ import type {
   ProjectHealth,
   ProjectMilestoneDTO,
   ProjectPhaseDTO,
+  ProjectSlaInput,
   ProjectStatus,
+  SlaCoverage,
+  SlaPlan,
 } from '@/types/hq';
+import { SLA_COVERAGE_OPTIONS, SLA_PLAN_CATALOG, slaPlanTone } from '@/lib/sla';
 
 const PROJECT_STATUSES: Array<'ALL' | ProjectStatus> = [
   'ALL',
@@ -217,6 +221,14 @@ export default function ProjectsPage() {
     budgetAmount: '15000000.00',
     leadAssociateId: '',
     includeDefaultPhases: true,
+    slaPlan: 'NONE' as SlaPlan,
+    slaStartDate: getTodayIso(),
+    slaEndDate: '',
+    slaMonthlyHours: '10',
+    customP1Minutes: '30',
+    customP2Minutes: '120',
+    customP3Minutes: '480',
+    customCoverage: 'WEEKDAY_08_20' as SlaCoverage,
   });
   const [projectSaving, setProjectSaving] = useState(false);
 
@@ -345,12 +357,31 @@ export default function ProjectsPage() {
       budgetAmount: '15000000.00',
       leadAssociateId: associates[0]?.id || '',
       includeDefaultPhases: true,
+      slaPlan: 'STANDARD',
+      slaStartDate: today,
+      slaEndDate: '',
+      slaMonthlyHours: '25',
+      customP1Minutes: '30',
+      customP2Minutes: '120',
+      customP3Minutes: '480',
+      customCoverage: 'WEEKDAY_08_20',
     });
     setProjectModalOpen(true);
   };
 
   const openEditModal = (project: ProjectDTO) => {
     setEditingProject(project);
+    const sla = project.sla;
+    const p1Min = sla?.targets?.P1?.minutes ?? 30;
+    const p2Min = sla?.targets?.P2?.minutes ?? 120;
+    const p3Min = sla?.targets?.P3?.minutes ?? 480;
+    const cov: SlaCoverage =
+      sla?.coverageLabel?.includes('24/7')
+        ? 'ALWAYS_24X7'
+        : sla?.coverageLabel?.includes('09:00')
+          ? 'WEEKDAY_09_18'
+          : 'WEEKDAY_08_20';
+
     setProjectForm({
       accountId: project.accountId,
       name: project.name,
@@ -362,8 +393,37 @@ export default function ProjectsPage() {
       budgetAmount: project.budgetAmount || '0.00',
       leadAssociateId: project.leadAssociateId || '',
       includeDefaultPhases: false,
+      slaPlan: sla?.plan || 'NONE',
+      slaStartDate: sla?.startDate || project.startDate,
+      slaEndDate: sla?.endDate || '',
+      slaMonthlyHours: String(sla?.monthlyHours ?? 0),
+      customP1Minutes: String(p1Min),
+      customP2Minutes: String(p2Min),
+      customP3Minutes: String(p3Min),
+      customCoverage: cov,
     });
     setProjectModalOpen(true);
+  };
+
+  const buildSlaPayload = (): ProjectSlaInput => {
+    if (projectForm.slaPlan === 'NONE') {
+      return { plan: 'NONE' };
+    }
+    const base: ProjectSlaInput = {
+      plan: projectForm.slaPlan,
+      startDate: projectForm.slaStartDate || null,
+      endDate: projectForm.slaEndDate || null,
+      monthlyHours: Math.max(0, Number(projectForm.slaMonthlyHours) || 0),
+    };
+    if (projectForm.slaPlan === 'CUSTOM') {
+      base.custom = {
+        p1Minutes: Math.max(1, Math.round(Number(projectForm.customP1Minutes) || 30)),
+        p2Minutes: Math.max(1, Math.round(Number(projectForm.customP2Minutes) || 120)),
+        p3Minutes: Math.max(1, Math.round(Number(projectForm.customP3Minutes) || 480)),
+        coverage: projectForm.customCoverage,
+      };
+    }
+    return base;
   };
 
   const handleSaveProject = async (event: React.FormEvent) => {
@@ -373,6 +433,7 @@ export default function ProjectsPage() {
       return;
     }
 
+    const slaPayload = buildSlaPayload();
     setProjectSaving(true);
     try {
       if (editingProject) {
@@ -387,6 +448,7 @@ export default function ProjectsPage() {
             currency: projectForm.currency,
             budgetAmount: formatDecimalInput(parseDecimal(projectForm.budgetAmount), 2),
             leadAssociateId: projectForm.leadAssociateId || null,
+            sla: slaPayload,
             version: editingProject.version,
           },
         });
@@ -410,6 +472,7 @@ export default function ProjectsPage() {
             budgetAmount: formatDecimalInput(parseDecimal(projectForm.budgetAmount), 2),
             leadAssociateId: projectForm.leadAssociateId || null,
             phases: starterPhases,
+            sla: slaPayload,
           },
         });
         pushToast({ variant: 'success', title: 'Project created' });
@@ -743,13 +806,14 @@ export default function ProjectsPage() {
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hq-scroll-table max-h-[540px]">
             <table className="w-full min-w-[1040px] border-collapse text-left">
               <thead>
                 <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase tracking-wider text-hq-textMuted">
                   <th className="px-4 py-3 whitespace-nowrap">Code</th>
                   <th className="px-4 py-3">Project &amp; Client</th>
                   <th className="px-4 py-3 whitespace-nowrap">Lead Associate</th>
+                  <th className="px-4 py-3 whitespace-nowrap">SLA Plan</th>
                   <th className="px-4 py-3 whitespace-nowrap">Target Delivery</th>
                   <th className="px-4 py-3 whitespace-nowrap">Status &amp; Health</th>
                   <th className="px-4 py-3 w-44">Progress</th>
@@ -785,6 +849,27 @@ export default function ProjectsPage() {
                       </td>
                       <td className="px-4 py-3 text-xs text-hq-textSecondary whitespace-nowrap">
                         {project.leadAssociateName || '--'}
+                      </td>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-1.5">
+                            <StatusPill tone={slaPlanTone(project.sla.plan, project.sla.isActive)}>
+                              {project.sla.planLabel}
+                            </StatusPill>
+                            {project.sla.plan !== 'NONE' && !project.sla.isActive && (
+                              <StatusPill tone="out">Expired</StatusPill>
+                            )}
+                          </div>
+                          {project.sla.monthlyHours > 0 ? (
+                            <span className="font-ds-mono text-[10px] tabular-nums text-hq-textMuted">
+                              {project.sla.hoursUsedThisMonth} / {project.sla.monthlyHours}h mo
+                            </span>
+                          ) : (
+                            <span className="font-ds-mono text-[10px] text-hq-textMuted">
+                              Best effort
+                            </span>
+                          )}
+                        </div>
                       </td>
                       <td className="px-4 py-3 font-ds-mono text-xs tabular-nums text-hq-textSecondary whitespace-nowrap">
                         {formatDateShort(project.targetEndDate)}
@@ -960,6 +1045,100 @@ export default function ProjectsPage() {
                     <Copy className="h-3 w-3" />
                     Copy Link
                   </button>
+                </div>
+              )}
+            </div>
+
+            {/* Support SLA Plan Summary */}
+            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
+                    Support SLA Coverage
+                  </p>
+                  <p className="text-sm font-semibold text-hq-textPrimary mt-0.5">
+                    {selectedProject.sla.planLabel} Plan
+                  </p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusPill tone={slaPlanTone(selectedProject.sla.plan, selectedProject.sla.isActive)}>
+                    {selectedProject.sla.plan}
+                  </StatusPill>
+                  {selectedProject.sla.plan !== 'NONE' && !selectedProject.sla.isActive && (
+                    <StatusPill tone="out">Expired</StatusPill>
+                  )}
+                </div>
+              </div>
+
+              {selectedProject.sla.targets ? (
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                    <span className="block font-ds-mono text-[10px] text-hq-textMuted">P1 Critical</span>
+                    <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                      {selectedProject.sla.targets.P1.label}
+                    </span>
+                  </div>
+                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                    <span className="block font-ds-mono text-[10px] text-hq-textMuted">P2 Major</span>
+                    <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                      {selectedProject.sla.targets.P2.label}
+                    </span>
+                  </div>
+                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                    <span className="block font-ds-mono text-[10px] text-hq-textMuted">P3 Routine</span>
+                    <span className="font-ds-mono font-semibold text-hq-textPrimary">
+                      {selectedProject.sla.targets.P3.label}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle text-xs text-hq-textSecondary">
+                  Best-effort support only. Assign a Basic, Standard, Premium, or Custom SLA plan to enforce P1/P2/P3 response commitments.
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-hq-textSecondary">
+                <span>Window: {selectedProject.sla.coverageLabel}</span>
+                {selectedProject.sla.startDate || selectedProject.sla.endDate ? (
+                  <span className="font-ds-mono tabular-nums">
+                    {selectedProject.sla.startDate || '--'} to {selectedProject.sla.endDate || 'Ongoing'}
+                  </span>
+                ) : null}
+              </div>
+
+              {selectedProject.sla.plan !== 'NONE' && !selectedProject.sla.isActive && (
+                <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+                  SLA agreement is outside its active date window. New tickets default to best-effort handling until renewed.
+                </div>
+              )}
+
+              {selectedProject.sla.monthlyHours > 0 && (
+                <div className="space-y-1.5 pt-1">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="text-hq-textSecondary">Monthly Engineering Hours</span>
+                    <span className="font-ds-mono tabular-nums text-hq-textPrimary font-semibold">
+                      {selectedProject.sla.hoursUsedThisMonth} / {selectedProject.sla.monthlyHours} hrs
+                    </span>
+                  </div>
+                  <div className="h-2 w-full overflow-hidden rounded-full bg-hq-subtle border border-hq-borderSubtle">
+                    <div
+                      className={`h-full transition-all ${
+                        selectedProject.sla.hoursUsedThisMonth >= selectedProject.sla.monthlyHours
+                          ? 'bg-red-500'
+                          : 'bg-[#5F1F2F]'
+                      }`}
+                      style={{
+                        width: `${Math.min(
+                          100,
+                          Math.round(
+                            (selectedProject.sla.hoursUsedThisMonth /
+                              selectedProject.sla.monthlyHours) *
+                              100
+                          )
+                        )}%`,
+                      }}
+                    />
+                  </div>
                 </div>
               )}
             </div>
@@ -1454,6 +1633,174 @@ export default function ProjectsPage() {
                 className="hq-input h-10 w-full px-2.5 text-right font-ds-mono text-xs tabular-nums"
               />
             </div>
+          </div>
+
+          <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/50 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
+                  Support SLA Plan
+                </p>
+                <p className="text-xs text-hq-textSecondary">
+                  Assign monthly engineering allowance and P1 / P2 / P3 response commitments.
+                </p>
+              </div>
+              <StatusPill tone={slaPlanTone(projectForm.slaPlan, true)}>
+                {projectForm.slaPlan}
+              </StatusPill>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {SLA_PLAN_CATALOG.map((plan) => {
+                const selected = projectForm.slaPlan === plan.plan;
+                return (
+                  <button
+                    key={plan.plan}
+                    type="button"
+                    onClick={() =>
+                      setProjectForm({
+                        ...projectForm,
+                        slaPlan: plan.plan,
+                        slaMonthlyHours:
+                          plan.monthlyHours > 0 ? String(plan.monthlyHours) : '',
+                      })
+                    }
+                    className={`rounded-lg border p-2.5 text-left transition ${
+                      selected
+                        ? 'border-[#5F1F2F] bg-[#5F1F2F]/10'
+                        : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderStrong'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-xs font-semibold text-hq-textPrimary">
+                        {plan.name}
+                      </span>
+                      <span className="font-ds-mono text-[10px] text-hq-textMuted">
+                        {plan.monthlyHours > 0 ? `${plan.monthlyHours}h/mo` : '0h'}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] text-hq-textSecondary line-clamp-2">
+                      {plan.summary}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
+
+            {projectForm.slaPlan !== 'NONE' && (
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    SLA Start Date
+                  </label>
+                  <input
+                    type="date"
+                    value={projectForm.slaStartDate}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, slaStartDate: e.target.value })
+                    }
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    SLA End Date
+                  </label>
+                  <input
+                    type="date"
+                    value={projectForm.slaEndDate}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, slaEndDate: e.target.value })
+                    }
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    Monthly Hours Override
+                  </label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    value={projectForm.slaMonthlyHours}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, slaMonthlyHours: e.target.value })
+                    }
+                    placeholder="Auto from plan"
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs tabular-nums"
+                  />
+                </div>
+              </div>
+            )}
+
+            {projectForm.slaPlan === 'CUSTOM' && (
+              <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 pt-1 border-t border-hq-borderSubtle">
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    P1 Target (min)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={projectForm.customP1Minutes}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, customP1Minutes: e.target.value })
+                    }
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    P2 Target (min)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={projectForm.customP2Minutes}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, customP2Minutes: e.target.value })
+                    }
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    P3 Target (min)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    value={projectForm.customP3Minutes}
+                    onChange={(e) =>
+                      setProjectForm({ ...projectForm, customP3Minutes: e.target.value })
+                    }
+                    className="hq-input h-9 w-full px-2.5 font-ds-mono text-xs tabular-nums"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-hq-textPrimary">
+                    Coverage Window
+                  </label>
+                  <select
+                    value={projectForm.customCoverage}
+                    onChange={(e) =>
+                      setProjectForm({
+                        ...projectForm,
+                        customCoverage: e.target.value as typeof projectForm.customCoverage,
+                      })
+                    }
+                    className="hq-input h-9 w-full px-2 text-xs"
+                  >
+                    {SLA_COVERAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            )}
           </div>
 
           {!editingProject && (

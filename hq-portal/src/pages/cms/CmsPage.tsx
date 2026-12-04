@@ -13,7 +13,7 @@ import {
 import { apiRequest, ApiError } from '@/lib/apiClient';
 import { useAuth } from '@/context/AuthContext';
 import { useToast } from '@/context/ToastContext';
-import { canEditCms } from '@/lib/rbac';
+import { canEditCms, canPublishCms } from '@/lib/rbac';
 import { formatDateTime } from '@/lib/format';
 import {
   EmptyState,
@@ -36,6 +36,7 @@ export default function CmsPage() {
   const { user } = useAuth();
   const { pushToast } = useToast();
   const editable = canEditCms(user);
+  const publishable = canPublishCms(user);
 
   const [summaries, setSummaries] = useState<Record<string, CmsSectionSummaryDTO>>({});
   const [selectedSection, setSelectedSection] = useState<CmsSectionKey>('hero');
@@ -411,15 +412,17 @@ export default function CmsPage() {
                   <Save className="h-3.5 w-3.5" />
                   <span>{saving ? 'Saving...' : 'Save Draft'}</span>
                 </button>
-                <button
-                  type="button"
-                  disabled={publishing || Boolean(jsonError)}
-                  onClick={() => setPublishModalOpen(true)}
-                  className="hq-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
-                >
-                  <UploadCloud className="h-3.5 w-3.5" />
-                  <span>Publish to Live Website</span>
-                </button>
+                {publishable && (
+                  <button
+                    type="button"
+                    disabled={publishing || Boolean(jsonError)}
+                    onClick={() => setPublishModalOpen(true)}
+                    className="hq-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
+                  >
+                    <UploadCloud className="h-3.5 w-3.5" />
+                    <span>Publish to Live Website</span>
+                  </button>
+                )}
               </div>
             </div>
           )}
@@ -561,15 +564,17 @@ export default function CmsPage() {
                     <Save className="h-3.5 w-3.5" />
                     <span>{saving ? 'Saving...' : 'Save Draft'}</span>
                   </button>
-                  <button
-                    type="button"
-                    disabled={publishing || Boolean(jsonError)}
-                    onClick={() => setPublishModalOpen(true)}
-                    className="hq-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
-                  >
-                    <UploadCloud className="h-3.5 w-3.5" />
-                    <span>Publish to Live Website</span>
-                  </button>
+                  {publishable && (
+                    <button
+                      type="button"
+                      disabled={publishing || Boolean(jsonError)}
+                      onClick={() => setPublishModalOpen(true)}
+                      className="hq-btn-primary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
+                    >
+                      <UploadCloud className="h-3.5 w-3.5" />
+                      <span>Publish to Live Website</span>
+                    </button>
+                  )}
                 </div>
               </div>
             )}
@@ -659,7 +664,7 @@ export default function CmsPage() {
                       {formatDateTime(rev.publishedAt)}
                     </span>
                   </div>
-                  {editable && (
+                  {publishable && (
                     <button
                       type="button"
                       disabled={rollingBackVersion === rev.version}

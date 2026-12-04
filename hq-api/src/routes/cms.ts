@@ -53,7 +53,7 @@ export function createCmsRoutes(): Hono<AppEnv> {
 
   app.post(
     '/sections/:section/publish',
-    requirePermission('cms:write'),
+    requirePermission('cms:publish'),
     idempotencyMiddleware(),
     async (c) => {
       const section = assertValidCmsSection(c.req.param('section'));
@@ -73,7 +73,7 @@ export function createCmsRoutes(): Hono<AppEnv> {
     return c.json(result);
   });
 
-  app.post('/sections/:section/rollback', requirePermission('cms:write'), async (c) => {
+  app.post('/sections/:section/rollback', requirePermission('cms:publish'), async (c) => {
     const section = assertValidCmsSection(c.req.param('section'));
     const body = await parseJsonBody(c, rollbackSchema);
     const dto = await rollbackCmsSection(section, body, getActorMeta(c));

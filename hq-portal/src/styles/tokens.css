@@ -197,6 +197,14 @@
   scrollbar-color: var(--hq-border-default) var(--hq-surface-subtle);
 }
 
+.hq-scroll-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  background-color: var(--hq-surface-subtle);
+  box-shadow: inset 0 -1px 0 var(--hq-border-subtle);
+}
+
 .hq-scroll-table::-webkit-scrollbar {
   width: 8px;
   height: 8px;

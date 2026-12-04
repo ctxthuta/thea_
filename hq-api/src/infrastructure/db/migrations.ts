@@ -77,6 +77,13 @@ const COLLECTION_SPECS: CollectionSpec[] = [
           name: { bsonType: 'string' },
           passwordHash: { bsonType: 'string' },
           role: { enum: ['ADMIN', 'FINANCE', 'CMS_EDITOR', 'CRM_MANAGER', 'VIEWER'] },
+          permissionOverrides: {
+            bsonType: 'object',
+            properties: {
+              grants: { bsonType: 'array', items: { bsonType: 'string' } },
+              denies: { bsonType: 'array', items: { bsonType: 'string' } },
+            },
+          },
           status: { enum: ['ACTIVE', 'DISABLED'] },
           version: { bsonType: 'int', minimum: 1 },
           lastLoginAt: { bsonType: ['date', 'null'] },
@@ -267,6 +274,14 @@ const COLLECTION_SPECS: CollectionSpec[] = [
           currency: { enum: ['MMK', 'THB'] },
           targetAmount: { bsonType: 'decimal' },
           notes: { bsonType: 'string' },
+          budgetName: { bsonType: 'string' },
+          dimensionDepartment: { bsonType: 'string' },
+          dimensionCostCenter: { bsonType: 'string' },
+          dimensionProject: { bsonType: 'string' },
+          ownerName: { bsonType: 'string' },
+          allocationMethod: {
+            enum: ['FIXED', 'EQUAL_SPLIT', 'PRIOR_ACTUAL', 'MILESTONE', 'USAGE_CAP'],
+          },
           version: { bsonType: 'int', minimum: 1 },
           createdBy: { bsonType: 'string' },
           createdAt: { bsonType: 'date' },
@@ -301,7 +316,7 @@ const COLLECTION_SPECS: CollectionSpec[] = [
         properties: {
           slug: { bsonType: 'string', pattern: '^[a-z0-9]+(?:-[a-z0-9]+)*$' },
           employeeId: { bsonType: 'string', pattern: '^THEA-[A-Z0-9]{4}$' },
-          associateType: { enum: ['contractor', 'freelancer', 'advisor', 'executive'] },
+          associateType: { enum: ['contractor', 'freelancer'] },
           name: { bsonType: 'string' },
           title: { bsonType: 'string' },
           department: { bsonType: 'string' },
@@ -659,6 +674,13 @@ export async function runMigrations(dbInstance?: Db): Promise<void> {
   const db = dbInstance ?? getDb();
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
 
+  if (existing.has('associates')) {
+    await db.collection('associates').updateMany(
+      { associateType: { $nin: ['contractor', 'freelancer'] } },
+      { $set: { associateType: 'contractor', updatedAt: new Date() } }
+    );
+  }
+
   for (const spec of COLLECTION_SPECS) {
     if (!existing.has(spec.name)) {
       await db.createCollection(spec.name, {
@@ -687,7 +709,7 @@ export async function runMigrations(dbInstance?: Db): Promise<void> {
     {
       $setOnInsert: {
         _id: 'global',
-        baseCurrency: 'MMK',
+        baseCurrency: 'THB',
         companyLegalName: 'Thea Solutions',
         fiscalYearStartMonth: 1,
         defaultBadgeValidityDays: 365,

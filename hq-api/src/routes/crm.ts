@@ -167,13 +167,13 @@ export function createCrmRoutes(): Hono<AppEnv> {
     return c.json(result);
   });
 
-  app.post('/leads', requirePermission('crm:write'), async (c) => {
+  app.post('/leads', requirePermission('crm:leads:write'), async (c) => {
     const body = await parseJsonBody(c, createLeadSchema);
     const dto = await createLead(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.patch('/leads/:id', requirePermission('crm:write'), async (c) => {
+  app.patch('/leads/:id', requirePermission('crm:leads:write'), async (c) => {
     const body = await parseJsonBody(c, patchLeadSchema);
     const dto = await updateLead(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
@@ -181,7 +181,7 @@ export function createCrmRoutes(): Hono<AppEnv> {
 
   app.post(
     '/leads/:id/convert',
-    requirePermission('crm:write'),
+    requirePermission('crm:leads:write'),
     idempotencyMiddleware(),
     async (c) => {
       const body = await parseJsonBody(c, convertLeadSchema);
@@ -201,19 +201,19 @@ export function createCrmRoutes(): Hono<AppEnv> {
     return c.json(result);
   });
 
-  app.post('/accounts', requirePermission('crm:write'), async (c) => {
+  app.post('/accounts', requirePermission('crm:accounts:write'), async (c) => {
     const body = await parseJsonBody(c, createAccountSchema);
     const dto = await createAccount(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.put('/accounts/:id', requirePermission('crm:write'), async (c) => {
+  app.put('/accounts/:id', requirePermission('crm:accounts:write'), async (c) => {
     const body = await parseJsonBody(c, updateAccountSchema);
     const dto = await updateAccount(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
   });
 
-  app.post('/accounts/:id/portal-access', requirePermission('crm:write'), async (c) => {
+  app.post('/accounts/:id/portal-access', requirePermission('crm:accounts:write'), async (c) => {
     const body = await parseJsonBody(c, portalAccessSchema);
     const dto = await updateAccountPortalAccess(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
@@ -229,13 +229,13 @@ export function createCrmRoutes(): Hono<AppEnv> {
     return c.json(result);
   });
 
-  app.post('/contacts', requirePermission('crm:write'), async (c) => {
+  app.post('/contacts', requirePermission('crm:accounts:write'), async (c) => {
     const body = await parseJsonBody(c, createContactSchema);
     const dto = await createContact(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.put('/contacts/:id', requirePermission('crm:write'), async (c) => {
+  app.put('/contacts/:id', requirePermission('crm:accounts:write'), async (c) => {
     const body = await parseJsonBody(c, updateContactSchema);
     const dto = await updateContact(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
@@ -252,13 +252,13 @@ export function createCrmRoutes(): Hono<AppEnv> {
     return c.json(result);
   });
 
-  app.post('/deals', requirePermission('crm:write'), async (c) => {
+  app.post('/deals', requirePermission('crm:deals:write'), async (c) => {
     const body = await parseJsonBody(c, createDealSchema);
     const dto = await createDeal(body, getActorMeta(c));
     return c.json(dto, 201);
   });
 
-  app.patch('/deals/:id', requirePermission('crm:write'), async (c) => {
+  app.patch('/deals/:id', requirePermission('crm:deals:write'), async (c) => {
     const body = await parseJsonBody(c, patchDealSchema);
     const dto = await updateDeal(c.req.param('id'), body, getActorMeta(c));
     return c.json(dto);
@@ -269,18 +269,18 @@ export function createCrmRoutes(): Hono<AppEnv> {
     return c.json(await getGoogleDriveSyncConfig());
   });
 
-  app.put('/sync/config', requirePermission('crm:write'), async (c) => {
+  app.put('/sync/config', requirePermission('crm:sync:manage'), async (c) => {
     const body = await parseJsonBody(c, syncConfigSchema);
     const dto = await updateGoogleDriveSyncConfig(body, getActorMeta(c));
     return c.json(dto);
   });
 
-  app.post('/sync/google-sheets', requirePermission('crm:write'), async (c) => {
+  app.post('/sync/google-sheets', requirePermission('crm:sync:manage'), async (c) => {
     const result = await syncGoogleSheetsLeads(getActorMeta(c));
     return c.json(result);
   });
 
-  app.post('/import/csv', requirePermission('crm:write'), async (c) => {
+  app.post('/import/csv', requirePermission('crm:sync:manage'), async (c) => {
     const body = await parseJsonBody(c, importCsvSchema);
     const result = await importLeadsFromCsv(body, getActorMeta(c));
     return c.json(result, 201);

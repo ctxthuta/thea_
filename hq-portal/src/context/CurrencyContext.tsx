@@ -2,12 +2,19 @@ import React, { createContext, useCallback, useContext, useEffect, useState } fr
 import { apiRequest } from '@/lib/apiClient';
 import { convertCurrencyAmount, formatMoney, getTodayIso, parseDecimal } from '@/lib/format';
 import { useAuth } from '@/context/AuthContext';
-import type { CurrencyCode, CursorPage, ExchangeRateDTO, SystemSettingsDTO } from '@/types/hq';
+import type {
+  CurrencyCode,
+  CurrencyConfigDTO,
+  CursorPage,
+  ExchangeRateDTO,
+} from '@/types/hq';
 
 interface CurrencyContextValue {
   displayCurrency: CurrencyCode;
   setDisplayCurrency: (currency: CurrencyCode) => void;
   baseCurrency: CurrencyCode;
+  acyCurrency: CurrencyCode;
+  fiscalYearStartMonth: number;
   activeRate: ExchangeRateDTO | null;
   thbToMmkRate: number;
   fxHistory: ExchangeRateDTO[];
@@ -31,9 +38,9 @@ function readInitialDisplayCurrency(): CurrencyCode {
       return saved;
     }
   } catch {
-    return 'MMK';
+    return 'THB';
   }
-  return 'MMK';
+  return 'THB';
 }
 
 export function CurrencyProvider({ children }: { children: React.ReactNode }) {
@@ -41,7 +48,8 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
   const [displayCurrency, setDisplayCurrencyState] = useState<CurrencyCode>(
     readInitialDisplayCurrency
   );
-  const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>('MMK');
+  const [baseCurrency, setBaseCurrency] = useState<CurrencyCode>('THB');
+  const [fiscalYearStartMonth, setFiscalYearStartMonth] = useState<number>(1);
   const [fxHistory, setFxHistory] = useState<ExchangeRateDTO[]>([]);
 
   const setDisplayCurrency = (currency: CurrencyCode) => {
@@ -65,12 +73,15 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     }
 
     try {
-      const settings = await apiRequest<SystemSettingsDTO>('/api/v1/admin/settings');
-      if (settings.baseCurrency === 'MMK' || settings.baseCurrency === 'THB') {
-        setBaseCurrency(settings.baseCurrency);
+      const cfg = await apiRequest<CurrencyConfigDTO>('/api/v1/accounting/currencies');
+      if (cfg.lcyCurrency === 'MMK' || cfg.lcyCurrency === 'THB') {
+        setBaseCurrency(cfg.lcyCurrency);
+      }
+      if (cfg.fiscalYearStartMonth >= 1 && cfg.fiscalYearStartMonth <= 12) {
+        setFiscalYearStartMonth(cfg.fiscalYearStartMonth);
       }
     } catch {
-      // Non-admin roles do not read /admin/settings
+      // Role may not have accounting read permission
     }
   }, [user]);
 
@@ -123,12 +134,16 @@ export function CurrencyProvider({ children }: { children: React.ReactNode }) {
     [displayCurrency, thbToMmkRate]
   );
 
+  const acyCurrency: CurrencyCode = baseCurrency === 'THB' ? 'MMK' : 'THB';
+
   return (
     <CurrencyContext.Provider
       value={{
         displayCurrency,
         setDisplayCurrency,
         baseCurrency,
+        acyCurrency,
+        fiscalYearStartMonth,
         activeRate: thbToMmkEntry,
         thbToMmkRate,
         fxHistory,
