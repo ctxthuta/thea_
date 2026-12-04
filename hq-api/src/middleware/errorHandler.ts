@@ -1,5 +1,11 @@
 import type { Context } from 'hono';
-import { MongoServerError } from 'mongodb';
+import {
+  MongoNetworkError,
+  MongoNetworkTimeoutError,
+  MongoServerClosedError,
+  MongoServerError,
+  MongoServerSelectionError,
+} from 'mongodb';
 import { ZodError } from 'zod';
 import { AppError } from '../domain/errors';
 import type { AppEnv } from './context';
@@ -78,6 +84,28 @@ export function errorHandler(err: Error, c: Context<AppEnv>): Response {
         { 'Content-Type': 'application/problem+json; charset=utf-8' }
       );
     }
+  }
+
+  if (
+    err instanceof MongoServerSelectionError ||
+    err instanceof MongoNetworkError ||
+    err instanceof MongoNetworkTimeoutError ||
+    err instanceof MongoServerClosedError
+  ) {
+    console.error(`[db-unavailable][${requestId}]`, err.message);
+    return c.json(
+      {
+        type: `${PROBLEM_BASE_URI}/database-unavailable`,
+        title: 'Service Unavailable',
+        status: 503,
+        detail:
+          'Database connection unavailable. Confirm the MongoDB Atlas cluster is active (not paused) and allows 0.0.0.0/0 in Network Access.',
+        instance,
+        requestId,
+      },
+      503,
+      { 'Content-Type': 'application/problem+json; charset=utf-8' }
+    );
   }
 
   const isProd = getEnv().NODE_ENV === 'production';
