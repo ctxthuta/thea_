@@ -1,4 +1,4 @@
-import { Db, IndexDescription } from 'mongodb';
+import { Db, IndexDescription, MongoServerError } from 'mongodb';
 import { getDb } from './mongo';
 import type { CoaCategory, NormalBalance } from './collections';
 
@@ -689,12 +689,22 @@ export async function runMigrations(dbInstance?: Db): Promise<void> {
         validationAction: 'error',
       });
     } else {
-      await db.command({
-        collMod: spec.name,
-        validator: spec.validator,
-        validationLevel: 'strict',
-        validationAction: 'error',
-      });
+      try {
+        await db.command({
+          collMod: spec.name,
+          validator: spec.validator,
+          validationLevel: 'strict',
+          validationAction: 'error',
+        });
+      } catch (err) {
+        const isPrivilegeError =
+          err instanceof MongoServerError &&
+          (err.code === 8000 || err.code === 13 || /collMod/i.test(err.message));
+        if (!isPrivilegeError) {
+          throw err;
+        }
+        console.warn(`[migrations] Skipping collMod for ${spec.name} (insufficient Atlas privilege).`);
+      }
     }
 
     if (spec.indexes.length > 0) {
