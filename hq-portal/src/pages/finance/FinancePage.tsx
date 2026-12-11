@@ -58,6 +58,8 @@ import {
   ReverseJournalModal,
 } from '@/pages/finance/JournalModals';
 import OfficeReports, { type OfficeReportType } from '@/pages/finance/OfficeReports';
+import { PrintDocumentModal } from '@/components/ui/PrintDocumentModal';
+import { JournalVoucherPrintView } from '@/components/print/PrintableDocuments';
 import type {
   AssociateDTO,
   BalanceSheetReport,
@@ -143,6 +145,7 @@ export default function FinancePage() {
 
   // COA state
   const [coaSearch, setCoaSearch] = useState('');
+  const [printJournal, setPrintJournal] = useState<JournalEntryDTO | null>(null);
   const [coaLoading, setCoaLoading] = useState(true);
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
   const [coaModalOpen, setCoaModalOpen] = useState(false);
@@ -1234,7 +1237,7 @@ export default function FinancePage() {
                       <th className="px-4 py-3 text-right whitespace-nowrap">
                         Display ({displayCurrency})
                       </th>
-                      {canPost && <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>}
+                      <th className="px-4 py-3 text-right whitespace-nowrap">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hq-borderSubtle text-sm">
@@ -1308,12 +1311,21 @@ export default function FinancePage() {
                             <td className="px-4 py-3 text-right font-ds-mono text-xs font-semibold tabular-nums text-hq-textPrimary whitespace-nowrap">
                               {formatMoney(displayAmount, displayCurr)}
                             </td>
-                            {canPost && (
-                              <td
-                                className="px-4 py-3 text-right whitespace-nowrap"
-                                onClick={(e) => e.stopPropagation()}
-                              >
-                                {entry.status === 'DRAFT' && (
+                            <td
+                              className="px-4 py-3 text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  title="Print Journal Voucher"
+                                  onClick={() => setPrintJournal(entry)}
+                                  className="inline-flex items-center gap-1 rounded-full border border-hq-borderDefault px-2.5 py-1 text-xs font-medium text-hq-textPrimary hover:bg-hq-elevated"
+                                >
+                                  <Printer className="h-3 w-3" />
+                                  Voucher
+                                </button>
+                                {canPost && entry.status === 'DRAFT' && (
                                   <button
                                     type="button"
                                     disabled={postingId === entry.id}
@@ -1324,7 +1336,7 @@ export default function FinancePage() {
                                     {postingId === entry.id ? 'Posting...' : 'Post Draft'}
                                   </button>
                                 )}
-                                {entry.status === 'POSTED' && !entry.reversedByEntryId && (
+                                {canPost && entry.status === 'POSTED' && !entry.reversedByEntryId && (
                                   <button
                                     type="button"
                                     onClick={() => setReversingEntry(entry)}
@@ -1334,13 +1346,13 @@ export default function FinancePage() {
                                     Reverse
                                   </button>
                                 )}
-                              </td>
-                            )}
+                              </div>
+                            </td>
                           </tr>
 
                           {isExpanded && (
                             <tr className="bg-hq-subtle/70">
-                              <td colSpan={canPost ? 8 : 7} className="px-6 py-4">
+                              <td colSpan={8} className="px-6 py-4">
                                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2 font-ds-mono text-[11px] text-hq-textMuted">
                                   <span>
                                     Posting FX Stamped: {entry.fxRateUsed} ({entry.fxRateDate}) · LCY:{' '}
@@ -2548,6 +2560,19 @@ export default function FinancePage() {
         fiscalYearStartMonth={fiscalYearStartMonth}
         onOpenLedger={(code) => switchTab('ledger', code)}
       />
+
+      <PrintDocumentModal
+        open={Boolean(printJournal)}
+        onClose={() => setPrintJournal(null)}
+        documentTitle={
+          printJournal
+            ? `${printJournal.entryNumber} — Official Journal Voucher`
+            : 'Journal Voucher'
+        }
+        documentNumber={printJournal?.entryNumber}
+      >
+        {printJournal && <JournalVoucherPrintView entry={printJournal} />}
+      </PrintDocumentModal>
     </div>
   );
 }

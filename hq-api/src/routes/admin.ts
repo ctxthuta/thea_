@@ -160,6 +160,15 @@ export function createAdminRoutes(): Hono<AppEnv> {
       );
     }
 
+    const currentWorkspace = c.get('authUser')?.workspace ?? 'demo';
+    const cleanEmail = getEnv().cleanOwnerEmailNormalized;
+    if (currentWorkspace === 'demo' && cleanEmail && email === cleanEmail) {
+      throw AppError.conflict(
+        'This email is reserved for the clean workspace owner.',
+        'reserved-clean-owner-email'
+      );
+    }
+
     const actor = getActorMeta(c);
     const passwordHash = await hashPassword(body.password);
     const now = new Date();
@@ -202,6 +211,11 @@ export function createAdminRoutes(): Hono<AppEnv> {
     }
 
     const body = await parseJsonBody(c, patchUserSchema);
+    const currentActor = c.get('authUser');
+    if (currentActor?.id === id && body.status === 'DISABLED') {
+      throw AppError.badRequest('You cannot disable your own active account.');
+    }
+
     const oid = new ObjectId(id);
     const existing = await Collections.users().findOne({ _id: oid });
     if (!existing) {

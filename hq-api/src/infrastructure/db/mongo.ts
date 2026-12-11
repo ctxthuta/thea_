@@ -1,10 +1,34 @@
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ClientSession, Db, MongoClient, MongoServerError } from 'mongodb';
 import { getEnv } from '../../config/env';
+import { InMemoryMongoDb } from './memoryDb';
+
+export type WorkspaceId = 'demo' | 'clean';
 
 let client: MongoClient | null = null;
 let database: Db | null = null;
+let cleanDatabase: Db | null = null;
+let staticDemoDatabase: Db | null = null;
+let staticDemoInMemoryEnabled = process.env.STATIC_DEMO_IN_MEMORY !== 'false';
+const dbScopeStorage = new AsyncLocalStorage<Db>();
 
-export async function connectMongo(uri?: string, dbName?: string): Promise<Db> {
+export function isStaticDemoInMemoryEnabled(): boolean {
+  return staticDemoInMemoryEnabled;
+}
+
+export function setStaticDemoInMemoryEnabled(enabled: boolean): void {
+  staticDemoInMemoryEnabled = enabled;
+}
+
+export function setStaticDemoDb(db: Db | null): void {
+  staticDemoDatabase = db;
+}
+
+export async function connectMongo(
+  uri?: string,
+  dbName?: string,
+  cleanDbName?: string
+): Promise<Db> {
   if (database && client) {
     return database;
   }
@@ -12,6 +36,7 @@ export async function connectMongo(uri?: string, dbName?: string): Promise<Db> {
   const env = getEnv();
   const targetUri = uri ?? env.MONGODB_URI;
   const targetDb = dbName ?? env.MONGODB_DB_NAME;
+  const targetCleanDb = cleanDbName ?? (dbName ? `${targetDb}_clean` : env.cleanDbName);
 
   const mongoClient = new MongoClient(targetUri, {
     maxPoolSize: 20,
@@ -29,10 +54,40 @@ export async function connectMongo(uri?: string, dbName?: string): Promise<Db> {
 
   client = mongoClient;
   database = db;
+  cleanDatabase = staticDemoInMemoryEnabled ? db : mongoClient.db(targetCleanDb);
   return db;
 }
 
+export function getWorkspaceDb(workspace: WorkspaceId): Db {
+  if (workspace === 'demo' && staticDemoInMemoryEnabled) {
+    if (!staticDemoDatabase) {
+      throw new Error('Static in-memory demo store not initialized. Call ensureStaticDemoDb() first.');
+    }
+    return staticDemoDatabase;
+  }
+  if (!database || !cleanDatabase) {
+    throw new Error('MongoDB not connected. Call connectMongo() first.');
+  }
+  return workspace === 'clean' ? (staticDemoInMemoryEnabled ? database : cleanDatabase) : database;
+}
+
+export function runWithDbInstance<T>(db: Db, fn: () => T): T {
+  return dbScopeStorage.run(db, fn);
+}
+
+export function runWithWorkspace<T>(workspace: WorkspaceId, fn: () => T): T {
+  return dbScopeStorage.run(getWorkspaceDb(workspace), fn);
+}
+
+export function isScopedMemoryDb(): boolean {
+  return dbScopeStorage.getStore() instanceof InMemoryMongoDb;
+}
+
 export function getDb(): Db {
+  const scoped = dbScopeStorage.getStore();
+  if (scoped) {
+    return scoped;
+  }
   if (!database) {
     throw new Error('MongoDB not connected. Call connectMongo() first.');
   }
@@ -61,6 +116,7 @@ export async function closeMongo(): Promise<void> {
     await client.close();
     client = null;
     database = null;
+    cleanDatabase = null;
   }
 }
 
@@ -71,6 +127,9 @@ export async function closeMongo(): Promise<void> {
 export async function withTransaction<T>(
   work: (session: ClientSession | undefined) => Promise<T>
 ): Promise<T> {
+  if (isScopedMemoryDb()) {
+    return await work(undefined);
+  }
   const mongoClient = getMongoClient();
   const session = mongoClient.startSession();
   try {

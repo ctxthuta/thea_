@@ -1,6 +1,7 @@
 import { SignJWT, jwtVerify } from 'jose';
 import { getEnv } from '../../config/env';
 import type { UserRole } from '../../domain/auth/rbac';
+import type { WorkspaceId } from '../db/mongo';
 
 export const SESSION_COOKIE_NAME = 'thea_hq_session';
 export const CLIENT_SESSION_COOKIE_NAME = 'thea_client_session';
@@ -14,6 +15,7 @@ export interface SessionJwtPayload {
   name: string;
   role: UserRole;
   isStaticSuperAdmin: boolean;
+  workspace?: WorkspaceId;
 }
 
 export interface ClientPortalJwtPayload {
@@ -24,6 +26,7 @@ export interface ClientPortalJwtPayload {
   requesterName: string;
   requesterEmail: string;
   tokenType: 'CLIENT_PORTAL';
+  workspace?: WorkspaceId;
 }
 
 function getSecretKey(): Uint8Array {
@@ -36,6 +39,7 @@ export async function signSessionToken(payload: SessionJwtPayload): Promise<stri
     name: payload.name,
     role: payload.role,
     isStaticSuperAdmin: payload.isStaticSuperAdmin,
+    workspace: payload.workspace ?? 'demo',
     tokenType: 'INTERNAL_STAFF',
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -72,6 +76,7 @@ export async function verifySessionToken(token: string): Promise<SessionJwtPaylo
       name: payload.name,
       role: payload.role as UserRole,
       isStaticSuperAdmin: payload.isStaticSuperAdmin,
+      workspace: payload.workspace === 'clean' ? 'clean' : 'demo',
     };
   } catch {
     return null;
@@ -87,6 +92,7 @@ export async function signClientPortalToken(
     accountName: payload.accountName,
     requesterName: payload.requesterName,
     requesterEmail: payload.requesterEmail,
+    workspace: payload.workspace ?? 'demo',
     tokenType: 'CLIENT_PORTAL',
   })
     .setProtectedHeader({ alg: 'HS256', typ: 'JWT' })
@@ -127,6 +133,7 @@ export async function verifyClientPortalToken(
       accountName: payload.accountName,
       requesterName: payload.requesterName,
       requesterEmail: payload.requesterEmail,
+      workspace: payload.workspace === 'clean' ? 'clean' : 'demo',
       tokenType: 'CLIENT_PORTAL',
     };
   } catch {

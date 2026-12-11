@@ -10,6 +10,7 @@ import {
   FolderKanban,
   Layers,
   Plus,
+  Printer,
   Save,
   Search,
   Ticket,
@@ -29,6 +30,8 @@ import {
   StatusPill,
   TableSkeleton,
 } from '@/components/ui/Primitives';
+import { PrintDocumentModal } from '@/components/ui/PrintDocumentModal';
+import { ProjectContractPrintView } from '@/components/print/PrintableDocuments';
 import type {
   AssociateDTO,
   CrmAccountDTO,
@@ -186,6 +189,7 @@ export default function ProjectsPage() {
 
   // Roadmap Drawer
   const [selectedProject, setSelectedProject] = useState<ProjectDTO | null>(null);
+  const [printProject, setPrintProject] = useState<ProjectDTO | null>(null);
   const [phasesDraft, setPhasesDraft] = useState<ProjectPhaseDTO[]>([]);
   const [savingPhaseId, setSavingPhaseId] = useState<string | null>(null);
   const [savingAllPhases, setSavingAllPhases] = useState(false);
@@ -910,6 +914,15 @@ export default function ProjectsPage() {
                             <Layers className="h-3.5 w-3.5" />
                             Roadmap
                           </button>
+                          <button
+                            type="button"
+                            title="Print Statement of Work & SLA Contract"
+                            onClick={() => setPrintProject(project)}
+                            className="inline-flex items-center gap-1 rounded-md border border-hq-borderDefault px-2.5 py-1.5 text-xs text-hq-textSecondary hover:bg-hq-elevated hover:text-hq-textPrimary"
+                          >
+                            <Printer className="h-3.5 w-3.5" />
+                            <span>SOW</span>
+                          </button>
                           {portalUrl && (
                             <button
                               type="button"
@@ -994,16 +1007,26 @@ export default function ProjectsPage() {
                   </p>
                 </div>
 
-                {editable && (
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => openEditModal(selectedProject)}
-                    className="hq-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs shrink-0"
+                    onClick={() => setPrintProject(selectedProject)}
+                    className="hq-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
                   >
-                    <Edit3 className="h-3.5 w-3.5" />
-                    Edit Metadata
+                    <Printer className="h-3.5 w-3.5" />
+                    Print SOW / Contract
                   </button>
-                )}
+                  {editable && (
+                    <button
+                      type="button"
+                      onClick={() => openEditModal(selectedProject)}
+                      className="hq-btn-secondary inline-flex h-8 items-center gap-1.5 px-3 text-xs"
+                    >
+                      <Edit3 className="h-3.5 w-3.5" />
+                      Edit Metadata
+                    </button>
+                  )}
+                </div>
               </div>
 
               {selectedPortalSlug && (
@@ -1818,6 +1841,24 @@ export default function ProjectsPage() {
           )}
         </form>
       </Modal>
+
+      <PrintDocumentModal
+        open={Boolean(printProject)}
+        onClose={() => setPrintProject(null)}
+        documentTitle={
+          printProject
+            ? `${printProject.code} — Statement of Work & SLA Schedule`
+            : 'Statement of Work'
+        }
+        documentNumber={printProject ? `SOW-${printProject.code}` : undefined}
+      >
+        {printProject && (
+          <ProjectContractPrintView
+            project={printProject}
+            account={accountById.get(printProject.accountId) ?? null}
+          />
+        )}
+      </PrintDocumentModal>
     </div>
   );
 }

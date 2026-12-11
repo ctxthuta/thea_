@@ -10,12 +10,15 @@ export type UserRole =
 
 export type DbUserRole = Exclude<UserRole, 'SUPER_ADMIN'>;
 
+export type WorkspaceId = 'demo' | 'clean';
+
 export interface AuthUser {
   id: string;
   email: string;
   name: string;
   role: UserRole;
   isStaticSuperAdmin: boolean;
+  workspace?: WorkspaceId;
   permissions?: string[];
 }
 

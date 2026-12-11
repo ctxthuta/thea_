@@ -1,13 +1,15 @@
-import { ObjectId } from 'mongodb';
-import { closeMongo, connectMongo } from './mongo';
-import { runMigrations } from './migrations';
-import { CMS_SECTIONS, Collections } from './collections';
+import { ObjectId, type Db } from 'mongodb';
+import { getEnv } from '../../config/env';
+import { closeMongo, connectMongo, isStaticDemoInMemoryEnabled } from './mongo';
+import { ensureCleanWorkspaceSetup, ensurePublishedWebsiteCms, runMigrations } from './migrations';
+import { Collections } from './collections';
+import type { DbUserRole, MicroPermission } from '../../domain/auth/rbac';
 import { fxMicroToDecimal128, parseFxMicro } from '../../domain/accounting/money';
-import { validateCmsSectionData } from '../../application/cms/cmsSchemas';
 import { createJournalEntry } from '../../application/accounting/journalService';
 import { upsertBudget } from '../../application/accounting/budgetService';
+import { hashPassword } from '../security/password';
 import { DEFAULT_GOOGLE_DRIVE_SYNC } from '../../application/crm/sheetSyncService';
-import { getSeedAssociates, SEED_CMS_DATA } from './seedData';
+import { getSeedAssociates } from './seedData';
 import { seedMyanmarCrmProjectsTickets } from './seedMyanmarOperations';
 
 const SYSTEM_ACTOR = {
@@ -26,11 +28,97 @@ function isoDateDaysAgo(daysAgo: number): string {
   return d.toISOString().slice(0, 10);
 }
 
-export async function runSeed(): Promise<void> {
-  const db = await connectMongo();
+function getPreviousMonthKey(refDate: Date): string {
+  const d = new Date(Date.UTC(refDate.getUTCFullYear(), refDate.getUTCMonth() - 1, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+function getCurrentQuarterKey(refDate: Date): string {
+  const q = Math.floor(refDate.getUTCMonth() / 3) + 1;
+  return `${refDate.getUTCFullYear()}-Q${q}`;
+}
+
+export async function seedDatabaseContent(db: Db): Promise<void> {
   await runMigrations(db);
+  const env = getEnv();
 
   const now = new Date();
+
+  // Keep clean workspace owner exclusively isolated from the demo database
+  if (env.cleanOwnerEmailNormalized) {
+    await Collections.users().deleteOne({ email: env.cleanOwnerEmailNormalized });
+  }
+
+  // Ensure realistic demo internal staff accounts exist for RBAC & audit trail showcase
+  const seedDemoUsers: Array<{
+    email: string;
+    name: string;
+    role: DbUserRole;
+    grants: MicroPermission[];
+    denies: MicroPermission[];
+  }> = [
+    {
+      email: 'finance@theasolutions.co',
+      name: 'Chue Yamin Lwin (Finance)',
+      role: 'FINANCE',
+      grants: ['associates:compensation:read'],
+      denies: [],
+    },
+    {
+      email: 'cms@theasolutions.co',
+      name: 'May Myat Noe Win (CMS)',
+      role: 'CMS_EDITOR',
+      grants: [],
+      denies: [],
+    },
+    {
+      email: 'crm@theasolutions.co',
+      name: 'Thiri Chan Nyein (CRM)',
+      role: 'CRM_MANAGER',
+      grants: ['projects:write', 'tickets:write'],
+      denies: [],
+    },
+    {
+      email: 'viewer@theasolutions.co',
+      name: 'Executive Observer',
+      role: 'VIEWER',
+      grants: ['overview:read'],
+      denies: [],
+    },
+  ];
+  const existingStaff = await Collections.users()
+    .find(
+      { email: { $in: seedDemoUsers.map((u) => u.email) } },
+      { projection: { email: 1 } }
+    )
+    .toArray();
+  const existingStaffEmails = new Set(existingStaff.map((u) => u.email));
+  const missingStaff = seedDemoUsers.filter((u) => !existingStaffEmails.has(u.email));
+  if (missingStaff.length > 0) {
+    const staffHash = await hashPassword('TheaStaff2026!');
+    for (const u of missingStaff) {
+      await Collections.users().updateOne(
+        { email: u.email },
+        {
+          $setOnInsert: {
+            _id: new ObjectId(),
+            email: u.email,
+            name: u.name,
+            passwordHash: staffHash,
+            role: u.role,
+            permissionOverrides: { grants: u.grants, denies: u.denies },
+            status: 'ACTIVE',
+            version: 1,
+            lastLoginAt: null,
+            createdBy: 'seed-script',
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        { upsert: true }
+      );
+    }
+  }
 
   // Ensure default Google Drive / Sales Sheets CRM sync configuration is populated
   await Collections.systemSettings().updateOne(
@@ -147,226 +235,252 @@ export async function runSeed(): Promise<void> {
   }
 
   // 3. Seed all 8 published CMS documents & v1 revisions
-  const cmsCol = Collections.cmsDocuments();
-  const revCol = Collections.cmsRevisions();
-  for (const section of CMS_SECTIONS) {
-    const validated = validateCmsSectionData(section, SEED_CMS_DATA[section]);
-    const existing = await cmsCol.findOne({ section });
-    if (!existing) {
-      await cmsCol.insertOne({
-        _id: new ObjectId(),
-        section,
-        status: 'published',
-        version: 1,
-        publishedVersion: 1,
-        hasUnpublishedChanges: false,
-        draftData: validated,
-        publishedData: validated,
-        updatedBy: 'seed-script',
-        publishedBy: 'seed-script',
-        publishedAt: now,
-        createdAt: now,
-        updatedAt: now,
-      });
-
-      await revCol.updateOne(
-        { section, version: 1 },
-        {
-          $setOnInsert: {
-            _id: new ObjectId(),
-            section,
-            version: 1,
-            data: validated,
-            changeSummary: 'Initial seed synced from theasolutions.co defaults',
-            publishedBy: 'seed-script',
-            publishedAt: now,
-          },
-        },
-        { upsert: true }
-      );
-    }
-  }
+  await ensurePublishedWebsiteCms(db);
 
   // 4. Seed realistic Myanmar CRM Accounts, Contacts, Deals, Leads, Projects & Tickets
   await seedMyanmarCrmProjectsTickets();
 
-  // 5. Seed current-month budgets across Revenue, COGS, and OpEx accounts
+  // 5. Seed current-month, previous-month, and quarterly budgets idempotently across Revenue, COGS, and OpEx accounts
   const periodKey = now.toISOString().slice(0, 7);
-  const existingBudgets = await Collections.budgets().countDocuments({
-    periodType: 'MONTHLY',
-    periodKey,
-  });
-  if (existingBudgets === 0) {
-    const defaultBudgets: Array<{
-      accountCode: string;
-      currency: 'MMK' | 'THB';
-      targetAmount: string;
-      notes: string;
-      budgetName: string;
-      dimensionDepartment: string;
-      dimensionCostCenter: string;
-      dimensionProject: string;
-      ownerName: string;
-      allocationMethod: 'FIXED' | 'EQUAL_SPLIT' | 'PRIOR_ACTUAL' | 'MILESTONE' | 'USAGE_CAP';
-    }> = [
+  const prevPeriodKey = getPreviousMonthKey(now);
+  const quarterKey = getCurrentQuarterKey(now);
+  const defaultBudgets: Array<{
+    periodType: 'MONTHLY' | 'QUARTERLY';
+    periodKey: string;
+    accountCode: string;
+    currency: 'MMK' | 'THB';
+    targetAmount: string;
+    notes: string;
+    budgetName: string;
+    dimensionDepartment: string;
+    dimensionCostCenter: string;
+    dimensionProject: string;
+    ownerName: string;
+    allocationMethod: 'FIXED' | 'EQUAL_SPLIT' | 'PRIOR_ACTUAL' | 'MILESTONE' | 'USAGE_CAP';
+  }> = [
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '4010',
+      currency: 'MMK',
+      targetAmount: '35000000.00',
+      notes: 'Custom software milestone revenue target (MediTrust, Shwe Taung, Yoma Fresh)',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'MediTrust / Shwe Taung',
+      ownerName: 'Thiri Chan Nyein',
+      allocationMethod: 'MILESTONE',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '4020',
+      currency: 'MMK',
+      targetAmount: '14000000.00',
+      notes: 'AI & automation retainers target (MediTrust AI, Ayeyarwady Agro OCR)',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'AI & Automation',
+      dimensionCostCenter: 'CC-BKK',
+      dimensionProject: 'Ayeyarwady Agro OCR',
+      ownerName: 'Su Myat Noe',
+      allocationMethod: 'FIXED',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '5010',
+      currency: 'THB',
+      targetAmount: '145000.00',
+      notes: 'Engineering contractor sprint allocation',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'Cross-Pod Delivery',
+      ownerName: 'Kyaw Zin Htet',
+      allocationMethod: 'EQUAL_SPLIT',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '5020',
+      currency: 'MMK',
+      targetAmount: '2500000.00',
+      notes: 'Product design & UX freelancer allocation',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Product & UI/UX',
+      dimensionCostCenter: 'CC-YGN',
+      dimensionProject: 'Design System & Portals',
+      ownerName: 'May Myat Noe Win',
+      allocationMethod: 'EQUAL_SPLIT',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '5030',
+      currency: 'THB',
+      targetAmount: '22000.00',
+      notes: 'Client LLM API tokens & project cloud environments',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Cloud & Security',
+      dimensionCostCenter: 'CC-SG',
+      dimensionProject: 'Client Production Workloads',
+      ownerName: 'Min Khant Ko',
+      allocationMethod: 'USAGE_CAP',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '6010',
+      currency: 'THB',
+      targetAmount: '16000.00',
+      notes: 'SaaS, GitLab, Figma, AI coding tooling',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'Internal Platform Ops',
+      ownerName: 'Farah Aisyah Rahman',
+      allocationMethod: 'FIXED',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '6020',
+      currency: 'THB',
+      targetAmount: '12000.00',
+      notes: 'Internal GCP, MongoDB Atlas, domains & SSL',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Cloud & Security',
+      dimensionCostCenter: 'CC-SG',
+      dimensionProject: 'HQ Core Infrastructure',
+      ownerName: 'Wei Lin Tan',
+      allocationMethod: 'USAGE_CAP',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '6030',
+      currency: 'MMK',
+      targetAmount: '2000000.00',
+      notes: 'Yangon B2B events & LinkedIn lead generation',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'Growth & Sales',
+      dimensionCostCenter: 'CC-YGN',
+      dimensionProject: 'APAC Pipeline',
+      ownerName: 'Thiri Chan Nyein',
+      allocationMethod: 'FIXED',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '6040',
+      currency: 'MMK',
+      targetAmount: '1200000.00',
+      notes: 'Myanmar corporate tax & legal advisory',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'General & Admin',
+      dimensionCostCenter: 'CC-YGN',
+      dimensionProject: 'Statutory Compliance',
+      ownerName: 'Chue Yamin Lwin',
+      allocationMethod: 'PRIOR_ACTUAL',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey,
+      accountCode: '6050',
+      currency: 'MMK',
+      targetAmount: '1800000.00',
+      notes: 'Yangon/Mandalay remote work & fiber stipends',
+      budgetName: 'FY2026-MASTER',
+      dimensionDepartment: 'General & Admin',
+      dimensionCostCenter: 'CC-YGN',
+      dimensionProject: 'Remote Stipends',
+      ownerName: 'Chue Yamin Lwin',
+      allocationMethod: 'EQUAL_SPLIT',
+    },
+    {
+      periodType: 'MONTHLY',
+      periodKey: prevPeriodKey,
+      accountCode: '4010',
+      currency: 'THB',
+      targetAmount: '240000.00',
+      notes: 'Prior month engineering milestone revenue baseline',
+      budgetName: 'FY2026-PRIOR',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'MediTrust / Shwe Taung',
+      ownerName: 'Thiri Chan Nyein',
+      allocationMethod: 'PRIOR_ACTUAL',
+    },
+    {
+      periodType: 'QUARTERLY',
+      periodKey: quarterKey,
+      accountCode: '4010',
+      currency: 'THB',
+      targetAmount: '950000.00',
+      notes: 'Quarterly custom engineering & SaaS platform target',
+      budgetName: 'FY2026-QUARTERLY',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'Regional Enterprise Delivery',
+      ownerName: 'Thiri Chan Nyein',
+      allocationMethod: 'MILESTONE',
+    },
+    {
+      periodType: 'QUARTERLY',
+      periodKey: quarterKey,
+      accountCode: '5010',
+      currency: 'THB',
+      targetAmount: '420000.00',
+      notes: 'Quarterly engineering contractor capacity envelope',
+      budgetName: 'FY2026-QUARTERLY',
+      dimensionDepartment: 'Engineering & Delivery',
+      dimensionCostCenter: 'CC-GLOBAL',
+      dimensionProject: 'Cross-Pod Delivery',
+      ownerName: 'Kyaw Zin Htet',
+      allocationMethod: 'EQUAL_SPLIT',
+    },
+  ];
+  for (const b of defaultBudgets) {
+    const existingBudget = await Collections.budgets().findOne({
+      periodType: b.periodType,
+      periodKey: b.periodKey,
+      accountCode: b.accountCode,
+    });
+    if (existingBudget) continue;
+    await upsertBudget(
       {
-        accountCode: '4010',
-        currency: 'MMK',
-        targetAmount: '35000000.00',
-        notes: 'Custom software milestone revenue target (MediTrust, Shwe Taung, Yoma Fresh)',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Engineering & Delivery',
-        dimensionCostCenter: 'CC-GLOBAL',
-        dimensionProject: 'MediTrust / Shwe Taung',
-        ownerName: 'Thiri Chan Nyein',
-        allocationMethod: 'MILESTONE',
+        periodType: b.periodType,
+        periodKey: b.periodKey,
+        accountCode: b.accountCode,
+        currency: b.currency,
+        targetAmount: b.targetAmount,
+        notes: b.notes,
+        budgetName: b.budgetName,
+        dimensionDepartment: b.dimensionDepartment,
+        dimensionCostCenter: b.dimensionCostCenter,
+        dimensionProject: b.dimensionProject,
+        ownerName: b.ownerName,
+        allocationMethod: b.allocationMethod,
       },
-      {
-        accountCode: '4020',
-        currency: 'MMK',
-        targetAmount: '14000000.00',
-        notes: 'AI & automation retainers target (MediTrust AI, Ayeyarwady Agro OCR)',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'AI & Automation',
-        dimensionCostCenter: 'CC-BKK',
-        dimensionProject: 'Ayeyarwady Agro OCR',
-        ownerName: 'Su Myat Noe',
-        allocationMethod: 'FIXED',
-      },
-      {
-        accountCode: '5010',
-        currency: 'THB',
-        targetAmount: '145000.00',
-        notes: 'Engineering contractor sprint allocation',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Engineering & Delivery',
-        dimensionCostCenter: 'CC-GLOBAL',
-        dimensionProject: 'Cross-Pod Delivery',
-        ownerName: 'Kyaw Zin Htet',
-        allocationMethod: 'EQUAL_SPLIT',
-      },
-      {
-        accountCode: '5020',
-        currency: 'MMK',
-        targetAmount: '2500000.00',
-        notes: 'Product design & UX freelancer allocation',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Product & UI/UX',
-        dimensionCostCenter: 'CC-YGN',
-        dimensionProject: 'Design System & Portals',
-        ownerName: 'May Myat Noe Win',
-        allocationMethod: 'EQUAL_SPLIT',
-      },
-      {
-        accountCode: '5030',
-        currency: 'THB',
-        targetAmount: '22000.00',
-        notes: 'Client LLM API tokens & project cloud environments',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Cloud & Security',
-        dimensionCostCenter: 'CC-SG',
-        dimensionProject: 'Client Production Workloads',
-        ownerName: 'Min Khant Ko',
-        allocationMethod: 'USAGE_CAP',
-      },
-      {
-        accountCode: '6010',
-        currency: 'THB',
-        targetAmount: '16000.00',
-        notes: 'SaaS, GitLab, Figma, AI coding tooling',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Engineering & Delivery',
-        dimensionCostCenter: 'CC-GLOBAL',
-        dimensionProject: 'Internal Platform Ops',
-        ownerName: 'Farah Aisyah Rahman',
-        allocationMethod: 'FIXED',
-      },
-      {
-        accountCode: '6020',
-        currency: 'THB',
-        targetAmount: '12000.00',
-        notes: 'Internal GCP, MongoDB Atlas, domains & SSL',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Cloud & Security',
-        dimensionCostCenter: 'CC-SG',
-        dimensionProject: 'HQ Core Infrastructure',
-        ownerName: 'Wei Lin Tan',
-        allocationMethod: 'USAGE_CAP',
-      },
-      {
-        accountCode: '6030',
-        currency: 'MMK',
-        targetAmount: '2000000.00',
-        notes: 'Yangon B2B events & LinkedIn lead generation',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'Growth & Sales',
-        dimensionCostCenter: 'CC-YGN',
-        dimensionProject: 'APAC Pipeline',
-        ownerName: 'Thiri Chan Nyein',
-        allocationMethod: 'FIXED',
-      },
-      {
-        accountCode: '6040',
-        currency: 'MMK',
-        targetAmount: '1200000.00',
-        notes: 'Myanmar corporate tax & legal advisory',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'General & Admin',
-        dimensionCostCenter: 'CC-YGN',
-        dimensionProject: 'Statutory Compliance',
-        ownerName: 'Chue Yamin Lwin',
-        allocationMethod: 'PRIOR_ACTUAL',
-      },
-      {
-        accountCode: '6050',
-        currency: 'MMK',
-        targetAmount: '1800000.00',
-        notes: 'Yangon/Mandalay remote work & fiber stipends',
-        budgetName: 'FY2026-MASTER',
-        dimensionDepartment: 'General & Admin',
-        dimensionCostCenter: 'CC-YGN',
-        dimensionProject: 'Remote Stipends',
-        ownerName: 'Chue Yamin Lwin',
-        allocationMethod: 'EQUAL_SPLIT',
-      },
-    ];
-    for (const b of defaultBudgets) {
-      await upsertBudget(
-        {
-          periodType: 'MONTHLY',
-          periodKey,
-          accountCode: b.accountCode,
-          currency: b.currency,
-          targetAmount: b.targetAmount,
-          notes: b.notes,
-          budgetName: b.budgetName,
-          dimensionDepartment: b.dimensionDepartment,
-          dimensionCostCenter: b.dimensionCostCenter,
-          dimensionProject: b.dimensionProject,
-          ownerName: b.ownerName,
-          allocationMethod: b.allocationMethod,
-        },
-        SYSTEM_ACTOR
-      );
-    }
+      SYSTEM_ACTOR
+    );
   }
 
-  // 6. Seed realistic 4-month Myanmar operations double-entry ledger (ONLY if journal_entries is empty)
-  const existingJournals = await Collections.journalEntries().countDocuments({});
-  if (existingJournals === 0) {
-    const associates = await assocCol.find({}).toArray();
-    const assocIdByCode = new Map(associates.map((a) => [a.employeeId, a._id.toHexString()]));
+  // 6. Seed realistic Myanmar + APAC double-entry ledger idempotently by reference
+  const associates = await assocCol.find({}).toArray();
+  const assocIdByCode = new Map(associates.map((a) => [a.employeeId, a._id.toHexString()]));
 
-    const openingLedgerEntries: Array<{
-      entryType: 'INCOME' | 'EXPENSE' | 'GENERAL';
-      daysAgo: number;
-      currency: 'MMK' | 'THB';
-      description: string;
-      reference: string;
-      associateCode?: string;
-      postImmediately: boolean;
-      lines: Array<{ accountCode: string; memo: string; debitOrig: string; creditOrig: string }>;
-    }> = [
+  const openingLedgerEntries: Array<{
+    entryType: 'INCOME' | 'EXPENSE' | 'GENERAL';
+    daysAgo: number;
+    currency: 'MMK' | 'THB';
+    description: string;
+    reference: string;
+    associateCode?: string;
+    postImmediately: boolean;
+    lines: Array<{ accountCode: string; memo: string; debitOrig: string; creditOrig: string }>;
+  }> = [
       // Month -4: Opening Capital & Initial Client Retainer
       {
         entryType: 'GENERAL',
@@ -606,26 +720,90 @@ export async function runSeed(): Promise<void> {
           { accountCode: '2010', memo: 'Contractor payable accrual', debitOrig: '0.00', creditOrig: '18000.00' },
         ],
       },
+      // Additional APAC showcase entries
+      {
+        entryType: 'INCOME',
+        daysAgo: 14,
+        currency: 'THB',
+        description: 'Apex Fintech Singapore — Automated Ledger Reconciliation Retainer',
+        reference: 'INV-SG-2026-01',
+        postImmediately: true,
+        lines: [
+          { accountCode: '1030', memo: 'Cross-border THB settlement', debitOrig: '185000.00', creditOrig: '0.00' },
+          { accountCode: '4020', memo: 'AI financial reconciliation retainer', debitOrig: '0.00', creditOrig: '185000.00' },
+        ],
+      },
+      {
+        entryType: 'INCOME',
+        daysAgo: 4,
+        currency: 'THB',
+        description: 'Siam MedTech BKK — DICOM Radiology AI Triage Milestone 1',
+        reference: 'INV-BK-2026-01',
+        postImmediately: true,
+        lines: [
+          { accountCode: '1030', memo: 'KBank THB receipt', debitOrig: '142000.00', creditOrig: '0.00' },
+          { accountCode: '4010', memo: 'Clinical imaging triage milestone', debitOrig: '0.00', creditOrig: '142000.00' },
+        ],
+      },
+      {
+        entryType: 'EXPENSE',
+        daysAgo: 7,
+        currency: 'THB',
+        description: 'Regional Kubernetes, GPU inference & MongoDB Atlas cluster reservation',
+        reference: 'EXP-CLD-Q2',
+        postImmediately: true,
+        lines: [
+          { accountCode: '5030', memo: 'Client radiology AI GPU runtime', debitOrig: '15500.00', creditOrig: '0.00' },
+          { accountCode: '6020', memo: 'HQ platform staging clusters', debitOrig: '9000.00', creditOrig: '0.00' },
+          { accountCode: '1030', memo: 'KBank corporate card settlement', debitOrig: '0.00', creditOrig: '24500.00' },
+        ],
+      },
+      {
+        entryType: 'EXPENSE',
+        daysAgo: 0,
+        currency: 'MMK',
+        description: 'Channel partner referral commission accrual (Pending Sign-off)',
+        reference: 'DRAFT-Q3-ACCR',
+        postImmediately: false,
+        lines: [
+          { accountCode: '6030', memo: 'Enterprise referral incentive accrual', debitOrig: '4200000.00', creditOrig: '0.00' },
+          { accountCode: '2100', memo: 'Accrued expenses payable', debitOrig: '0.00', creditOrig: '4200000.00' },
+        ],
+      },
     ];
 
-    for (const je of openingLedgerEntries) {
-      await createJournalEntry(
-        {
-          entryType: je.entryType,
-          entryDate: isoDateDaysAgo(je.daysAgo),
-          currency: je.currency,
-          description: je.description,
-          reference: je.reference,
-          associateId: je.associateCode ? (assocIdByCode.get(je.associateCode) ?? null) : null,
-          lines: je.lines,
-          postImmediately: je.postImmediately,
-        },
-        SYSTEM_ACTOR
-      );
-    }
+  for (const je of openingLedgerEntries) {
+    const existingEntry = await Collections.journalEntries().findOne({ reference: je.reference });
+    if (existingEntry) continue;
+    await createJournalEntry(
+      {
+        entryType: je.entryType,
+        entryDate: isoDateDaysAgo(je.daysAgo),
+        currency: je.currency,
+        description: je.description,
+        reference: je.reference,
+        associateId: je.associateCode ? (assocIdByCode.get(je.associateCode) ?? null) : null,
+        lines: je.lines,
+        postImmediately: je.postImmediately,
+      },
+      SYSTEM_ACTOR
+    );
+  }
+}
+
+export async function runSeed(): Promise<void> {
+  const db = await connectMongo();
+  await runMigrations(db);
+
+  if (isStaticDemoInMemoryEnabled() && process.env.ALLOW_DB_SEED !== 'true') {
+    await ensureCleanWorkspaceSetup();
+    console.log('[seed] Mock data runs statically in memory (MongoDB kept clean).');
+    return;
   }
 
-  console.log('[seed] Completed idempotent Myanmar seed for thea_hq.');
+  await seedDatabaseContent(db);
+  await ensureCleanWorkspaceSetup();
+  console.log('[seed] Completed idempotent showcase seed (demo + clean workspace verified).');
 }
 
 if (import.meta.main) {

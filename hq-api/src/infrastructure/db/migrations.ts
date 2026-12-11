@@ -1,6 +1,10 @@
-import { Db, IndexDescription, MongoServerError } from 'mongodb';
-import { getDb } from './mongo';
-import type { CoaCategory, NormalBalance } from './collections';
+import { Db, IndexDescription, MongoServerError, ObjectId } from 'mongodb';
+import { validateCmsSectionData } from '../../application/cms/cmsSchemas';
+import { getEnv } from '../../config/env';
+import { hashPassword } from '../security/password';
+import { CMS_SECTIONS, type CoaCategory, type NormalBalance } from './collections';
+import { getDb, getWorkspaceDb } from './mongo';
+import { SEED_CMS_DATA } from './seedData';
 
 interface CollectionSpec {
   name: string;
@@ -753,5 +757,117 @@ export async function runMigrations(dbInstance?: Db): Promise<void> {
       },
       { upsert: true }
     );
+  }
+}
+
+export async function ensurePublishedWebsiteCms(db: Db): Promise<void> {
+  const now = new Date();
+  const cmsCol = db.collection('cms_documents');
+  const revCol = db.collection('cms_revisions');
+
+  for (const section of CMS_SECTIONS) {
+    const existing = await cmsCol.findOne({ section }, { projection: { _id: 1 } });
+    if (existing) {
+      continue;
+    }
+
+    const validated = validateCmsSectionData(section, SEED_CMS_DATA[section]);
+    try {
+      await cmsCol.updateOne(
+        { section },
+        {
+          $setOnInsert: {
+            _id: new ObjectId(),
+            section,
+            status: 'published',
+            version: 1,
+            publishedVersion: 1,
+            hasUnpublishedChanges: false,
+            draftData: validated,
+            publishedData: validated,
+            updatedBy: 'seed-script',
+            publishedBy: 'seed-script',
+            publishedAt: now,
+            createdAt: now,
+            updatedAt: now,
+          },
+        },
+        { upsert: true }
+      );
+    } catch (err) {
+      if (!(err instanceof MongoServerError && err.code === 11000)) {
+        throw err;
+      }
+    }
+
+    try {
+      await revCol.updateOne(
+        { section, version: 1 },
+        {
+          $setOnInsert: {
+            _id: new ObjectId(),
+            section,
+            version: 1,
+            data: validated,
+            changeSummary: 'Initial seed synced from theasolutions.co defaults',
+            publishedBy: 'seed-script',
+            publishedAt: now,
+          },
+        },
+        { upsert: true }
+      );
+    } catch (err) {
+      if (!(err instanceof MongoServerError && err.code === 11000)) {
+        throw err;
+      }
+    }
+  }
+}
+
+export async function ensureCleanWorkspaceSetup(): Promise<void> {
+  const cleanDb = getWorkspaceDb('clean');
+  await runMigrations(cleanDb);
+  await ensurePublishedWebsiteCms(cleanDb);
+
+  const env = getEnv();
+  const email = env.cleanOwnerEmailNormalized;
+  if (!email || !env.CLEAN_OWNER_PASSWORD) {
+    return;
+  }
+
+  const usersCol = cleanDb.collection('users');
+  const existing = await usersCol.findOne({ email }, { projection: { _id: 1 } });
+  if (existing) {
+    return;
+  }
+
+  const passwordHash = await hashPassword(env.CLEAN_OWNER_PASSWORD);
+  const now = new Date();
+  try {
+    await usersCol.updateOne(
+      { email },
+      {
+        $setOnInsert: {
+          _id: new ObjectId(),
+          email,
+          name: env.CLEAN_OWNER_NAME,
+          passwordHash,
+          role: 'ADMIN',
+          permissionOverrides: { grants: [], denies: [] },
+          status: 'ACTIVE',
+          version: 1,
+          lastLoginAt: null,
+          createdBy: 'system',
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { upsert: true }
+    );
+  } catch (err) {
+    if (err instanceof MongoServerError && err.code === 11000) {
+      return;
+    }
+    throw err;
   }
 }

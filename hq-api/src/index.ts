@@ -1,12 +1,13 @@
 import { getEnv } from './config/env';
 import { closeMongo, connectMongo } from './infrastructure/db/mongo';
-import { runMigrations } from './infrastructure/db/migrations';
+import { ensureCleanWorkspaceSetup, runMigrations } from './infrastructure/db/migrations';
 import { createApp } from './app';
 
 async function bootstrap(): Promise<void> {
   const env = getEnv();
   const db = await connectMongo();
   await runMigrations(db);
+  await ensureCleanWorkspaceSetup();
 
   const app = createApp();
 

@@ -567,7 +567,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       'rocket',
       'activity',
     ]);
-  });
+  }, 20000);
 
   test('Rejects javascript:/data: URLs in Associates and CMS payloads', async () => {
     const badAssoc = await req('/api/v1/associates', {

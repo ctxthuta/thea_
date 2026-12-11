@@ -7,6 +7,12 @@ import {
   verifyClientPortalToken,
 } from '../infrastructure/security/jwt';
 import { Collections } from '../infrastructure/db/collections';
+import {
+  isStaticDemoInMemoryEnabled,
+  runWithWorkspace,
+  type WorkspaceId,
+} from '../infrastructure/db/mongo';
+import { ensureStaticDemoDb } from '../infrastructure/db/staticDemo';
 import type { AppEnv } from './context';
 
 function extractClientToken(c: Parameters<MiddlewareHandler<AppEnv>>[0]): string | null {
@@ -31,27 +37,36 @@ export function requireClientAuth(): MiddlewareHandler<AppEnv> {
       throw AppError.unauthorized('Invalid or expired client portal session.');
     }
 
-    const account = await Collections.crmAccounts().findOne(
-      { _id: new ObjectId(claims.accountId) },
-      { projection: { name: 1, status: 1, portalSlug: 1, portalAccessCode: 1 } }
-    );
+    const workspace: WorkspaceId = claims.workspace === 'clean' ? 'clean' : 'demo';
 
-    if (
-      !account ||
-      (account.status !== 'ACTIVE_CLIENT' && account.status !== 'PROSPECT') ||
-      !account.portalAccessCode
-    ) {
-      throw AppError.forbidden('Client portal access is disabled for this account.');
+    if (workspace === 'demo' && isStaticDemoInMemoryEnabled()) {
+      await ensureStaticDemoDb();
     }
 
-    c.set('clientPortalUser', {
-      accountId: account._id.toHexString(),
-      portalSlug: account.portalSlug ?? claims.portalSlug,
-      accountName: account.name,
-      requesterName: claims.requesterName,
-      requesterEmail: claims.requesterEmail,
-    });
+    await runWithWorkspace(workspace, async () => {
+      const account = await Collections.crmAccounts().findOne(
+        { _id: new ObjectId(claims.accountId) },
+        { projection: { name: 1, status: 1, portalSlug: 1, portalAccessCode: 1 } }
+      );
 
-    await next();
+      if (
+        !account ||
+        (account.status !== 'ACTIVE_CLIENT' && account.status !== 'PROSPECT') ||
+        !account.portalAccessCode
+      ) {
+        throw AppError.forbidden('Client portal access is disabled for this account.');
+      }
+
+      c.set('clientPortalUser', {
+        accountId: account._id.toHexString(),
+        portalSlug: account.portalSlug ?? claims.portalSlug,
+        accountName: account.name,
+        requesterName: claims.requesterName,
+        requesterEmail: claims.requesterEmail,
+        workspace,
+      });
+
+      await next();
+    });
   };
 }

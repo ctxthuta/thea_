@@ -9,6 +9,16 @@ const envSchema = z.object({
   SUPER_ADMIN_EMAIL: z.string().email('SUPER_ADMIN_EMAIL must be a valid email'),
   SUPER_ADMIN_PASSWORD: z.string().min(6, 'SUPER_ADMIN_PASSWORD must be at least 6 characters'),
   SUPER_ADMIN_NAME: z.string().min(1).default('Super Admin'),
+  CLEAN_MONGODB_DB_NAME: z.string().min(1).optional(),
+  CLEAN_OWNER_EMAIL: z
+    .string()
+    .email('CLEAN_OWNER_EMAIL must be a valid email')
+    .optional(),
+  CLEAN_OWNER_PASSWORD: z
+    .string()
+    .min(6, 'CLEAN_OWNER_PASSWORD must be at least 6 characters')
+    .optional(),
+  CLEAN_OWNER_NAME: z.string().min(1).default('Workspace Owner'),
   PUBLIC_INGEST_SECRET: z.string().min(16, 'PUBLIC_INGEST_SECRET must be at least 16 characters'),
   CORS_ALLOWED_ORIGINS: z.string().min(1).default('http://localhost:5173,http://localhost:3000'),
   TRUST_PROXY: z
@@ -19,6 +29,8 @@ const envSchema = z.object({
 export type EnvConfig = z.infer<typeof envSchema> & {
   corsOrigins: string[];
   superAdminEmailNormalized: string;
+  cleanDbName: string;
+  cleanOwnerEmailNormalized: string | null;
 };
 
 let cachedEnv: EnvConfig | null = null;
@@ -36,10 +48,17 @@ export function loadEnv(source: Record<string, string | undefined> = process.env
     .map((o) => o.trim())
     .filter(Boolean);
 
+  const cleanDbName = parsed.data.CLEAN_MONGODB_DB_NAME?.trim() || `${parsed.data.MONGODB_DB_NAME}_clean`;
+  const cleanOwnerEmailNormalized = parsed.data.CLEAN_OWNER_EMAIL
+    ? parsed.data.CLEAN_OWNER_EMAIL.trim().toLowerCase()
+    : null;
+
   return {
     ...parsed.data,
     corsOrigins,
     superAdminEmailNormalized: parsed.data.SUPER_ADMIN_EMAIL.trim().toLowerCase(),
+    cleanDbName,
+    cleanOwnerEmailNormalized,
   };
 }
 

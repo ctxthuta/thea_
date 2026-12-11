@@ -6,6 +6,7 @@ import {
   CreditCard,
   ExternalLink,
   Plus,
+  Printer,
   RotateCcw,
   Search,
   ShieldAlert,
@@ -34,6 +35,8 @@ import {
   StatusPill,
   TableSkeleton,
 } from '@/components/ui/Primitives';
+import { PrintDocumentModal } from '@/components/ui/PrintDocumentModal';
+import { AssociateContractPrintView } from '@/components/print/PrintableDocuments';
 import QrCode from '@/components/ui/QrCode';
 import type {
   AssociateDTO,
@@ -204,6 +207,10 @@ export default function AssociatesPage() {
   const [reinstateTarget, setReinstateTarget] = useState<AssociateDTO | null>(null);
   const [reinstateExpiry, setReinstateExpiry] = useState(defaultExpiryOneYear());
   const [actionBusy, setActionBusy] = useState(false);
+  const [printTarget, setPrintTarget] = useState<{
+    associate: AssociateDTO;
+    variant: 'contract' | 'credential';
+  } | null>(null);
 
   const loadAssociates = useCallback(async () => {
     setLoading(true);
@@ -656,6 +663,18 @@ export default function AssociatesPage() {
                             className="rounded-md border border-hq-borderDefault px-2.5 py-1 text-xs font-medium text-hq-textPrimary hover:bg-hq-elevated"
                           >
                             {editable ? 'Edit' : 'Inspect'}
+                          </button>
+
+                          <button
+                            type="button"
+                            title="Print Contract / NDA"
+                            onClick={() =>
+                              setPrintTarget({ associate: assoc, variant: 'contract' })
+                            }
+                            className="inline-flex items-center gap-1 rounded-md border border-hq-borderDefault px-2.5 py-1 text-xs font-medium text-hq-textPrimary hover:bg-hq-elevated"
+                          >
+                            <Printer className="h-3 w-3" />
+                            <span>Contract</span>
                           </button>
 
                           {editable &&
@@ -1474,6 +1493,27 @@ export default function AssociatesPage() {
                   className="hq-input w-full px-3 py-2 text-sm"
                 />
               </div>
+
+              {editing && (
+                <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-xs font-semibold text-hq-textPrimary">
+                      Printable Contractor / Freelancer Agreement
+                    </p>
+                    <p className="mt-0.5 text-xs text-hq-textSecondary">
+                      Generates a corporate letterhead MSA, NDA, and payout schedule formatted for A4 print or PDF export.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPrintTarget({ associate: editing, variant: 'contract' })}
+                    className="hq-btn-secondary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    Print Contract / MSA
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
@@ -1629,6 +1669,25 @@ export default function AssociatesPage() {
                     </div>
                   </div>
 
+                  <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-hq-textPrimary">
+                        Printable Verification Certificate
+                      </p>
+                      <p className="mt-0.5 text-xs text-hq-textSecondary">
+                        Exports the credential summary and QR verification attestation on official letterhead.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setPrintTarget({ associate: editing, variant: 'credential' })}
+                      className="hq-btn-secondary inline-flex h-9 items-center gap-1.5 px-4 text-xs"
+                    >
+                      <Printer className="h-3.5 w-3.5" />
+                      Print Certificate
+                    </button>
+                  </div>
+
                   {editable && (
                     <div className="rounded-xl border border-hq-out/40 bg-hq-outBg/60 p-4 flex flex-wrap items-center justify-between gap-3 mt-4">
                       <div>
@@ -1767,6 +1826,64 @@ export default function AssociatesPage() {
           </div>
         </div>
       </Modal>
+
+      <PrintDocumentModal
+        open={Boolean(printTarget)}
+        onClose={() => setPrintTarget(null)}
+        documentTitle={
+          printTarget
+            ? printTarget.variant === 'credential'
+              ? `${printTarget.associate.name} — Verification Certificate`
+              : `${printTarget.associate.name} — Contractor Services Agreement`
+            : 'Associate Document'
+        }
+        documentNumber={
+          printTarget
+            ? printTarget.variant === 'credential'
+              ? `CERT-${printTarget.associate.employeeId}`
+              : `MSA-${printTarget.associate.employeeId}`
+            : undefined
+        }
+        extraControls={
+          printTarget ? (
+            <div className="inline-flex rounded-lg border border-hq-borderDefault bg-hq-subtle p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() =>
+                  setPrintTarget((prev) => (prev ? { ...prev, variant: 'contract' } : null))
+                }
+                className={`rounded-md px-2.5 py-1 font-medium ${
+                  printTarget.variant === 'contract'
+                    ? 'bg-hq-brand text-white'
+                    : 'text-hq-textSecondary hover:text-hq-textPrimary'
+                }`}
+              >
+                Contract / MSA
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setPrintTarget((prev) => (prev ? { ...prev, variant: 'credential' } : null))
+                }
+                className={`rounded-md px-2.5 py-1 font-medium ${
+                  printTarget.variant === 'credential'
+                    ? 'bg-hq-brand text-white'
+                    : 'text-hq-textSecondary hover:text-hq-textPrimary'
+                }`}
+              >
+                Credential
+              </button>
+            </div>
+          ) : undefined
+        }
+      >
+        {printTarget && (
+          <AssociateContractPrintView
+            associate={printTarget.associate}
+            variant={printTarget.variant}
+          />
+        )}
+      </PrintDocumentModal>
     </div>
   );
 }

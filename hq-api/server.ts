@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { createApp } from './src/app';
 import { connectMongo } from './src/infrastructure/db/mongo';
-import { runMigrations } from './src/infrastructure/db/migrations';
+import { ensureCleanWorkspaceSetup, runMigrations } from './src/infrastructure/db/migrations';
 import { errorHandler } from './src/middleware/errorHandler';
 import { requestContextMiddleware } from './src/middleware/security';
 import type { AppEnv } from './src/middleware/context';
@@ -13,6 +13,7 @@ function ensureInitialized(): Promise<void> {
     initPromise = (async () => {
       const db = await connectMongo();
       await runMigrations(db);
+      await ensureCleanWorkspaceSetup();
     })().catch((err) => {
       initPromise = null;
       throw err;

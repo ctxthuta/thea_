@@ -4,7 +4,14 @@ import { z } from 'zod';
 import { getEnv } from '../config/env';
 import { AppError } from '../domain/errors';
 import { getPermissionsForRole, resolveEffectivePermissions } from '../domain/auth/rbac';
-import { Collections } from '../infrastructure/db/collections';
+import { Collections, type UserDoc } from '../infrastructure/db/collections';
+import {
+  getWorkspaceDb,
+  isStaticDemoInMemoryEnabled,
+  runWithWorkspace,
+  type WorkspaceId,
+} from '../infrastructure/db/mongo';
+import { ensureStaticDemoDb } from '../infrastructure/db/staticDemo';
 import {
   hashPassword,
   verifyPassword,
@@ -59,12 +66,17 @@ export function createAuthRoutes(): Hono<AppEnv> {
 
       // Constant-time Static Super Admin ("Final Boss") check
       if (verifyStaticSuperAdminCredentials(normalizedEmail, body.password)) {
+        const workspace: WorkspaceId = 'demo';
+        if (isStaticDemoInMemoryEnabled()) {
+          await ensureStaticDemoDb();
+        }
         const payload = {
           sub: 'static-super-admin',
           email: env.superAdminEmailNormalized,
           name: env.SUPER_ADMIN_NAME,
           role: 'SUPER_ADMIN' as const,
           isStaticSuperAdmin: true,
+          workspace,
         };
         const token = await signSessionToken(payload);
 
@@ -76,18 +88,20 @@ export function createAuthRoutes(): Hono<AppEnv> {
           maxAge: 8 * 60 * 60,
         });
 
-        await writeAuditLog({
-          actorId: payload.sub,
-          actorEmail: payload.email,
-          actorRole: 'SUPER_ADMIN',
-          isStaticSuperAdmin: true,
-          action: 'AUTH_LOGIN',
-          resourceType: 'session',
-          resourceId: payload.sub,
-          requestId: c.get('requestId'),
-          ipAddress: c.get('clientIp'),
-          userAgent: c.get('userAgent'),
-        });
+        await runWithWorkspace(workspace, () =>
+          writeAuditLog({
+            actorId: payload.sub,
+            actorEmail: payload.email,
+            actorRole: 'SUPER_ADMIN',
+            isStaticSuperAdmin: true,
+            action: 'AUTH_LOGIN',
+            resourceType: 'session',
+            resourceId: payload.sub,
+            requestId: c.get('requestId'),
+            ipAddress: c.get('clientIp'),
+            userAgent: c.get('userAgent'),
+          })
+        );
 
         return c.json({
           user: {
@@ -96,14 +110,29 @@ export function createAuthRoutes(): Hono<AppEnv> {
             name: payload.name,
             role: payload.role,
             isStaticSuperAdmin: true,
+            workspace,
             permissions: getPermissionsForRole('SUPER_ADMIN'),
           },
           token,
         });
       }
 
-      // Database-backed internal user authentication
-      const user = await Collections.users().findOne({ email: normalizedEmail });
+      // Database-backed internal user lookup across clean workspace first, then demo workspace
+      let workspace: WorkspaceId = 'clean';
+      let user = await getWorkspaceDb('clean')
+        .collection<UserDoc>('users')
+        .findOne({ email: normalizedEmail });
+
+      if (!user) {
+        workspace = 'demo';
+        if (isStaticDemoInMemoryEnabled()) {
+          await ensureStaticDemoDb();
+        }
+        user = await getWorkspaceDb('demo')
+          .collection<UserDoc>('users')
+          .findOne({ email: normalizedEmail });
+      }
+
       if (!user) {
         // Equalize Argon2id timing to prevent account enumeration
         await verifyPassword(body.password, await getDummyArgon2Hash());
@@ -125,13 +154,9 @@ export function createAuthRoutes(): Hono<AppEnv> {
         name: user.name,
         role: user.role,
         isStaticSuperAdmin: false,
+        workspace,
       };
       const token = await signSessionToken(payload);
-
-      await Collections.users().updateOne(
-        { _id: user._id },
-        { $set: { lastLoginAt: new Date(), updatedAt: new Date() } }
-      );
 
       setCookie(c, SESSION_COOKIE_NAME, token, {
         httpOnly: true,
@@ -141,17 +166,24 @@ export function createAuthRoutes(): Hono<AppEnv> {
         maxAge: 8 * 60 * 60,
       });
 
-      await writeAuditLog({
-        actorId: payload.sub,
-        actorEmail: payload.email,
-        actorRole: payload.role,
-        isStaticSuperAdmin: false,
-        action: 'AUTH_LOGIN',
-        resourceType: 'session',
-        resourceId: payload.sub,
-        requestId: c.get('requestId'),
-        ipAddress: c.get('clientIp'),
-        userAgent: c.get('userAgent'),
+      await runWithWorkspace(workspace, async () => {
+        await Collections.users().updateOne(
+          { _id: user._id },
+          { $set: { lastLoginAt: new Date(), updatedAt: new Date() } }
+        );
+
+        await writeAuditLog({
+          actorId: payload.sub,
+          actorEmail: payload.email,
+          actorRole: payload.role,
+          isStaticSuperAdmin: false,
+          action: 'AUTH_LOGIN',
+          resourceType: 'session',
+          resourceId: payload.sub,
+          requestId: c.get('requestId'),
+          ipAddress: c.get('clientIp'),
+          userAgent: c.get('userAgent'),
+        });
       });
 
       return c.json({
@@ -161,6 +193,7 @@ export function createAuthRoutes(): Hono<AppEnv> {
           name: payload.name,
           role: payload.role,
           isStaticSuperAdmin: false,
+          workspace,
           permissions: resolveEffectivePermissions(
             payload.role,
             false,

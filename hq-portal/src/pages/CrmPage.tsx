@@ -9,6 +9,7 @@ import {
   Inbox,
   Kanban,
   Plus,
+  Printer,
   Table2,
   UserCheck,
   Users,
@@ -32,6 +33,8 @@ import {
   StatusPill,
   TableSkeleton,
 } from '@/components/ui/Primitives';
+import { PrintDocumentModal } from '@/components/ui/PrintDocumentModal';
+import { CrmProposalPrintView } from '@/components/print/PrintableDocuments';
 import DriveSyncSection from '@/pages/crm/DriveSyncSection';
 import type {
   CrmAccountDTO,
@@ -81,6 +84,7 @@ export default function CrmPage() {
   const [leadSourceFilter, setLeadSourceFilter] = useState<'ALL' | LeadSource>('ALL');
   const [leadStatusFilter, setLeadStatusFilter] = useState<'ALL' | LeadStatus>('ALL');
   const [inspectLead, setInspectLead] = useState<CrmLeadDTO | null>(null);
+  const [printDeal, setPrintDeal] = useState<CrmDealDTO | null>(null);
 
   // Convert Lead Modal
   const [convertLead, setConvertLead] = useState<CrmLeadDTO | null>(null);
@@ -170,6 +174,12 @@ export default function CrmPage() {
     accounts.forEach((a) => map.set(a.id, a));
     return map;
   }, [accounts]);
+
+  const contactMap = useMemo(() => {
+    const map = new Map<string, CrmContactDTO>();
+    contacts.forEach((c) => map.set(c.id, c));
+    return map;
+  }, [contacts]);
 
   const weightedPipelineDisplay = useMemo(() => {
     return deals
@@ -650,6 +660,15 @@ export default function CrmPage() {
                                 >
                                   {deal.title}
                                 </button>
+                                <button
+                                  type="button"
+                                  title="Print Commercial Quotation / Proposal"
+                                  aria-label={`Print quotation for ${deal.title}`}
+                                  onClick={() => setPrintDeal(deal)}
+                                  className="shrink-0 rounded p-1 text-hq-textMuted hover:bg-hq-elevated hover:text-hq-textPrimary"
+                                >
+                                  <Printer className="h-3.5 w-3.5" />
+                                </button>
                               </div>
                               <p className="text-[11px] text-hq-textSecondary truncate">
                                 {acct?.name || 'Linked Account'}
@@ -697,7 +716,7 @@ export default function CrmPage() {
                       <th className="px-4 py-3 text-right">Native Value</th>
                       <th className="px-4 py-3 text-right">Display ({displayCurrency})</th>
                       <th className="px-4 py-3 text-right">Prob.</th>
-                      {editable && <th className="px-4 py-3 text-right">Edit</th>}
+                      <th className="px-4 py-3 text-right">Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hq-borderSubtle text-sm">
@@ -729,17 +748,27 @@ export default function CrmPage() {
                         <td className="px-4 py-3 text-right font-ds-mono text-xs tabular-nums">
                           {deal.probability}%
                         </td>
-                        {editable && (
-                          <td className="px-4 py-3 text-right">
+                        <td className="px-4 py-3 text-right whitespace-nowrap">
+                          <div className="inline-flex items-center gap-1.5">
                             <button
                               type="button"
-                              onClick={() => openEditDeal(deal)}
-                              className="rounded border border-hq-borderDefault px-2.5 py-1 text-xs hover:bg-hq-elevated"
+                              onClick={() => setPrintDeal(deal)}
+                              className="inline-flex items-center gap-1 rounded border border-hq-borderDefault px-2.5 py-1 text-xs hover:bg-hq-elevated"
                             >
-                              Edit
+                              <Printer className="h-3 w-3" />
+                              Quote
                             </button>
-                          </td>
-                        )}
+                            {editable && (
+                              <button
+                                type="button"
+                                onClick={() => openEditDeal(deal)}
+                                className="rounded border border-hq-borderDefault px-2.5 py-1 text-xs hover:bg-hq-elevated"
+                              >
+                                Edit
+                              </button>
+                            )}
+                          </div>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -1565,6 +1594,31 @@ export default function CrmPage() {
           </div>
         </form>
       </Modal>
+
+      <PrintDocumentModal
+        open={Boolean(printDeal)}
+        onClose={() => setPrintDeal(null)}
+        documentTitle={
+          printDeal ? `${printDeal.title} — Commercial Quotation` : 'Commercial Quotation'
+        }
+        documentNumber={
+          printDeal ? `QUO-${printDeal.id.slice(-6).toUpperCase()}` : undefined
+        }
+      >
+        {printDeal && (
+          <CrmProposalPrintView
+            deal={printDeal}
+            account={accountMap.get(printDeal.accountId) ?? null}
+            contact={
+              printDeal.primaryContactId
+                ? (contactMap.get(printDeal.primaryContactId) ?? null)
+                : null
+            }
+            displayCurrency={displayCurrency}
+            displayEquivalent={formatInDisplay(printDeal.estimatedValue, printDeal.currency)}
+          />
+        )}
+      </PrintDocumentModal>
     </div>
   );
 }

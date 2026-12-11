@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { createApp } from '../src/app';
+import { getWorkspaceDb, setStaticDemoInMemoryEnabled } from '../src/infrastructure/db/mongo';
+import { runSeed } from '../src/infrastructure/db/seed';
+import { resetStaticDemoDbForTests } from '../src/infrastructure/db/staticDemo';
 import { startTestDb, type TestDbHandle } from './testDb';
 
 const app = createApp();
@@ -348,4 +351,223 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
     });
     expect(allowedPost.status).toBe(200);
   }, 15000);
+
+  test('Dual-workspace isolation: Static Super Admin gets enriched demo DB while clean owner starts with published CMS only', async () => {
+    await runSeed();
+
+    // Verify Static Super Admin logs into enriched demo workspace
+    const demoLogin = await req('/api/v1/auth/login', {
+      method: 'POST',
+      body: {
+        email: process.env.SUPER_ADMIN_EMAIL ?? 'admin@theasolutions.co',
+        password: process.env.SUPER_ADMIN_PASSWORD ?? 'TheaHQDevAdmin2026',
+      },
+    });
+    expect(demoLogin.status).toBe(200);
+    const demoAuth = (await demoLogin.json()) as {
+      token: string;
+      user: { workspace: string; isStaticSuperAdmin: boolean };
+    };
+    expect(demoAuth.user.workspace).toBe('demo');
+    expect(demoAuth.user.isStaticSuperAdmin).toBe(true);
+
+    const [demoJournals, demoTickets, demoProjects, demoAccounts, demoAssociates, demoUsers] =
+      await Promise.all([
+        req('/api/v1/accounting/journals?limit=50', { token: demoAuth.token }),
+        req('/api/v1/tickets?limit=50', { token: demoAuth.token }),
+        req('/api/v1/projects?limit=50', { token: demoAuth.token }),
+        req('/api/v1/crm/accounts?limit=50', { token: demoAuth.token }),
+        req('/api/v1/associates?limit=50', { token: demoAuth.token }),
+        req('/api/v1/admin/users?limit=50', { token: demoAuth.token }),
+      ]);
+    expect(((await demoJournals.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
+    expect(((await demoTickets.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(20);
+    expect(((await demoProjects.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
+    expect(((await demoAccounts.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
+    expect(((await demoAssociates.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
+    expect(((await demoUsers.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(4);
+
+    // Demo Super Admin cannot create the reserved clean owner inside demo DB
+    const conflictCleanEmail = await req('/api/v1/admin/users', {
+      method: 'POST',
+      token: demoAuth.token,
+      body: {
+        email: process.env.CLEAN_OWNER_EMAIL ?? 'clean-owner@example.test',
+        name: 'Duplicate Owner',
+        password: 'AnotherPassword123!',
+        role: 'ADMIN',
+      },
+    });
+    expect(conflictCleanEmail.status).toBe(409);
+
+    // Clean owner logs into isolated empty workspace
+    const cleanLogin = await req('/api/v1/auth/login', {
+      method: 'POST',
+      body: {
+        email: process.env.CLEAN_OWNER_EMAIL ?? 'clean-owner@example.test',
+        password: process.env.CLEAN_OWNER_PASSWORD ?? 'CleanOwnerTestPassword#2026',
+      },
+    });
+    expect(cleanLogin.status).toBe(200);
+    const cleanAuth = (await cleanLogin.json()) as {
+      token: string;
+      user: { workspace: string; role: string; isStaticSuperAdmin: boolean };
+    };
+    expect(cleanAuth.user.workspace).toBe('clean');
+    expect(cleanAuth.user.role).toBe('ADMIN');
+    expect(cleanAuth.user.isStaticSuperAdmin).toBe(false);
+
+    // Confirm /auth/me preserves workspace claim
+    const meRes = await req('/api/v1/auth/me', { token: cleanAuth.token });
+    expect(meRes.status).toBe(200);
+    const meBody = (await meRes.json()) as { user: { workspace: string } };
+    expect(meBody.user.workspace).toBe('clean');
+
+    // Operational collections in clean workspace have zero mock records while foundational setup exists
+    const [
+      cJournals,
+      cFx,
+      cBudgets,
+      cAssociates,
+      cAccounts,
+      cDeals,
+      cLeads,
+      cProjects,
+      cTickets,
+      cCms,
+      cCoa,
+      cSettings,
+    ] = await Promise.all([
+      req('/api/v1/accounting/journals', { token: cleanAuth.token }),
+      req('/api/v1/accounting/fx-rates', { token: cleanAuth.token }),
+      req('/api/v1/accounting/budgets', { token: cleanAuth.token }),
+      req('/api/v1/associates', { token: cleanAuth.token }),
+      req('/api/v1/crm/accounts', { token: cleanAuth.token }),
+      req('/api/v1/crm/deals', { token: cleanAuth.token }),
+      req('/api/v1/crm/leads', { token: cleanAuth.token }),
+      req('/api/v1/projects', { token: cleanAuth.token }),
+      req('/api/v1/tickets', { token: cleanAuth.token }),
+      req('/api/v1/cms/sections/hero', { token: cleanAuth.token }),
+      req('/api/v1/accounting/coa', { token: cleanAuth.token }),
+      req('/api/v1/admin/settings', { token: cleanAuth.token }),
+    ]);
+
+    expect(((await cJournals.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cFx.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cBudgets.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cAssociates.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cAccounts.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cDeals.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cLeads.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cProjects.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(((await cTickets.json()) as { items: unknown[] }).items).toHaveLength(0);
+    expect(cCms.status).toBe(200);
+    const cleanHero = (await cCms.json()) as {
+      status: string;
+      publishedVersion: number;
+      hasUnpublishedChanges: boolean;
+    };
+    expect(cleanHero.status).toBe('published');
+    expect(cleanHero.publishedVersion).toBe(1);
+    expect(cleanHero.hasUnpublishedChanges).toBe(false);
+
+    const cCmsList = await req('/api/v1/cms/sections', { token: cleanAuth.token });
+    expect(cCmsList.status).toBe(200);
+    expect(
+      ((await cCmsList.json()) as { items: Array<{ status: string }> }).items.every(
+        (s) => s.status === 'published'
+      )
+    ).toBe(true);
+    expect(((await cCoa.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(25);
+    expect(((await cSettings.json()) as { baseCurrency: string }).baseCurrency).toBe('THB');
+
+    // Records created inside clean workspace stay invisible to demo workspace
+    const createCleanAcct = await req('/api/v1/crm/accounts', {
+      method: 'POST',
+      token: cleanAuth.token,
+      body: {
+        name: 'Clean Production Client',
+        industry: 'Software',
+        country: 'TH',
+        status: 'ACTIVE_CLIENT',
+        portalSlug: 'clean-prod-client',
+        portalAccessCode: 'CP-9999',
+      },
+    });
+    expect(createCleanAcct.status).toBe(201);
+
+    const demoSearch = await req('/api/v1/crm/accounts?limit=50', {
+      token: demoAuth.token,
+    });
+    const demoAcctsBody = (await demoSearch.json()) as { items: Array<{ name: string }> };
+    expect(demoAcctsBody.items.some((a) => a.name === 'Clean Production Client')).toBe(false);
+
+    const cleanAccts = await req('/api/v1/crm/accounts?limit=50', {
+      token: cleanAuth.token,
+    });
+    const cleanAcctsBody = (await cleanAccts.json()) as { items: Array<{ name: string }> };
+    expect(cleanAcctsBody.items.some((a) => a.name === 'Clean Production Client')).toBe(true);
+
+    const clientLogin = await req('/api/v1/client-portal/login', {
+      method: 'POST',
+      body: {
+        portalSlug: 'clean-prod-client',
+        accessCode: 'CP-9999',
+      },
+    });
+    expect(clientLogin.status).toBe(200);
+    const clientBody = (await clientLogin.json()) as { client: { workspace: string } };
+    expect(clientBody.client.workspace).toBe('clean');
+  }, 20000);
+
+  test('Static in-memory demo mode serves showcase data without storing mock records in MongoDB', async () => {
+    setStaticDemoInMemoryEnabled(true);
+    resetStaticDemoDbForTests();
+
+    const realDb = getWorkspaceDb('clean');
+    await realDb.collection('journal_entries').deleteMany({});
+    await realDb.collection('associates').deleteMany({});
+    await realDb.collection('projects').deleteMany({});
+    await realDb.collection('tickets').deleteMany({});
+
+    try {
+      const staticLogin = await req('/api/v1/auth/login', {
+        method: 'POST',
+        body: {
+          email: process.env.SUPER_ADMIN_EMAIL ?? 'admin@theasolutions.co',
+          password: process.env.SUPER_ADMIN_PASSWORD ?? 'TheaHQDevAdmin2026',
+        },
+      });
+      expect(staticLogin.status).toBe(200);
+      const { token: staticToken } = (await staticLogin.json()) as { token: string };
+
+      const [overviewRes, pnlRes, budgetsRes, projectsRes, ticketsRes, associatesRes] =
+        await Promise.all([
+          req('/api/v1/overview?displayCurrency=MMK', { token: staticToken }),
+          req('/api/v1/accounting/reports/pnl?displayCurrency=MMK', { token: staticToken }),
+          req('/api/v1/accounting/reports/budget-vs-actual?periodType=MONTHLY&displayCurrency=THB', {
+            token: staticToken,
+          }),
+          req('/api/v1/projects?limit=50', { token: staticToken }),
+          req('/api/v1/tickets?limit=50', { token: staticToken }),
+          req('/api/v1/associates?limit=50', { token: staticToken }),
+        ]);
+
+      expect(overviewRes.status).toBe(200);
+      expect(pnlRes.status).toBe(200);
+      expect(budgetsRes.status).toBe(200);
+      expect(((await projectsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
+      expect(((await ticketsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(20);
+      expect(((await associatesRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
+
+      // Confirm real MongoDB holds zero mock documents
+      expect(await realDb.collection('journal_entries').countDocuments({})).toBe(0);
+      expect(await realDb.collection('associates').countDocuments({})).toBe(0);
+      expect(await realDb.collection('projects').countDocuments({})).toBe(0);
+      expect(await realDb.collection('tickets').countDocuments({})).toBe(0);
+    } finally {
+      setStaticDemoInMemoryEnabled(false);
+      resetStaticDemoDbForTests();
+    }
+  }, 20000);
 });

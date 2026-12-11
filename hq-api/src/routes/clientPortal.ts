@@ -4,7 +4,18 @@ import { z } from 'zod';
 import { getEnv } from '../config/env';
 import { AppError } from '../domain/errors';
 import { TICKET_SEVERITIES } from '../domain/sla';
-import { Collections, type TicketStatus } from '../infrastructure/db/collections';
+import {
+  Collections,
+  type CrmAccountDoc,
+  type TicketStatus,
+} from '../infrastructure/db/collections';
+import {
+  getWorkspaceDb,
+  isStaticDemoInMemoryEnabled,
+  runWithWorkspace,
+  type WorkspaceId,
+} from '../infrastructure/db/mongo';
+import { ensureStaticDemoDb } from '../infrastructure/db/staticDemo';
 import { constantTimeEqual } from '../infrastructure/security/password';
 import {
   CLIENT_SESSION_COOKIE_NAME,
@@ -75,7 +86,21 @@ export function createClientPortalRoutes(): Hono<AppEnv> {
       const slug = body.portalSlug.trim().toLowerCase();
       const accessCode = body.accessCode.trim();
 
-      const account = await Collections.crmAccounts().findOne({ portalSlug: slug });
+      let workspace: WorkspaceId = 'clean';
+      let account = await getWorkspaceDb('clean')
+        .collection<CrmAccountDoc>('crm_accounts')
+        .findOne({ portalSlug: slug });
+
+      if (!account) {
+        workspace = 'demo';
+        if (isStaticDemoInMemoryEnabled()) {
+          await ensureStaticDemoDb();
+        }
+        account = await getWorkspaceDb('demo')
+          .collection<CrmAccountDoc>('crm_accounts')
+          .findOne({ portalSlug: slug });
+      }
+
       const storedCode = account?.portalAccessCode ?? '___never_match_placeholder___';
       const codeValid = constantTimeEqual(accessCode, storedCode);
 
@@ -88,60 +113,64 @@ export function createClientPortalRoutes(): Hono<AppEnv> {
         throw AppError.unauthorized('Invalid portal slug or access code.', 'invalid-portal-credentials');
       }
 
-      const primaryContact = await Collections.crmContacts().findOne(
-        { accountId: account._id, status: 'ACTIVE' },
-        { sort: { createdAt: 1 } }
-      );
+      return await runWithWorkspace(workspace, async () => {
+        const primaryContact = await Collections.crmContacts().findOne(
+          { accountId: account._id, status: 'ACTIVE' },
+          { sort: { createdAt: 1 } }
+        );
 
-      const requesterName =
-        body.requesterName?.trim() || primaryContact?.fullName || account.name;
-      const requesterEmail = (
-        body.requesterEmail?.trim() ||
-        primaryContact?.email ||
-        `portal@${slug}.client`
-      ).toLowerCase();
+        const requesterName =
+          body.requesterName?.trim() || primaryContact?.fullName || account.name;
+        const requesterEmail = (
+          body.requesterEmail?.trim() ||
+          primaryContact?.email ||
+          `portal@${slug}.client`
+        ).toLowerCase();
 
-      const token = await signClientPortalToken({
-        sub: `client:${account._id.toHexString()}`,
-        accountId: account._id.toHexString(),
-        portalSlug: slug,
-        accountName: account.name,
-        requesterName,
-        requesterEmail,
-      });
-
-      const isProd = getEnv().NODE_ENV === 'production';
-      setCookie(c, CLIENT_SESSION_COOKIE_NAME, token, {
-        httpOnly: true,
-        sameSite: 'Lax',
-        path: '/',
-        secure: isProd,
-        maxAge: 12 * 60 * 60,
-      });
-
-      await writeAuditLog({
-        actorId: `client:${account._id.toHexString()}`,
-        actorEmail: requesterEmail,
-        actorRole: 'PUBLIC_INGEST',
-        isStaticSuperAdmin: false,
-        action: 'CLIENT_PORTAL_LOGIN',
-        resourceType: 'crm_account',
-        resourceId: account._id.toHexString(),
-        requestId: c.get('requestId'),
-        ipAddress: c.get('clientIp'),
-        userAgent: c.get('userAgent'),
-      });
-
-      return c.json({
-        client: {
+        const token = await signClientPortalToken({
+          sub: `client:${account._id.toHexString()}`,
           accountId: account._id.toHexString(),
           portalSlug: slug,
           accountName: account.name,
-          industry: account.industry,
           requesterName,
           requesterEmail,
-        },
-        token,
+          workspace,
+        });
+
+        const isProd = getEnv().NODE_ENV === 'production';
+        setCookie(c, CLIENT_SESSION_COOKIE_NAME, token, {
+          httpOnly: true,
+          sameSite: 'Lax',
+          path: '/',
+          secure: isProd,
+          maxAge: 12 * 60 * 60,
+        });
+
+        await writeAuditLog({
+          actorId: `client:${account._id.toHexString()}`,
+          actorEmail: requesterEmail,
+          actorRole: 'PUBLIC_INGEST',
+          isStaticSuperAdmin: false,
+          action: 'CLIENT_PORTAL_LOGIN',
+          resourceType: 'crm_account',
+          resourceId: account._id.toHexString(),
+          requestId: c.get('requestId'),
+          ipAddress: c.get('clientIp'),
+          userAgent: c.get('userAgent'),
+        });
+
+        return c.json({
+          client: {
+            accountId: account._id.toHexString(),
+            portalSlug: slug,
+            accountName: account.name,
+            industry: account.industry,
+            requesterName,
+            requesterEmail,
+            workspace,
+          },
+          token,
+        });
       });
     }
   );

@@ -265,4 +265,28 @@
     background: #ffffff !important;
     color: #1a1816 !important;
   }
+
+  body.hq-printing-document #root {
+    display: none !important;
+  }
+
+  #hq-print-portal {
+    position: static !important;
+    inset: auto !important;
+    overflow: visible !important;
+    background: #ffffff !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    height: auto !important;
+    display: block !important;
+  }
+
+  #hq-print-portal-backdrop {
+    display: none !important;
+  }
+
+  .hq-print-avoid-break {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
 }

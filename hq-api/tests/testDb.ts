@@ -1,7 +1,13 @@
 import { MongoMemoryReplSet, MongoMemoryServer } from 'mongodb-memory-server';
 import { resetEnvCache } from '../src/config/env';
-import { closeMongo, connectMongo } from '../src/infrastructure/db/mongo';
-import { runMigrations } from '../src/infrastructure/db/migrations';
+import {
+  closeMongo,
+  connectMongo,
+  getWorkspaceDb,
+  setStaticDemoInMemoryEnabled,
+} from '../src/infrastructure/db/mongo';
+import { ensureCleanWorkspaceSetup, runMigrations } from '../src/infrastructure/db/migrations';
+import { resetStaticDemoDbForTests } from '../src/infrastructure/db/staticDemo';
 import { clearRateLimitBuckets } from '../src/middleware/rateLimit';
 
 export interface TestDbHandle {
@@ -19,29 +25,49 @@ export async function startTestDb(dbName: string): Promise<TestDbHandle> {
   let replSet: MongoMemoryReplSet | null = null;
   let standalone: MongoMemoryServer | null = null;
   let uri: string;
+  const externalUri = process.env.TEST_MONGODB_URI?.trim();
 
-  try {
-    replSet = await MongoMemoryReplSet.create({
-      replSet: { count: 1, storageEngine: 'wiredTiger' },
-    });
-    uri = replSet.getUri(dbName);
-  } catch {
-    standalone = await MongoMemoryServer.create();
-    uri = standalone.getUri(dbName);
+  if (externalUri) {
+    uri = externalUri;
+  } else {
+    try {
+      replSet = await MongoMemoryReplSet.create({
+        replSet: { count: 1, storageEngine: 'wiredTiger' },
+      });
+      uri = replSet.getUri(dbName);
+    } catch {
+      standalone = await MongoMemoryServer.create();
+      uri = standalone.getUri(dbName);
+    }
   }
 
   process.env.MONGODB_URI = uri;
   process.env.MONGODB_DB_NAME = dbName;
+  process.env.CLEAN_OWNER_EMAIL = 'clean-owner@example.test';
+  process.env.CLEAN_OWNER_PASSWORD = 'CleanOwnerTestPassword#2026';
+  process.env.CLEAN_OWNER_NAME = 'Workspace Owner';
+  delete process.env.CLEAN_MONGODB_DB_NAME;
   resetEnvCache();
   clearRateLimitBuckets();
+  setStaticDemoInMemoryEnabled(false);
+  resetStaticDemoDbForTests();
   await closeMongo();
-  const db = await connectMongo(uri, dbName);
+  const db = await connectMongo(uri, dbName, `${dbName}_clean`);
   await runMigrations(db);
+  await ensureCleanWorkspaceSetup();
 
   return {
     uri,
     dbName,
     stop: async () => {
+      if (externalUri) {
+        try {
+          await getWorkspaceDb('demo').dropDatabase();
+          await getWorkspaceDb('clean').dropDatabase();
+        } catch {
+          // Best-effort cleanup of ephemeral external test databases.
+        }
+      }
       await closeMongo();
       if (replSet) await replSet.stop();
       if (standalone) await standalone.stop();

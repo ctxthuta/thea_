@@ -2,6 +2,7 @@ import type { Context } from 'hono';
 import type { ZodType } from 'zod';
 import { AppError } from '../domain/errors';
 import type { Permission, UserRole } from '../domain/auth/rbac';
+import type { WorkspaceId } from '../infrastructure/db/mongo';
 
 export interface AuthUser {
   id: string;
@@ -9,6 +10,7 @@ export interface AuthUser {
   name: string;
   role: UserRole;
   isStaticSuperAdmin: boolean;
+  workspace?: WorkspaceId;
   permissions: Permission[];
 }
 
@@ -18,6 +20,7 @@ export interface ClientPortalUser {
   accountName: string;
   requesterName: string;
   requesterEmail: string;
+  workspace?: WorkspaceId;
 }
 
 export interface AppVariables {

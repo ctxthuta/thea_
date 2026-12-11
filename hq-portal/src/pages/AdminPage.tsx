@@ -459,38 +459,39 @@ export default function AdminPage() {
       {/* TAB 1: USERS & RBAC */}
       {activeTab === 'users' && canUsers && (
         <div className="space-y-4">
-          {/* Protected Static Super Admin Card */}
-          <div className="hq-card border-hq-brand/60 p-5 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-3.5">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-hq-brand text-white">
-                <Crown className="h-5 w-5" />
-              </div>
-              <div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-ds-display text-base font-semibold text-hq-textPrimary">
-                    {user?.isStaticSuperAdmin ? user.name : 'Static Super Admin'}
-                  </p>
-                  <StatusPill tone="brand">
-                    <Crown className="h-3 w-3" /> SUPER ADMIN
-                  </StatusPill>
-                  <StatusPill tone="neutral">
-                    <Lock className="h-3 w-3" /> Static Root
-                  </StatusPill>
+          {user?.workspace !== 'clean' && (
+            <div className="hq-card border-hq-brand/60 p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-3.5">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-hq-brand text-white">
+                  <Crown className="h-5 w-5" />
                 </div>
-                <p className="mt-0.5 text-xs text-hq-textSecondary">
-                  Provisioned via server environment policy with unrestricted wildcard permissions. Protected from modification or deactivation.
-                </p>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-ds-display text-base font-semibold text-hq-textPrimary">
+                      {user?.isStaticSuperAdmin ? user.name : 'Static Super Admin'}
+                    </p>
+                    <StatusPill tone="brand">
+                      <Crown className="h-3 w-3" /> SUPER ADMIN
+                    </StatusPill>
+                    <StatusPill tone="neutral">
+                      <Lock className="h-3 w-3" /> Static Root
+                    </StatusPill>
+                  </div>
+                  <p className="mt-0.5 text-xs text-hq-textSecondary">
+                    Provisioned via server environment policy with unrestricted wildcard permissions. Protected from modification or deactivation.
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                disabled
+                title="Static Super Admin is locked by environment policy and cannot be modified or removed."
+                className="hq-btn-secondary h-9 px-4 text-xs"
+              >
+                Protected
+              </button>
             </div>
-            <button
-              type="button"
-              disabled
-              title="Static Super Admin is locked by environment policy and cannot be modified or removed."
-              className="hq-btn-secondary h-9 px-4 text-xs"
-            >
-              Protected
-            </button>
-          </div>
+          )}
 
           <div className="flex items-center justify-between">
             <h2 className="font-ds-display text-base font-semibold">Internal Staff Accounts</h2>
