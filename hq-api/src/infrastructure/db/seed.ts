@@ -56,7 +56,16 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
     role: DbUserRole;
     grants: MicroPermission[];
     denies: MicroPermission[];
+    password?: string;
   }> = [
+    {
+      email: 'pyaesone@theasolutions.co',
+      name: 'Pyae Sone (Solutions Dept Head)',
+      role: 'CRM_MANAGER',
+      grants: [],
+      denies: [],
+      password: process.env.PYAESONE_DEMO_PASSWORD ?? 'Thea@2026',
+    },
     {
       email: 'finance@theasolutions.co',
       name: 'Chue Yamin Lwin (Finance)',
@@ -95,8 +104,14 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
   const existingStaffEmails = new Set(existingStaff.map((u) => u.email));
   const missingStaff = seedDemoUsers.filter((u) => !existingStaffEmails.has(u.email));
   if (missingStaff.length > 0) {
-    const staffHash = await hashPassword('TheaStaff2026!');
+    const hashByPassword = new Map<string, string>();
     for (const u of missingStaff) {
+      const rawPwd = u.password ?? 'TheaStaff2026!';
+      let hashed = hashByPassword.get(rawPwd);
+      if (!hashed) {
+        hashed = await hashPassword(rawPwd);
+        hashByPassword.set(rawPwd, hashed);
+      }
       await Collections.users().updateOne(
         { email: u.email },
         {
@@ -104,7 +119,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
             _id: new ObjectId(),
             email: u.email,
             name: u.name,
-            passwordHash: staffHash,
+            passwordHash: hashed,
             role: u.role,
             permissionOverrides: { grants: u.grants, denies: u.denies },
             status: 'ACTIVE',
@@ -264,11 +279,11 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       accountCode: '4010',
       currency: 'MMK',
       targetAmount: '35000000.00',
-      notes: 'Custom software milestone revenue target (MediTrust, Shwe Taung, Yoma Fresh)',
+      notes: 'Custom software milestone revenue target (Shwe Taung, Yoma Fresh, Siam MedTech)',
       budgetName: 'FY2026-MASTER',
       dimensionDepartment: 'Engineering & Delivery',
       dimensionCostCenter: 'CC-GLOBAL',
-      dimensionProject: 'MediTrust / Shwe Taung',
+      dimensionProject: 'Shwe Taung / Yoma Fresh',
       ownerName: 'Thiri Chan Nyein',
       allocationMethod: 'MILESTONE',
     },
@@ -278,7 +293,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       accountCode: '4020',
       currency: 'MMK',
       targetAmount: '14000000.00',
-      notes: 'AI & automation retainers target (MediTrust AI, Ayeyarwady Agro OCR)',
+      notes: 'AI & automation retainers target (Siam MedTech AI, Ayeyarwady Agro OCR)',
       budgetName: 'FY2026-MASTER',
       dimensionDepartment: 'AI & Automation',
       dimensionCostCenter: 'CC-BKK',
@@ -408,7 +423,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       budgetName: 'FY2026-PRIOR',
       dimensionDepartment: 'Engineering & Delivery',
       dimensionCostCenter: 'CC-GLOBAL',
-      dimensionProject: 'MediTrust / Shwe Taung',
+      dimensionProject: 'Shwe Taung / Siam MedTech',
       ownerName: 'Thiri Chan Nyein',
       allocationMethod: 'PRIOR_ACTUAL',
     },
@@ -510,8 +525,8 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
         entryType: 'INCOME',
         daysAgo: 92,
         currency: 'THB',
-        description: 'MediTrust Diagnostics Yangon — LIMS Phase 1 Discovery & Architecture Milestone',
-        reference: 'INV-MT-2026-01',
+        description: 'Apex Fintech Clearing — Treasury Ledger Phase 1 Discovery & Architecture Milestone',
+        reference: 'INV-AF-2026-01',
         postImmediately: true,
         lines: [
           { accountCode: '1030', memo: 'KBank THB settlement', debitOrig: '95000.00', creditOrig: '0.00' },
@@ -585,7 +600,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
         ],
       },
 
-      // Month -2: Ayeyarwady Agro OCR & MediTrust AI Retainer
+      // Month -2: Ayeyarwady Agro OCR & Siam MedTech Retainer
       {
         entryType: 'INCOME',
         daysAgo: 34,
@@ -607,7 +622,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
         associateCode: 'THEA-SMNO',
         postImmediately: true,
         lines: [
-          { accountCode: '5010', memo: 'Export OCR & MediTrust reagent forecast models', debitOrig: '54000.00', creditOrig: '0.00' },
+          { accountCode: '5010', memo: 'Export OCR & radiology triage AI models', debitOrig: '54000.00', creditOrig: '0.00' },
           { accountCode: '1030', memo: 'SCB/KBank THB transfer', debitOrig: '0.00', creditOrig: '54000.00' },
         ],
       },
@@ -630,13 +645,13 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
         entryType: 'INCOME',
         daysAgo: 12,
         currency: 'THB',
-        description: 'MediTrust Diagnostics Yangon — LIMS Phase 2 & AI Triage Retainer',
-        reference: 'INV-MT-2026-03',
+        description: 'Siam MedTech Radiology — HL7 Worklist & AI Triage Retainer',
+        reference: 'INV-SM-2026-03',
         postImmediately: true,
         lines: [
           { accountCode: '1030', memo: 'KBank THB receipt', debitOrig: '155000.00', creditOrig: '0.00' },
-          { accountCode: '4010', memo: 'LIMS barcode & HL7 bridge milestone', debitOrig: '0.00', creditOrig: '105000.00' },
-          { accountCode: '4020', memo: 'AI reagent forecasting retainer', debitOrig: '0.00', creditOrig: '50000.00' },
+          { accountCode: '4010', memo: 'HL7 integration milestone', debitOrig: '0.00', creditOrig: '105000.00' },
+          { accountCode: '4020', memo: 'AI radiology triage retainer', debitOrig: '0.00', creditOrig: '50000.00' },
         ],
       },
       {

@@ -512,7 +512,7 @@ export default function ClientPortalPage() {
                     required
                     value={portalSlug}
                     onChange={(e) => setPortalSlug(e.target.value)}
-                    placeholder="e.g. meditrust-yangon"
+                    placeholder="e.g. shwetaung-logistics"
                     className="hq-input h-10 w-full px-3.5 font-ds-mono text-sm"
                   />
                 </div>

@@ -381,11 +381,11 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
         req('/api/v1/admin/users?limit=50', { token: demoAuth.token }),
       ]);
     expect(((await demoJournals.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
-    expect(((await demoTickets.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(20);
-    expect(((await demoProjects.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
-    expect(((await demoAccounts.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
+    expect(((await demoTickets.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(15);
+    expect(((await demoProjects.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(6);
+    expect(((await demoAccounts.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(7);
     expect(((await demoAssociates.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
-    expect(((await demoUsers.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(4);
+    expect(((await demoUsers.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(5);
 
     // Demo Super Admin cannot create the reserved clean owner inside demo DB
     const conflictCleanEmail = await req('/api/v1/admin/users', {
@@ -525,6 +525,9 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
     resetStaticDemoDbForTests();
 
     const realDb = getWorkspaceDb('clean');
+    await realDb.collection('users').deleteMany({
+      email: { $ne: process.env.CLEAN_OWNER_EMAIL ?? 'clean-owner@example.test' },
+    });
     await realDb.collection('journal_entries').deleteMany({});
     await realDb.collection('associates').deleteMany({});
     await realDb.collection('projects').deleteMany({});
@@ -556,9 +559,28 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
       expect(overviewRes.status).toBe(200);
       expect(pnlRes.status).toBe(200);
       expect(budgetsRes.status).toBe(200);
-      expect(((await projectsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(8);
-      expect(((await ticketsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(20);
+      expect(((await projectsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(6);
+      expect(((await ticketsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(15);
       expect(((await associatesRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
+
+      // Pyae Sone (Solutions Dept Head) logs into static mockdata with CRM/Projects/Tickets access
+      const pyaeSoneLogin = await req('/api/v1/auth/login', {
+        method: 'POST',
+        body: {
+          email: 'pyaesone@theasolutions.co',
+          password: process.env.PYAESONE_DEMO_PASSWORD ?? 'Thea@2026',
+        },
+      });
+      expect(pyaeSoneLogin.status).toBe(200);
+      const pyaeAuth = (await pyaeSoneLogin.json()) as {
+        token: string;
+        user: { role: string; workspace: string };
+      };
+      expect(pyaeAuth.user.role).toBe('CRM_MANAGER');
+      expect(pyaeAuth.user.workspace).toBe('demo');
+      expect((await req('/api/v1/tickets?limit=10', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/projects?limit=10', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/accounting/journals', { token: pyaeAuth.token })).status).toBe(403);
 
       // Confirm real MongoDB holds zero mock documents
       expect(await realDb.collection('journal_entries').countDocuments({})).toBe(0);

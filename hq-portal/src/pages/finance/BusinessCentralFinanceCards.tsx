@@ -630,7 +630,7 @@ export function GlBudgetCardModal({
                     onChange={(e) =>
                       setForm({ ...form, dimensionProject: e.target.value })
                     }
-                    placeholder="e.g. MediTrust AI / Cross-Pod Delivery"
+                    placeholder="e.g. Siam MedTech AI / Cross-Pod Delivery"
                     className="hq-input h-10 w-full px-3 text-xs"
                   />
                 </div>

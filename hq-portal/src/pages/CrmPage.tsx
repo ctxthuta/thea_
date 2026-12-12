@@ -1477,7 +1477,7 @@ export default function CrmPage() {
                     portalSlug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ''),
                   })
                 }
-                placeholder="meditrust-yangon"
+                placeholder="shwetaung-logistics"
                 className="hq-input h-9 w-full px-3 font-ds-mono text-xs"
               />
             </div>

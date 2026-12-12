@@ -1034,26 +1034,26 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
   });
 
   test('Projects, Phases/Milestones, Internal Helpdesk & Client Portal strict tenant/token isolation', async () => {
-    // 1. Fetch seeded MediTrust and Shwe Taung accounts
+    // 1. Fetch seeded Shwe Taung and Yoma Fresh accounts
     const accountsRes = await req('/api/v1/crm/accounts?limit=50', { token });
     expect(accountsRes.status).toBe(200);
     const accountsBody = (await accountsRes.json()) as {
       items: Array<{ id: string; portalSlug: string | null; portalAccessCode: string | null; version: number }>;
     };
-    const mediTrust = accountsBody.items.find((a) => a.portalSlug === 'meditrust-yangon')!;
     const shweTaung = accountsBody.items.find((a) => a.portalSlug === 'shwetaung-logistics')!;
-    expect(mediTrust).toBeDefined();
+    const yomaFresh = accountsBody.items.find((a) => a.portalSlug === 'yoma-fresh')!;
     expect(shweTaung).toBeDefined();
+    expect(yomaFresh).toBeDefined();
 
     // 2. Create a new project with phases/milestones and patch phase progress
     const createProjRes = await req('/api/v1/projects', {
       method: 'POST',
       token,
       body: {
-        name: 'MediTrust Mobile Phlebotomy Dispatch',
-        accountId: mediTrust.id,
+        name: 'Shwe Taung Cold-Chain Border Checkpoint',
+        accountId: shweTaung.id,
         status: 'ACTIVE',
-        summary: 'Home specimen collection dispatch module.',
+        summary: 'Automated cross-border cold-chain inspection module.',
         currency: 'THB',
         budgetAmount: '95000.00',
         startDate: '2026-11-01',
@@ -1109,17 +1109,17 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       method: 'POST',
       token,
       body: {
-        accountId: mediTrust.id,
+        accountId: shweTaung.id,
         projectId: createdProj.id,
         phaseId: 'phleb-p2',
-        title: 'Phlebotomy GPS pin offset in Bahan township',
-        description: 'Pin drifts 200m near Shwedagon East Gate.',
+        title: 'Checkpoint GPS pin offset at Myawaddy border',
+        description: 'Pin drifts 200m near depot gate.',
         category: 'BUG',
         severity: 'P2',
         priority: 'HIGH',
         status: 'WAITING_CLIENT',
-        requesterName: 'Dr. Zaw Min Htut',
-        requesterEmail: 'zawminhtut@meditrust-yangon.mm',
+        requesterName: 'U Myo Thant',
+        requesterEmail: 'myothant@shwetaunglogistics.mm',
       },
     });
     expect(createTktRes.status).toBe(201);
@@ -1146,16 +1146,16 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     });
     expect(addPublicReply.status).toBe(201);
 
-    // 4. Client Portal Login (MediTrust) & Bad Access Code rejection
+    // 4. Client Portal Login (Shwe Taung) & Bad Access Code rejection
     const badPortalLogin = await req('/api/v1/client-portal/login', {
       method: 'POST',
-      body: { portalSlug: 'meditrust-yangon', accessCode: 'WRONG-CODE' },
+      body: { portalSlug: 'shwetaung-logistics', accessCode: 'WRONG-CODE' },
     });
     expect(badPortalLogin.status).toBe(401);
 
     const portalLogin = await req('/api/v1/client-portal/login', {
       method: 'POST',
-      body: { portalSlug: 'meditrust-yangon', accessCode: 'MT-2026' },
+      body: { portalSlug: 'shwetaung-logistics', accessCode: 'ST-2026' },
     });
     expect(portalLogin.status).toBe(200);
     expect(portalLogin.headers.get('set-cookie')).toContain('thea_client_session=');
@@ -1167,7 +1167,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect((await req('/api/v1/tickets', { token: clientToken })).status).toBe(401);
     expect((await req('/api/v1/client-portal/projects', { token })).status).toBe(401);
 
-    // 6. Client Portal projects list is strictly scoped to MediTrust and redacts budgetAmount
+    // 6. Client Portal projects list is strictly scoped to Shwe Taung and redacts budgetAmount
     const clientProjsRes = await req('/api/v1/client-portal/projects', { token: clientToken });
     expect(clientProjsRes.status).toBe(200);
     const clientProjs = (await clientProjsRes.json()) as {
@@ -1175,7 +1175,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     };
     expect(clientProjs.items.length).toBeGreaterThanOrEqual(3);
     for (const p of clientProjs.items) {
-      expect(p.accountName).toBe('MediTrust Diagnostics Yangon');
+      expect(p.accountName).toBe('Shwe Taung Logistics & Cold Chain');
       expect(p.budgetAmount).toBeUndefined();
     }
 
@@ -1207,21 +1207,21 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(repliedBody.comments.length).toBe(2);
     expect(repliedBody.comments[1]?.authorType).toBe('CLIENT');
 
-    // 9. Cross-tenant IDOR protection: MediTrust CANNOT read Shwe Taung's tickets or attach Shwe Taung's project
-    const shweTicketsRes = await req(`/api/v1/tickets?accountId=${shweTaung.id}`, { token });
-    const shweTickets = (await shweTicketsRes.json()) as { items: Array<{ id: string; projectId: string | null }> };
-    const shweTicketId = shweTickets.items[0]!.id;
-    const shweProjectId = shweTickets.items[0]!.projectId!;
+    // 9. Cross-tenant IDOR protection: Shwe Taung CANNOT read Yoma Fresh's tickets or attach Yoma Fresh's project
+    const yomaTicketsRes = await req(`/api/v1/tickets?accountId=${yomaFresh.id}`, { token });
+    const yomaTickets = (await yomaTicketsRes.json()) as { items: Array<{ id: string; projectId: string | null }> };
+    const yomaTicketId = yomaTickets.items[0]!.id;
+    const yomaProjectId = yomaTickets.items[0]!.projectId!;
 
     expect(
-      (await req(`/api/v1/client-portal/tickets/${shweTicketId}`, { token: clientToken })).status
+      (await req(`/api/v1/client-portal/tickets/${yomaTicketId}`, { token: clientToken })).status
     ).toBe(404);
 
     const idorCreate = await req('/api/v1/client-portal/tickets', {
       method: 'POST',
       token: clientToken,
       body: {
-        projectId: shweProjectId,
+        projectId: yomaProjectId,
         title: 'Attempted cross-tenant project link',
         description: 'Should be blocked.',
         category: 'SUPPORT',
@@ -1236,8 +1236,8 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       token: clientToken,
       body: {
         projectId: createdProj.id,
-        title: 'Add weekend phlebotomy shift calendar',
-        description: 'Need Saturday morning booking slots in Bahan branch.',
+        title: 'Add weekend dispatch shift calendar',
+        description: 'Need Saturday morning driver slot scheduling.',
         category: 'FEATURE_REQUEST',
         priority: 'MEDIUM',
       },
@@ -1245,14 +1245,14 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(validClientSubmit.status).toBe(201);
 
     // 10. Rotate portal access code via CRM endpoint
-    const rotateRes = await req(`/api/v1/crm/accounts/${mediTrust.id}/portal-access`, {
+    const rotateRes = await req(`/api/v1/crm/accounts/${shweTaung.id}/portal-access`, {
       method: 'POST',
       token,
       body: { rotateAccessCode: true },
     });
     expect(rotateRes.status).toBe(200);
     const rotated = (await rotateRes.json()) as { portalAccessCode: string };
-    expect(rotated.portalAccessCode).not.toBe('MT-2026');
+    expect(rotated.portalAccessCode).not.toBe('ST-2026');
   });
 
   test('SLA plans per project stamp P1/P2/P3 response targets and track monthly engineering hours', async () => {
@@ -1260,10 +1260,10 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     const accountsBody = (await accountsRes.json()) as {
       items: Array<{ id: string; portalSlug: string | null; portalAccessCode: string | null }>;
     };
-    const mediTrust = accountsBody.items.find((a) => a.portalSlug === 'meditrust-yangon')!;
+    const shweTaung = accountsBody.items.find((a) => a.portalSlug === 'shwetaung-logistics')!;
 
     const baseProject = {
-      accountId: mediTrust.id,
+      accountId: shweTaung.id,
       status: 'ACTIVE',
       currency: 'MMK',
       budgetAmount: '1000000.00',
@@ -1283,7 +1283,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
       token,
       body: {
         ...baseProject,
-        name: 'MediTrust Standard Support Retainer',
+        name: 'Shwe Taung Standard Support Retainer',
         sla: { plan: 'STANDARD', startDate: '2026-01-01' },
       },
     });
@@ -1307,7 +1307,7 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     const noSlaRes = await req('/api/v1/projects', {
       method: 'POST',
       token,
-      body: { ...baseProject, name: 'MediTrust Pilot Without SLA' },
+      body: { ...baseProject, name: 'Shwe Taung Pilot Without SLA' },
     });
     expect(noSlaRes.status).toBe(201);
     const noSlaProj = (await noSlaRes.json()) as { id: string; sla: { plan: string; targets: unknown } };
@@ -1315,12 +1315,12 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     expect(noSlaProj.sla.targets).toBeNull();
 
     const ticketBody = {
-      accountId: mediTrust.id,
-      title: 'Production LIMS login outage',
-      description: 'No staff can sign in at any branch.',
+      accountId: shweTaung.id,
+      title: 'Production fleet login outage',
+      description: 'No dispatchers can sign in.',
       category: 'INFRASTRUCTURE',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
+      requesterName: 'U Myo Thant',
+      requesterEmail: 'myothant@shwetaunglogistics.mm',
     };
 
     const p1Res = await req('/api/v1/tickets', {
@@ -1413,10 +1413,10 @@ describe('End-to-End Accounting, Associates, CMS, CRM & Seed Flows', () => {
     const missingSeverity = await req('/api/v1/tickets', { method: 'POST', token, body: ticketBody });
     expect(missingSeverity.status).toBe(400);
 
-    const currentCode = mediTrust.portalAccessCode!;
+    const currentCode = shweTaung.portalAccessCode!;
     const portalLogin = await req('/api/v1/client-portal/login', {
       method: 'POST',
-      body: { portalSlug: 'meditrust-yangon', accessCode: currentCode },
+      body: { portalSlug: 'shwetaung-logistics', accessCode: currentCode },
     });
     expect(portalLogin.status).toBe(200);
     const { token: clientToken } = (await portalLogin.json()) as { token: string };

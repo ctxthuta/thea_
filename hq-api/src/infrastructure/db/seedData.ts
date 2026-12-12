@@ -132,7 +132,7 @@ export function getSeedAssociates(): CreateAssociateInput[] {
           endDate: 'Present',
           current: true,
           description: [
-            'Lead discovery workshops for MediTrust Diagnostics and Yoma Fresh Retail',
+            'Lead discovery workshops for Yoma Fresh Retail and Siam MedTech Radiology',
             'Maintain acceptance criteria, UAT scripts, and onboarding playbooks',
           ],
         },
@@ -197,7 +197,7 @@ export function getSeedAssociates(): CreateAssociateInput[] {
           endDate: 'Present',
           current: true,
           description: [
-            'Architected design systems for MediTrust LIMS and Shwe Taung Fleet Console',
+            'Architected design systems for Siam MedTech Portal and Shwe Taung Fleet Console',
             'Delivered interactive Figma prototypes ahead of 2-week engineering sprints',
           ],
         },
@@ -263,7 +263,7 @@ export function getSeedAssociates(): CreateAssociateInput[] {
           endDate: 'Present',
           current: true,
           description: [
-            'Lead backend architect for MediTrust LIMS and Shwe Taung Cold-Chain Telemetry API',
+            'Lead backend architect for Apex Fintech Clearing Engine and Shwe Taung Cold-Chain Telemetry API',
             'Designed zero-downtime data migration pipelines and idempotent ledger engines',
           ],
         },
@@ -326,7 +326,7 @@ export function getSeedAssociates(): CreateAssociateInput[] {
           endDate: 'Present',
           current: true,
           description: [
-            'Built Yoma Fresh Omnichannel POS HQ Dashboard and MediTrust Patient Results Portal',
+            'Built Yoma Fresh Omnichannel POS HQ Dashboard and Siam MedTech Radiology Viewer',
             'Optimized bundle performance and real-time cold-chain map visualizations',
           ],
         },
@@ -390,7 +390,7 @@ export function getSeedAssociates(): CreateAssociateInput[] {
           current: true,
           description: [
             'Built Ayeyarwady Agro Export Compliance & Customs OCR Agent',
-            'Architected MediTrust Automated Lab Report Triage & Anomaly Flagging pipeline',
+            'Architected Siam MedTech DICOM Triage & Anomaly Flagging pipeline',
           ],
         },
       ],

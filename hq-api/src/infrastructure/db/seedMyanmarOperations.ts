@@ -25,16 +25,8 @@ import {
   type ProjectSlaDoc,
 } from '../../domain/sla';
 
-// Mixed plan coverage: PRJ-2026-002 has no SLA plan (best effort) while active support projects carry BASIC/STANDARD/PREMIUM.
+// Active support projects carry BASIC/STANDARD/PREMIUM SLA tiers.
 const SEED_SLA_BY_PROJECT: Record<string, ProjectSlaDoc> = {
-  'PRJ-2026-001': {
-    plan: 'PREMIUM',
-    startDate: dateOffset(-60),
-    endDate: dateOffset(305),
-    monthlyHours: 50,
-    custom: null,
-  },
-  'PRJ-2026-002': { plan: 'NONE', startDate: null, endDate: null, monthlyHours: 0, custom: null },
   'PRJ-2026-003': {
     plan: 'PREMIUM',
     startDate: dateOffset(-55),
@@ -80,8 +72,6 @@ const SEED_SLA_BY_PROJECT: Record<string, ProjectSlaDoc> = {
 };
 
 const SEED_ENGINEERING_HOURS: Record<string, number> = {
-  'TKT-2026-0001': 2.5,
-  'TKT-2026-0004': 1.5,
   'TKT-2026-0005': 3,
   'TKT-2026-0006': 4,
   'TKT-2026-0008': 0.5,
@@ -91,7 +81,6 @@ const SEED_ENGINEERING_HOURS: Record<string, number> = {
   'TKT-2026-0015': 3.5,
   'TKT-2026-0016': 1.5,
   'TKT-2026-0018': 2,
-  'TKT-2026-0019': 1,
   'TKT-2026-0020': 4.5,
 };
 
@@ -128,23 +117,6 @@ interface SeedAccountSpec {
 }
 
 export const MYANMAR_SEED_ACCOUNTS: SeedAccountSpec[] = [
-  {
-    portalSlug: 'meditrust-yangon',
-    portalAccessCode: 'MT-2026',
-    name: 'MediTrust Diagnostics Yangon',
-    normalizedDomain: 'meditrust-yangon.mm',
-    website: 'https://meditrust-yangon.mm',
-    industry: 'Healthcare Diagnostics',
-    country: 'MM',
-    status: 'ACTIVE_CLIENT',
-    notes: 'Multi-branch clinical diagnostic network in Bahan, Kamayut, and Hlaing townships.',
-    contact: {
-      fullName: 'Dr. Zaw Min Htut',
-      email: 'zawminhtut@meditrust-yangon.mm',
-      phone: '+95 9 5120 88101',
-      roleTitle: 'Medical & Operations Director',
-    },
-  },
   {
     portalSlug: 'shwetaung-logistics',
     portalAccessCode: 'ST-2026',
@@ -344,16 +316,6 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     lostReason: string | null;
   }> = [
     {
-      slug: 'meditrust-yangon',
-      title: 'MediTrust Cloud LIMS & Patient Portal Phase 2',
-      stage: 'WON',
-      currency: 'THB',
-      estimatedValue: '420000.00',
-      probability: 100,
-      expectedCloseDate: dateOffset(-35),
-      lostReason: null,
-    },
-    {
       slug: 'shwetaung-logistics',
       title: 'Cold-Chain Telemetry & Driver Proof-of-Delivery Suite',
       stage: 'WON',
@@ -543,7 +505,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
       email: 'yelinaung@goldenstarpharma.mm',
       phone: '+95 9 4211 90345',
       company: 'Golden Star Pharmacy Network',
-      notes: 'Referred by MediTrust director; active proposal stage.',
+      notes: 'Referred by healthcare partner; active proposal stage.',
       payload: { serviceType: 'other', budgetRange: '10k+', timeline: '4-6months' },
       utm: { source: 'partner-referral' },
       hoursOld: 96,
@@ -560,19 +522,6 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
       payload: { serviceType: 'software', budgetRange: '5k-10k', timeline: '2-4months' },
       utm: { source: 'facebook', medium: 'paid' },
       hoursOld: 140,
-    },
-    {
-      externalRef: 'seed-mm-lead-07',
-      source: 'WEB_DEMO_REQUEST',
-      status: 'CONVERTED',
-      name: 'Dr. Zaw Min Htut',
-      email: 'zawminhtut@meditrust-yangon.mm',
-      phone: '+95 9 5120 88101',
-      company: 'MediTrust Diagnostics Yangon',
-      notes: 'Converted into active MediTrust LIMS & AI Lab Triage engagements.',
-      payload: { productId: 'thea-actions', businessDomain: 'Healthcare Diagnostics' },
-      utm: { source: 'direct' },
-      hoursOld: 24 * 45,
     },
     {
       externalRef: 'seed-mm-lead-08',
@@ -659,8 +608,8 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
       utm: lead.utm,
       convertedAccountId:
         lead.status === 'CONVERTED'
-          ? (lead.email.includes('meditrust')
-              ? (accountBySlug.get('meditrust-yangon') ?? null)
+          ? (lead.email.includes('siammedtech')
+              ? (accountBySlug.get('siam-medtech') ?? null)
               : (accountBySlug.get('shwetaung-logistics') ?? null))
           : null,
       convertedContactId: null,
@@ -691,149 +640,6 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     targetEndDate: string;
     phases: ProjectPhaseDoc[];
   }> = [
-    {
-      code: 'PRJ-2026-001',
-      accountSlug: 'meditrust-yangon',
-      leadCode: 'THEA-KZHT',
-      name: 'Cloud LIMS & Multi-Branch Specimen Tracking',
-      status: 'ACTIVE',
-      summary:
-        'End-to-end Laboratory Information Management System connecting Bahan, Kamayut, and Hlaing diagnostic labs with barcode tracking, analyzer HL7 ingestion, and signed PDF reports.',
-      currency: 'THB',
-      budgetAmount: '280000.00',
-      startDate: dateOffset(-75),
-      targetEndDate: dateOffset(35),
-      phases: [
-        {
-          id: 'mt-lims-p1',
-          name: 'Phase 1: Lab Workflow Discovery & HL7 Schema',
-          order: 1,
-          status: 'COMPLETED',
-          startDate: dateOffset(-75),
-          targetDate: dateOffset(-60),
-          progressPct: 100,
-          summary: 'Audited hematology, chemistry, and PCR analyzers across 3 Yangon branches.',
-          milestones: [
-            { id: 'mt-lims-m1', title: 'Analyzer Interface Specification (HL7/ASTM)', deliveryDate: dateOffset(-65), status: 'COMPLETED', completedAt: dateOffset(-66), deliverableNote: 'Signed off by Dr. Zaw Min Htut' },
-            { id: 'mt-lims-m2', title: 'Multi-Branch Database & RBAC Blueprint', deliveryDate: dateOffset(-60), status: 'COMPLETED', completedAt: dateOffset(-60), deliverableNote: 'Includes pathologist dual-signature rules' },
-          ],
-        },
-        {
-          id: 'mt-lims-p2',
-          name: 'Phase 2: Specimen Barcode & Accessioning Core',
-          order: 2,
-          status: 'COMPLETED',
-          startDate: dateOffset(-59),
-          targetDate: dateOffset(-32),
-          progressPct: 100,
-          summary: 'Accessioning queue, Zebra thermal barcode printing, and courier chain-of-custody.',
-          milestones: [
-            { id: 'mt-lims-m3', title: 'Accessioning & Zebra Label Printing API', deliveryDate: dateOffset(-45), status: 'COMPLETED', completedAt: dateOffset(-44), deliverableNote: 'Tested at Bahan main lab' },
-            { id: 'mt-lims-m4', title: 'Inter-Branch Courier Manifest Tracking', deliveryDate: dateOffset(-32), status: 'COMPLETED', completedAt: dateOffset(-31), deliverableNote: 'Live on staging with QR handoffs' },
-          ],
-        },
-        {
-          id: 'mt-lims-p3',
-          name: 'Phase 3: Analyzer Auto-Ingestion & Pathologist Sign-Off',
-          order: 3,
-          status: 'IN_PROGRESS',
-          startDate: dateOffset(-31),
-          targetDate: dateOffset(7),
-          progressPct: 75,
-          summary: 'Automated Roche Cobas & Sysmex result ingestion with critical-value alerts.',
-          milestones: [
-            { id: 'mt-lims-m5', title: 'Sysmex XN-1000 Bidirectional Bridge', deliveryDate: dateOffset(-10), status: 'COMPLETED', completedAt: dateOffset(-9), deliverableNote: '99.98% match rate in parallel run' },
-            { id: 'mt-lims-m6', title: 'Pathologist Digital Sign-Off & QR Verification PDF', deliveryDate: dateOffset(4), status: 'IN_PROGRESS', completedAt: null, deliverableNote: 'Final Myanmar Unicode font polish underway' },
-            { id: 'mt-lims-m7', title: 'Critical Value SMS/Viber Escalation Alerts', deliveryDate: dateOffset(7), status: 'PENDING', completedAt: null, deliverableNote: 'Awaiting MPT SMS gateway sender ID approval' },
-          ],
-        },
-        {
-          id: 'mt-lims-p4',
-          name: 'Phase 4: Patient Portal & Production Cutover',
-          order: 4,
-          status: 'UPCOMING',
-          startDate: dateOffset(8),
-          targetDate: dateOffset(35),
-          progressPct: 15,
-          summary: 'Zero-downtime migration from legacy FoxPro records and branch staff training.',
-          milestones: [
-            { id: 'mt-lims-m8', title: 'Patient Mobile Results Lookup Portal', deliveryDate: dateOffset(22), status: 'PENDING', completedAt: null, deliverableNote: 'OTP verified download with QR verification' },
-            { id: 'mt-lims-m9', title: 'All-Branch Go-Live & 30-Day Hypercare', deliveryDate: dateOffset(35), status: 'PENDING', completedAt: null, deliverableNote: 'Weekend cutover with rollback drill' },
-          ],
-        },
-      ],
-    },
-    {
-      code: 'PRJ-2026-002',
-      accountSlug: 'meditrust-yangon',
-      leadCode: 'THEA-SMNO',
-      name: 'AI Lab Report Triage & Reagent Inventory Forecasting',
-      status: 'ACTIVE',
-      summary:
-        'Automated anomaly flagging for high-volume diagnostic panels and predictive reagent reorder alerts to prevent stockouts across Yangon labs.',
-      currency: 'THB',
-      budgetAmount: '140000.00',
-      startDate: dateOffset(-40),
-      targetEndDate: dateOffset(45),
-      phases: [
-        {
-          id: 'mt-ai-p1',
-          name: 'Phase 1: Historical Panel Dataset & Privacy Redaction',
-          order: 1,
-          status: 'COMPLETED',
-          startDate: dateOffset(-40),
-          targetDate: dateOffset(-25),
-          progressPct: 100,
-          summary: 'De-identified 18 months of lab volume and reagent consumption logs.',
-          milestones: [
-            { id: 'mt-ai-m1', title: 'PII Scrubbing & Clinical Taxonomy Mapping', deliveryDate: dateOffset(-30), status: 'COMPLETED', completedAt: dateOffset(-31), deliverableNote: 'Zero PII leaves Yangon VPC' },
-            { id: 'mt-ai-m2', title: 'Reagent Consumption Baseline Report', deliveryDate: dateOffset(-25), status: 'COMPLETED', completedAt: dateOffset(-25), deliverableNote: 'Identified 14% cold-reagent wastage reduction target' },
-          ],
-        },
-        {
-          id: 'mt-ai-p2',
-          name: 'Phase 2: Predictive Reorder Engine',
-          order: 2,
-          status: 'IN_PROGRESS',
-          startDate: dateOffset(-24),
-          targetDate: dateOffset(10),
-          progressPct: 60,
-          summary: 'Forecasting dengue/seasonal test surges and 21-day supplier lead times.',
-          milestones: [
-            { id: 'mt-ai-m3', title: 'Weekly Reagent Forecast API & Dashboard', deliveryDate: dateOffset(2), status: 'IN_PROGRESS', completedAt: null, deliverableNote: 'Accuracy within 6.4% MAPE on backtest' },
-            { id: 'mt-ai-m4', title: 'Low-Stock & Expiry Alert Digest', deliveryDate: dateOffset(10), status: 'PENDING', completedAt: null, deliverableNote: 'Automated procurement draft POs' },
-          ],
-        },
-        {
-          id: 'mt-ai-p3',
-          name: 'Phase 3: Clinical Anomaly Review Copilot',
-          order: 3,
-          status: 'UPCOMING',
-          startDate: dateOffset(11),
-          targetDate: dateOffset(30),
-          progressPct: 0,
-          summary: 'Human-in-the-loop flagging of delta-check outliers prior to pathologist release.',
-          milestones: [
-            { id: 'mt-ai-m5', title: 'Delta-Check Rule Engine & Audit Trail', deliveryDate: dateOffset(24), status: 'PENDING', completedAt: null, deliverableNote: 'Strict clinician approval required' },
-            { id: 'mt-ai-m6', title: 'Pathologist Feedback Calibration', deliveryDate: dateOffset(30), status: 'PENDING', completedAt: null, deliverableNote: '2-week shadow validation' },
-          ],
-        },
-        {
-          id: 'mt-ai-p4',
-          name: 'Phase 4: Production Rollout & SLA Handover',
-          order: 4,
-          status: 'UPCOMING',
-          startDate: dateOffset(31),
-          targetDate: dateOffset(45),
-          progressPct: 0,
-          summary: 'Deployment onto MediTrust private cloud with observability dashboards.',
-          milestones: [
-            { id: 'mt-ai-m7', title: 'Security Sign-Off & Telemetry Alerts', deliveryDate: dateOffset(40), status: 'PENDING', completedAt: null, deliverableNote: 'Reviewed by Cloud Security Engineer' },
-            { id: 'mt-ai-m8', title: 'Team Training & Production Launch', deliveryDate: dateOffset(45), status: 'PENDING', completedAt: null, deliverableNote: 'Lab managers & procurement team onboarded' },
-          ],
-        },
-      ],
-    },
     {
       code: 'PRJ-2026-003',
       accountSlug: 'shwetaung-logistics',
@@ -1277,85 +1083,6 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     }>;
   }> = [
     {
-      ticketNumber: 'TKT-2026-0001',
-      accountSlug: 'meditrust-yangon',
-      projectCode: 'PRJ-2026-001',
-      phaseId: 'mt-lims-p3',
-      title: 'Myanmar Unicode font clipping on hematology PDF report footer',
-      description: 'When patient names include stacked Myanmar subscripts (Pyidaungsu), the bottom line of the Bahan branch PDF report overlaps the QR badge.',
-      category: 'BUG',
-      priority: 'HIGH',
-      status: 'IN_PROGRESS',
-      source: 'CLIENT_PORTAL',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
-      assignedCode: 'THEA-HALN',
-      hoursOld: 18,
-      comments: [
-        { authorType: 'CLIENT', authorName: 'Dr. Zaw Min Htut', authorEmail: 'zawminhtut@meditrust-yangon.mm', message: 'Attached sample accession #BH-261194 showing the footer overlap.', isInternalNote: false, hoursAgo: 17 },
-        { authorType: 'TEAM', authorName: 'Htet Aung Lin', authorEmail: 'htetaunglin@theasolutions.co', message: 'Reproduced locally — Noto Sans Myanmar line-height needs 1.55 in Chromium PDF renderer. Patching template now.', isInternalNote: true, hoursAgo: 14 },
-        { authorType: 'TEAM', authorName: 'Thiri Chan Nyein', authorEmail: 'thirichannyein@theasolutions.co', message: 'We have reproduced the spacing issue and are deploying an updated PDF layout to staging for your review this afternoon.', isInternalNote: false, hoursAgo: 12 },
-      ],
-    },
-    {
-      ticketNumber: 'TKT-2026-0002',
-      accountSlug: 'meditrust-yangon',
-      projectCode: 'PRJ-2026-001',
-      phaseId: 'mt-lims-p3',
-      title: 'Sysmex XN-1000 Kamayut branch intermittent ASTM timeout',
-      description: 'Around 10:30 AM peak rush, two CBC batches took 40 seconds before appearing in the pathologist sign-off queue.',
-      category: 'INFRASTRUCTURE',
-      priority: 'URGENT',
-      status: 'OPEN',
-      source: 'CLIENT_PORTAL',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
-      assignedCode: 'THEA-KZHT',
-      hoursOld: 5,
-      comments: [
-        { authorType: 'TEAM', authorName: 'Kyaw Zin Htet', authorEmail: 'kyawzinhtet@theasolutions.co', message: 'Checking Kamayut local bridge buffer logs; looks like serial port flow control pause during backup power switchover.', isInternalNote: true, hoursAgo: 3 },
-      ],
-    },
-    {
-      ticketNumber: 'TKT-2026-0003',
-      accountSlug: 'meditrust-yangon',
-      projectCode: 'PRJ-2026-002',
-      phaseId: 'mt-ai-p2',
-      title: 'Add dengue NS1 kit lead-time override for rainy season',
-      description: 'Suppliers require 28-day lead time during June–September instead of standard 14 days. Can procurement adjust lead time per reagent SKU?',
-      category: 'FEATURE_REQUEST',
-      priority: 'MEDIUM',
-      status: 'WAITING_CLIENT',
-      source: 'CLIENT_PORTAL',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
-      assignedCode: 'THEA-SMNO',
-      hoursOld: 46,
-      comments: [
-        { authorType: 'TEAM', authorName: 'Su Myat Noe', authorEmail: 'sumyatnoe@theasolutions.co', message: 'We added seasonal lead-time multipliers on staging. Could your procurement lead confirm the 6 seasonal SKUs to pre-populate?', isInternalNote: false, hoursAgo: 30 },
-      ],
-    },
-    {
-      ticketNumber: 'TKT-2026-0004',
-      accountSlug: 'meditrust-yangon',
-      projectCode: 'PRJ-2026-001',
-      phaseId: 'mt-lims-p2',
-      title: 'Zebra GK420t label calibration at Hlaing collection center',
-      description: 'Barcode labels shifted 3mm right after replacing label roll.',
-      category: 'SUPPORT',
-      priority: 'LOW',
-      status: 'RESOLVED',
-      source: 'CLIENT_PORTAL',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
-      assignedCode: 'THEA-CSWE',
-      hoursOld: 120,
-      comments: [
-        { authorType: 'TEAM', authorName: 'Chue Yamin Lwin', authorEmail: 'chueyaminlwin@theasolutions.co', message: 'Guided lab technician through ZPL media calibration and saved preset profile in LIMS settings.', isInternalNote: false, hoursAgo: 112 },
-        { authorType: 'CLIENT', authorName: 'Dr. Zaw Min Htut', authorEmail: 'zawminhtut@meditrust-yangon.mm', message: 'Confirmed labels are printing cleanly now. Thank you!', isInternalNote: false, hoursAgo: 108 },
-      ],
-    },
-    {
       ticketNumber: 'TKT-2026-0005',
       accountSlug: 'shwetaung-logistics',
       projectCode: 'PRJ-2026-003',
@@ -1620,25 +1347,6 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
       hoursOld: 160,
       comments: [
         { authorType: 'TEAM', authorName: 'Chue Yamin Lwin', authorEmail: 'chueyamin@theasolutions.co', message: 'Confirmed weekend Friday-close FX pinning matches MAS treasury spec cleanly.', isInternalNote: false, hoursAgo: 145 },
-      ],
-    },
-    {
-      ticketNumber: 'TKT-2026-0019',
-      accountSlug: 'meditrust-yangon',
-      projectCode: 'PRJ-2026-001',
-      phaseId: 'mt-lims-p4',
-      title: 'Schedule Kamayut lab technician onboarding refresher session',
-      description: 'Need 45-minute walkthrough for 3 new phlebotomy intake operators joining next Monday.',
-      category: 'TRAINING',
-      priority: 'LOW',
-      status: 'RESOLVED',
-      source: 'CLIENT_PORTAL',
-      requesterName: 'Dr. Zaw Min Htut',
-      requesterEmail: 'zawminhtut@meditrust-yangon.mm',
-      assignedCode: 'THEA-UWIS',
-      hoursOld: 96,
-      comments: [
-        { authorType: 'TEAM', authorName: 'Thiri Chan Nyein', authorEmail: 'thirichannyein@theasolutions.co', message: 'Onboarding session completed and Burmese SOP PDF uploaded to branch portal.', isInternalNote: false, hoursAgo: 88 },
       ],
     },
     {
