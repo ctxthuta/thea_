@@ -563,7 +563,7 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
       expect(((await ticketsRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(15);
       expect(((await associatesRes.json()) as { items: unknown[] }).items.length).toBeGreaterThanOrEqual(10);
 
-      // Pyae Sone (Solutions Dept Head) logs into static mockdata with CRM/Projects/Tickets access
+      // Pyae Sone (Solutions Dept Head) logs into static mockdata with CRM, Projects, Tickets & Finance read access
       const pyaeSoneLogin = await req('/api/v1/auth/login', {
         method: 'POST',
         body: {
@@ -574,21 +574,39 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
       expect(pyaeSoneLogin.status).toBe(200);
       const pyaeAuth = (await pyaeSoneLogin.json()) as {
         token: string;
-        user: { role: string; workspace: string };
+        user: { role: string; workspace: string; permissions: string[] };
       };
       expect(pyaeAuth.user.role).toBe('CRM_MANAGER');
       expect(pyaeAuth.user.workspace).toBe('demo');
+      expect(pyaeAuth.user.permissions).toContain('accounting:read');
+      expect(pyaeAuth.user.permissions).toContain('accounting:reports:read');
       const tktBeforeResetRes = await req('/api/v1/tickets?limit=10', { token: pyaeAuth.token });
       expect(tktBeforeResetRes.status).toBe(200);
       const tktBeforeBody = (await tktBeforeResetRes.json()) as { items: Array<{ id: string }> };
       const sampleTicketId = tktBeforeBody.items[0]!.id;
       expect((await req('/api/v1/projects?limit=10', { token: pyaeAuth.token })).status).toBe(200);
-      expect((await req('/api/v1/accounting/journals', { token: pyaeAuth.token })).status).toBe(403);
+      const pyaeOverviewRes = await req('/api/v1/overview?displayCurrency=THB', { token: pyaeAuth.token });
+      expect(pyaeOverviewRes.status).toBe(200);
+      const pyaeOverviewBody = (await pyaeOverviewRes.json()) as { kpis?: { cashBalance?: string } };
+      expect(pyaeOverviewBody.kpis?.cashBalance).toBeDefined();
+      expect((await req('/api/v1/accounting/journals', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/accounting/reports/pnl?displayCurrency=THB', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/accounting/reports/balance-sheet?displayCurrency=THB', { token: pyaeAuth.token })).status).toBe(200);
+      expect(
+        (
+          await req('/api/v1/accounting/journals', {
+            method: 'POST',
+            token: pyaeAuth.token,
+            body: {},
+          })
+        ).status
+      ).toBe(403);
 
       // Simulate serverless cold-start in another region: existing token and entity IDs stay valid
       resetStaticDemoDbForTests();
       expect((await req('/api/v1/auth/me', { token: pyaeAuth.token })).status).toBe(200);
       expect((await req('/api/v1/crm/leads?limit=5', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/accounting/journals', { token: pyaeAuth.token })).status).toBe(200);
       expect((await req(`/api/v1/tickets/${sampleTicketId}`, { token: pyaeAuth.token })).status).toBe(200);
 
       // Confirm real MongoDB holds zero mock documents

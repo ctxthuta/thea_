@@ -62,7 +62,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       email: 'pyaesone@theasolutions.co',
       name: 'Pyae Sone (Solutions Dept Head)',
       role: 'CRM_MANAGER',
-      grants: [],
+      grants: ['accounting:read', 'accounting:reports:read'],
       denies: [],
       password: process.env.PYAESONE_DEMO_PASSWORD ?? 'Thea@2026',
     },
@@ -131,6 +131,25 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
           },
         },
         { upsert: true }
+      );
+    }
+  }
+
+  // Ensure existing seeded pyaesone account in persisted DBs also has read-only financial visibility
+  const existingPyaeSone = await Collections.users().findOne({ email: 'pyaesone@theasolutions.co' });
+  if (existingPyaeSone) {
+    const currentGrants = existingPyaeSone.permissionOverrides?.grants ?? [];
+    const requiredGrants: MicroPermission[] = ['accounting:read', 'accounting:reports:read'];
+    const mergedGrants = Array.from(new Set([...currentGrants, ...requiredGrants]));
+    if (mergedGrants.length !== currentGrants.length) {
+      await Collections.users().updateOne(
+        { _id: existingPyaeSone._id },
+        {
+          $set: {
+            'permissionOverrides.grants': mergedGrants,
+            updatedAt: now,
+          },
+        }
       );
     }
   }
