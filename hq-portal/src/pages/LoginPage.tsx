@@ -193,7 +193,7 @@ export default function LoginPage() {
             </form>
 
             <p className="mt-6 text-center text-xs text-hq-textMuted leading-relaxed">
-              Authorized personnel only. Contact your Super Admin to request or modify access.
+              Authorized personnel only. Contact your Administrator to request or modify access.
             </p>
           </div>
         </div>
@@ -201,8 +201,6 @@ export default function LoginPage() {
 
       <footer className="relative z-10 mx-auto flex w-full max-w-5xl flex-wrap items-center justify-center gap-x-4 gap-y-1 font-ds-mono text-[11px] uppercase tracking-wider text-hq-textMuted">
         <span>HQ.THEASOLUTIONS.CO</span>
-        <span aria-hidden="true">|</span>
-        <span>PROTECTED ACCESS</span>
       </footer>
     </div>
   );
