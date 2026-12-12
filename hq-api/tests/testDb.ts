@@ -53,7 +53,7 @@ export async function startTestDb(dbName: string): Promise<TestDbHandle> {
   resetStaticDemoDbForTests();
   await closeMongo();
   const db = await connectMongo(uri, dbName, `${dbName}_clean`);
-  await runMigrations(db);
+  await runMigrations(db, { force: true });
   await ensureCleanWorkspaceSetup();
 
   return {

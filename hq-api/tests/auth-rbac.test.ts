@@ -578,9 +578,18 @@ describe('Auth, Static Super Admin & RBAC Integration', () => {
       };
       expect(pyaeAuth.user.role).toBe('CRM_MANAGER');
       expect(pyaeAuth.user.workspace).toBe('demo');
-      expect((await req('/api/v1/tickets?limit=10', { token: pyaeAuth.token })).status).toBe(200);
+      const tktBeforeResetRes = await req('/api/v1/tickets?limit=10', { token: pyaeAuth.token });
+      expect(tktBeforeResetRes.status).toBe(200);
+      const tktBeforeBody = (await tktBeforeResetRes.json()) as { items: Array<{ id: string }> };
+      const sampleTicketId = tktBeforeBody.items[0]!.id;
       expect((await req('/api/v1/projects?limit=10', { token: pyaeAuth.token })).status).toBe(200);
       expect((await req('/api/v1/accounting/journals', { token: pyaeAuth.token })).status).toBe(403);
+
+      // Simulate serverless cold-start in another region: existing token and entity IDs stay valid
+      resetStaticDemoDbForTests();
+      expect((await req('/api/v1/auth/me', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req('/api/v1/crm/leads?limit=5', { token: pyaeAuth.token })).status).toBe(200);
+      expect((await req(`/api/v1/tickets/${sampleTicketId}`, { token: pyaeAuth.token })).status).toBe(200);
 
       // Confirm real MongoDB holds zero mock documents
       expect(await realDb.collection('journal_entries').countDocuments({})).toBe(0);

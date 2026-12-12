@@ -1,10 +1,14 @@
-import { Db, IndexDescription, MongoServerError, ObjectId } from 'mongodb';
+import { Db, IndexDescription, Int32, MongoServerError } from 'mongodb';
 import { validateCmsSectionData } from '../../application/cms/cmsSchemas';
 import { getEnv } from '../../config/env';
 import { hashPassword } from '../security/password';
 import { CMS_SECTIONS, type CoaCategory, type NormalBalance } from './collections';
-import { getDb, getWorkspaceDb } from './mongo';
+import { InMemoryMongoDb } from './memoryDb';
+import { deterministicObjectId, getDb, getWorkspaceDb } from './mongo';
 import { SEED_CMS_DATA } from './seedData';
+
+const SCHEMA_MIGRATION_COUNTER_ID = 'schema_migration_v2';
+const CURRENT_SCHEMA_VERSION = 2;
 
 interface CollectionSpec {
   name: string;
@@ -674,8 +678,20 @@ const COLLECTION_SPECS: CollectionSpec[] = [
   },
 ];
 
-export async function runMigrations(dbInstance?: Db): Promise<void> {
+export async function runMigrations(
+  dbInstance?: Db,
+  options?: { force?: boolean }
+): Promise<void> {
   const db = dbInstance ?? getDb();
+  const isMemoryDb = db instanceof InMemoryMongoDb;
+  if (!options?.force && !isMemoryDb) {
+    const marker = await db
+      .collection<{ _id: string; seq: number }>('counters')
+      .findOne({ _id: SCHEMA_MIGRATION_COUNTER_ID });
+    if (marker && Number(marker.seq) >= CURRENT_SCHEMA_VERSION) {
+      return;
+    }
+  }
   const existing = new Set((await db.listCollections({}, { nameOnly: true }).toArray()).map((c) => c.name));
 
   if (existing.has('associates')) {
@@ -758,16 +774,24 @@ export async function runMigrations(dbInstance?: Db): Promise<void> {
       { upsert: true }
     );
   }
+
+  await db.collection('counters').updateOne(
+    { _id: SCHEMA_MIGRATION_COUNTER_ID as unknown as never },
+    { $set: { seq: new Int32(CURRENT_SCHEMA_VERSION) } },
+    { upsert: true }
+  );
 }
 
 export async function ensurePublishedWebsiteCms(db: Db): Promise<void> {
   const now = new Date();
   const cmsCol = db.collection('cms_documents');
   const revCol = db.collection('cms_revisions');
+  const existingSections = new Set(
+    (await cmsCol.find({}, { projection: { section: 1 } }).toArray()).map((d) => String(d.section))
+  );
 
   for (const section of CMS_SECTIONS) {
-    const existing = await cmsCol.findOne({ section }, { projection: { _id: 1 } });
-    if (existing) {
+    if (existingSections.has(section)) {
       continue;
     }
 
@@ -777,7 +801,7 @@ export async function ensurePublishedWebsiteCms(db: Db): Promise<void> {
         { section },
         {
           $setOnInsert: {
-            _id: new ObjectId(),
+            _id: deterministicObjectId(`seed-cms-doc:${section}`),
             section,
             status: 'published',
             version: 1,
@@ -805,7 +829,7 @@ export async function ensurePublishedWebsiteCms(db: Db): Promise<void> {
         { section, version: 1 },
         {
           $setOnInsert: {
-            _id: new ObjectId(),
+            _id: deterministicObjectId(`seed-cms-rev:${section}:1`),
             section,
             version: 1,
             data: validated,
@@ -848,7 +872,7 @@ export async function ensureCleanWorkspaceSetup(): Promise<void> {
       { email },
       {
         $setOnInsert: {
-          _id: new ObjectId(),
+          _id: deterministicObjectId(`clean-owner:${email}`),
           email,
           name: env.CLEAN_OWNER_NAME,
           passwordHash,

@@ -1,7 +1,13 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { ClientSession, Db, MongoClient, MongoServerError } from 'mongodb';
+import { createHash } from 'node:crypto';
+import { ClientSession, Db, MongoClient, MongoServerError, ObjectId } from 'mongodb';
 import { getEnv } from '../../config/env';
 import { InMemoryMongoDb } from './memoryDb';
+
+export function deterministicObjectId(seedKey: string): ObjectId {
+  const hex = createHash('sha256').update(seedKey).digest('hex').slice(0, 24);
+  return new ObjectId(hex);
+}
 
 export type WorkspaceId = 'demo' | 'clean';
 

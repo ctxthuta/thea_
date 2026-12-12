@@ -4,7 +4,7 @@ import { ensureCleanWorkspaceSetup, runMigrations } from './migrations';
 async function main(): Promise<void> {
   try {
     const db = await connectMongo();
-    await runMigrations(db);
+    await runMigrations(db, { force: true });
     await ensureCleanWorkspaceSetup();
     console.log('[migrate] All collections, validators, indexes, settings, COA accounts, and clean workspace verified.');
   } finally {

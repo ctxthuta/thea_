@@ -1,4 +1,5 @@
 import { ObjectId } from 'mongodb';
+import { deterministicObjectId } from './mongo';
 import { moneyMinorToDecimal128, parseMoneyMinor, type CurrencyCode } from '../../domain/accounting/money';
 import {
   Collections,
@@ -253,7 +254,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     });
     if (!acct) {
       const doc: CrmAccountDoc = {
-        _id: new ObjectId(),
+        _id: deterministicObjectId(`seed-crm-account:${spec.portalSlug}`),
         name: spec.name,
         normalizedDomain: spec.normalizedDomain,
         industry: spec.industry,
@@ -287,7 +288,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     let contact = await Collections.crmContacts().findOne({ email: spec.contact.email });
     if (!contact) {
       const cDoc: CrmContactDoc = {
-        _id: new ObjectId(),
+        _id: deterministicObjectId(`seed-crm-contact:${spec.contact.email}`),
         accountId: acct._id,
         fullName: spec.contact.fullName,
         email: spec.contact.email,
@@ -413,7 +414,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     const accountId = accountBySlug.get(d.slug)!;
     const contactId = contactBySlug.get(d.slug) ?? null;
     const dealDoc: CrmDealDoc = {
-      _id: new ObjectId(),
+      _id: deterministicObjectId(`seed-crm-deal:${d.slug}:${d.title}`),
       accountId,
       primaryContactId: contactId,
       title: d.title,
@@ -595,7 +596,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     if (existing) continue;
     const createdAt = hoursAgo(lead.hoursOld);
     const lDoc: CrmLeadDoc = {
-      _id: new ObjectId(),
+      _id: deterministicObjectId(`seed-crm-lead:${lead.externalRef}`),
       source: lead.source,
       status: lead.status,
       name: lead.name,
@@ -1017,7 +1018,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     let existing = await Collections.projects().findOne({ code: spec.code });
     if (!existing) {
       const doc: ProjectDoc = {
-        _id: new ObjectId(),
+        _id: deterministicObjectId(`seed-project:${spec.code}`),
         code: spec.code,
         name: spec.name,
         accountId: accountBySlug.get(spec.accountSlug)!,
@@ -1383,7 +1384,7 @@ export async function seedMyanmarCrmProjectsTickets(): Promise<{
     if (!existing) {
       const isClosed = spec.status === 'RESOLVED' || spec.status === 'CLOSED';
       const doc: TicketDoc = {
-        _id: new ObjectId(),
+        _id: deterministicObjectId(`seed-ticket:${spec.ticketNumber}`),
         ticketNumber: spec.ticketNumber,
         accountId: accountBySlug.get(spec.accountSlug)!,
         projectId: projectByCode.get(spec.projectCode) ?? null,

@@ -1,6 +1,6 @@
-import { ObjectId, type Db } from 'mongodb';
+import type { Db, ObjectId } from 'mongodb';
 import { getEnv } from '../../config/env';
-import { closeMongo, connectMongo, isStaticDemoInMemoryEnabled } from './mongo';
+import { closeMongo, connectMongo, deterministicObjectId, isStaticDemoInMemoryEnabled } from './mongo';
 import { ensureCleanWorkspaceSetup, ensurePublishedWebsiteCms, runMigrations } from './migrations';
 import { Collections } from './collections';
 import type { DbUserRole, MicroPermission } from '../../domain/auth/rbac';
@@ -116,7 +116,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
         { email: u.email },
         {
           $setOnInsert: {
-            _id: new ObjectId(),
+            _id: deterministicObjectId(`seed-user:${u.email}`),
             email: u.email,
             name: u.name,
             passwordHash: hashed,
@@ -173,7 +173,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       { date: fx.date, fromCurrency: 'THB', toCurrency: 'MMK' },
       {
         $setOnInsert: {
-          _id: new ObjectId(),
+          _id: deterministicObjectId(`seed-fx:THB:MMK:${fx.date}`),
           date: fx.date,
           fromCurrency: 'THB',
           toCurrency: 'MMK',
@@ -216,7 +216,7 @@ export async function seedDatabaseContent(db: Db): Promise<void> {
       { employeeId: assoc.employeeId },
       {
         $setOnInsert: {
-          _id: new ObjectId(),
+          _id: deterministicObjectId(`seed-associate:${assoc.employeeId!}`),
           slug: assoc.slug,
           employeeId: assoc.employeeId!,
           associateType: assoc.associateType,
