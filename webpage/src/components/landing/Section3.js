@@ -163,7 +163,7 @@ function Section3() {
         </div>
 
         {/* Clean Step Navigation Strip */}
-        <div className="mb-6 grid grid-cols-6 gap-2 border-b border-white/10">
+        <div className="mb-0 grid grid-cols-6 gap-2 border-b border-white/10">
           {phases.map((item, idx) => {
             const isActive = activePhaseIndex === idx;
             const isPassed = activePhaseIndex > idx;
@@ -196,7 +196,7 @@ function Section3() {
                   <div className="text-xs font-ds-display font-bold truncate">
                     {item.tag}
                   </div>
-                  <div className="text-[10px] font-ds-mono opacity-70 truncate">
+                  <div className={`text-[10px] font-ds-mono truncate ${isActive ? 'text-gray-300' : 'text-gray-400'}`}>
                     {item.timeframe}
                   </div>
                 </div>
@@ -205,7 +205,7 @@ function Section3() {
           })}
         </div>
 
-        {/* Active Phase Spotlight Card */}
+        {/* Active Phase Spotlight */}
         <AnimatePresence mode="wait">
           <motion.div
             key={activePhase.step}
@@ -213,11 +213,8 @@ function Section3() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
             transition={{ duration: 0.25 }}
-            className="rounded-3xl border border-[#5F1F2F]/60 bg-gradient-to-b from-[#1F191B] to-[#181816] p-7 xl:p-9 backdrop-blur-2xl shadow-[0_20px_50px_-10px_rgba(95,31,47,0.35),inset_0_1px_0_0_rgba(255,255,255,0.12)] relative overflow-hidden"
+            className="pt-8 pb-2 min-h-[340px]"
           >
-            {/* Decorative top hairline glow */}
-            <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#e36a88] to-transparent" />
-
             <div className="grid grid-cols-12 gap-6 xl:gap-10 items-start">
               {/* Left Column: Scope & Value Story (7 cols) */}
               <div className="col-span-7 space-y-5">
@@ -340,7 +337,7 @@ function Section3() {
           Kept exactly as you liked: dedicated left column for circle node & line,
           completely separated from the right card by clear margin and gap.
          ========================================================================= */}
-      <div className="lg:hidden py-16 px-4 sm:px-6">
+      <div className="lg:hidden px-4 sm:px-6">
         
         {/* Mobile Header */}
         <div className="mb-10">

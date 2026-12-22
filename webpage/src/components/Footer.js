@@ -57,21 +57,20 @@ function Footer() {
 
   return (
     <footer className="relative w-full bg-[#141312] border-t border-white/10 pt-20 pb-12 overflow-hidden">
+      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
       {/* Ambient background wine plum light */}
       <div className="absolute top-0 right-1/4 w-[500px] h-[300px] bg-[#5F1F2F]/10 rounded-full blur-[180px] pointer-events-none" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        {/* Top CTA Banner in TanStack DS Card Style */}
+        {/* Top CTA Banner */}
         <motion.div 
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.8 }}
-          className="relative rounded-3xl border border-white/10 bg-[#181816]/90 backdrop-blur-xl p-8 sm:p-12 mb-20 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden"
+          className="pb-16 mb-16 border-b border-white/[0.08]"
         >
-          {/* Top hairline accent */}
-          <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col items-start">
