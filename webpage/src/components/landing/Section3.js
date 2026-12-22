@@ -2,7 +2,6 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   Compass,
   Layers,
@@ -206,15 +205,10 @@ function Section3() {
         </div>
 
         {/* Active Phase Spotlight */}
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activePhase.step}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -12 }}
-            transition={{ duration: 0.25 }}
-            className="pt-8 pb-2 min-h-[340px]"
-          >
+        <div
+          key={activePhase.step}
+          className="pt-8 pb-2 min-h-[340px] animate-phase-enter"
+        >
             <div className="grid grid-cols-12 gap-6 xl:gap-10 items-start">
               {/* Left Column: Scope & Value Story (7 cols) */}
               <div className="col-span-7 space-y-5">
@@ -310,8 +304,7 @@ function Section3() {
                 </div>
               </div>
             </div>
-          </motion.div>
-        </AnimatePresence>
+          </div>
 
         {/* Bottom Bar: Action & Summary */}
         <div className="flex items-center justify-between border-t border-white/[0.08] mt-6 pt-4">

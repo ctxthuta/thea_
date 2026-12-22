@@ -1,8 +1,6 @@
-'use client';
-
 import React from 'react';
-import { motion } from 'framer-motion';
 import LandingCard from '@/components/LandingCard';
+import Reveal from '@/components/ui/Reveal';
 
 const services = [
   {
@@ -52,13 +50,7 @@ function Section2() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header in TanStack DS Style */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
-          className="flex flex-col items-start mb-12 sm:mb-16"
-        >
+        <Reveal className="flex flex-col items-start mb-12 sm:mb-16">
           <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
             <span className="size-1.5 rounded-full bg-[#e36a88]" />
             <span>Core Capabilities · What We Do</span>
@@ -71,7 +63,7 @@ function Section2() {
           <p className="mt-4 text-base sm:text-lg text-gray-400 font-light max-w-2xl leading-relaxed">
             Operating as a fully remote firm, our dedicated team of expert engineers, solution architects, and product designers delivers enterprise-quality technology accessible to growing businesses.
           </p>
-        </motion.div>
+        </Reveal>
 
         {/* Services Grid with TanStack DS Cards */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">

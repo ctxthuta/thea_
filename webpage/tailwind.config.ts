@@ -10,10 +10,10 @@ const config: Config = {
   theme: {
   	extend: {
       fontFamily: {
-        'ds-display': ['var(--font-ds-display)', 'Primary', 'sans-serif'],
+        'ds-display': ['var(--font-ds-display)', 'var(--font-primary)', 'sans-serif'],
         'ds-mono': ['var(--font-ds-mono)', 'monospace'],
-        'sans': ['var(--font-sans)', 'Primary', 'sans-serif'],
-        'primary': ['Primary', 'sans-serif'],
+        'sans': ['var(--font-sans)', 'var(--font-primary)', 'sans-serif'],
+        'primary': ['var(--font-primary)', 'sans-serif'],
       },
   		colors: {
   			// Thea Solutions Brand Colors

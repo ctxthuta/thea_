@@ -1,9 +1,7 @@
-'use client';
-
 import React from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { CustomWorkflow, CustomShield, CustomMetrics, CustomCheck } from '@/components/icons/CustomIcons';
+import Reveal from '@/components/ui/Reveal';
 
 function Section4() {
   return (
@@ -11,13 +9,7 @@ function Section4() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
-        <motion.div 
-          initial={{ opacity: 0, y: 24 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.7 }}
-          className="max-w-3xl mb-16"
-        >
+        <Reveal className="max-w-3xl mb-16">
           <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
             <span className="size-1.5 rounded-full bg-[#e36a88]" />
             <span>Operational Excellence · Proven Systems</span>
@@ -30,16 +22,10 @@ function Section4() {
           <p className="mt-4 text-base sm:text-lg text-gray-400 font-light leading-relaxed">
             From clinical diagnostics and inventory logistics to back-office workflows, we build dedicated software systems tailored to your exact operational procedures, keeping your team focused on delivering high-quality outcomes.
           </p>
-        </motion.div>
+        </Reveal>
 
         {/* Lead Showcase: Laboratory Management & Inventory Automation */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-          className="relative border-t border-white/[0.08] pt-10 sm:pt-12 mb-16 sm:mb-20"
-        >
+        <Reveal className="relative border-t border-white/[0.08] pt-10 sm:pt-12 mb-16 sm:mb-20">
           {/* Top hairline accent */}
           <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
 
@@ -177,16 +163,10 @@ function Section4() {
             </div>
 
           </div>
-        </motion.div>
+        </Reveal>
 
         {/* Strategic Partnership, Managed Operations & Ongoing SLA Retainers */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-          className="relative border-t border-white/[0.08] pt-10 sm:pt-12"
-        >
+        <Reveal className="relative border-t border-white/[0.08] pt-10 sm:pt-12">
           {/* Top hairline accent */}
           <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
 
@@ -275,7 +255,7 @@ function Section4() {
             </div>
 
           </div>
-        </motion.div>
+        </Reveal>
 
       </div>
     </section>

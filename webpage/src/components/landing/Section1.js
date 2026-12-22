@@ -1,10 +1,13 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import Image from 'next/image';
 import { CustomCheckCircle, CustomSparkles, CustomSend } from '@/components/icons/CustomIcons';
 
 function Section1() {
   const [loadVideo, setLoadVideo] = useState(false);
+  const [videoReady, setVideoReady] = useState(false);
+  const videoRef = useRef(null);
   const [formData, setFormData] = useState({
     email: '',
     phone: ''
@@ -13,12 +16,45 @@ function Section1() {
   const [submitMessage, setSubmitMessage] = useState('');
 
   useEffect(() => {
-    // Defer loading heavy 5MB background video until after initial render & hydration
-    const timer = setTimeout(() => {
-      setLoadVideo(true);
-    }, 1200);
-    return () => clearTimeout(timer);
+    if (typeof window === 'undefined') return;
+    if (navigator.connection?.saveData) return;
+
+    let idleId;
+    let timeoutId;
+
+    const scheduleVideoLoad = () => {
+      if ('requestIdleCallback' in window) {
+        idleId = window.requestIdleCallback(
+          () => setLoadVideo(true),
+          { timeout: 3500 }
+        );
+      } else {
+        timeoutId = setTimeout(() => setLoadVideo(true), 3500);
+      }
+    };
+
+    if (document.readyState === 'complete') {
+      scheduleVideoLoad();
+    } else {
+      window.addEventListener('load', scheduleVideoLoad, { once: true });
+    }
+
+    return () => {
+      window.removeEventListener('load', scheduleVideoLoad);
+      if (idleId !== undefined && 'cancelIdleCallback' in window) {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId !== undefined) {
+        clearTimeout(timeoutId);
+      }
+    };
   }, []);
+
+  useEffect(() => {
+    if (loadVideo && videoRef.current) {
+      videoRef.current.load();
+    }
+  }, [loadVideo]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -60,21 +96,35 @@ function Section1() {
     <section id="about" className="relative min-h-screen flex flex-col justify-between overflow-hidden bg-[#1A1816]">
       {/* Background Video with TanStack style dark depth gradient */}
       <div className="absolute inset-0 -z-10 overflow-hidden">
-        <video 
-          className="w-full h-full object-cover brightness-[0.45] contrast-125 scale-105" 
-          autoPlay 
-          loop 
-          muted 
-          playsInline
-          preload="none"
-          poster="/assets/images/LandingBG-Placeholder.webp"
-          aria-hidden="true"
-        >
-          {loadVideo && (
-            <source src="/assets/videos/LandingBG.webm" type="video/webm" />
-          )}
-          <track kind="captions" src="/assets/captions.vtt" srcLang="en" label="Ambient background video" default />
-        </video>
+        <div className="hero-bg-media absolute inset-0">
+          <Image
+            src="/assets/images/LandingBG-Placeholder.webp"
+            alt=""
+            fill
+            priority
+            sizes="100vw"
+            aria-hidden="true"
+            className="object-cover brightness-[0.45] contrast-125 scale-105"
+          />
+          <video 
+            ref={videoRef}
+            className={`absolute inset-0 w-full h-full object-cover brightness-[0.45] contrast-125 scale-105 transition-opacity duration-500 ${
+              videoReady ? 'opacity-100' : 'opacity-0'
+            }`}
+            autoPlay 
+            loop 
+            muted 
+            playsInline
+            preload="none"
+            onCanPlay={() => setVideoReady(true)}
+            aria-hidden="true"
+          >
+            {loadVideo && (
+              <source src="/assets/videos/LandingBG.webm" type="video/webm" />
+            )}
+            <track kind="captions" src="/assets/captions.vtt" srcLang="en" label="Ambient background video" />
+          </video>
+        </div>
         {/* Subtle Brand Ambient Glows */}
         <div className="absolute -top-40 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-[#5F1F2F]/20 rounded-full blur-[140px] pointer-events-none" />
         <div className="absolute inset-0 bg-gradient-to-b from-[#1A1816]/70 via-[#1A1816]/60 to-[#1A1816]" />

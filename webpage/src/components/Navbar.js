@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { 
   CustomLinkedIn, 
   CustomInstagram, 
@@ -27,67 +26,21 @@ const SOCIAL_LINKS = [
   { href: 'https://www.instagram.com/theasolutions_?igsh=ODc3ZmFrN2tkbDYw', label: 'Instagram', Icon: CustomInstagram },
 ];
 
-function getDropdownVariants(reduced) {
-  if (reduced) {
-    return {
-      hidden: { opacity: 0 },
-      visible: { opacity: 1, transition: { duration: 0.01 } },
-      exit: { opacity: 0, transition: { duration: 0.01 } },
-    };
-  }
-  return {
-    hidden: { opacity: 0, y: -8, scale: 0.98 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      transition: {
-        duration: 0.22,
-        ease: [0.16, 1, 0.3, 1],
-        delayChildren: 0.03,
-        staggerChildren: 0.03,
-      },
-    },
-    exit: {
-      opacity: 0,
-      y: -6,
-      scale: 0.98,
-      transition: { duration: 0.16, ease: [0.16, 1, 0.3, 1] },
-    },
-  };
-}
-
-function getDropdownItemVariants(reduced) {
-  if (reduced) {
-    return {
-      hidden: { opacity: 1 },
-      visible: { opacity: 1, transition: { duration: 0.01 } },
-    };
-  }
-  return {
-    hidden: { opacity: 0, y: -4 },
-    visible: { opacity: 1, y: 0, transition: { duration: 0.16, ease: 'easeOut' } },
-  };
-}
-
 function Navbar() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const prefersReducedMotion = useReducedMotion();
-  const dropdownVariants = getDropdownVariants(prefersReducedMotion);
-  const dropdownItemVariants = getDropdownItemVariants(prefersReducedMotion);
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 px-3 sm:px-6 pt-3 pointer-events-none">
-      <div className="max-w-7xl mx-auto pointer-events-auto">
-        <div className="h-[60px] px-4 sm:px-6 flex items-center justify-between rounded-2xl bg-[#1A1816]/85 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+      <div className="max-w-7xl mx-auto">
+        <div className="pointer-events-auto h-[60px] px-4 sm:px-6 flex items-center justify-between rounded-2xl bg-[#1A1816]/85 backdrop-blur-xl border border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.4),inset_0_1px_0_0_rgba(255,255,255,0.06)]">
           {/* Brand Logo */}
           <Link href="/" className="flex items-center gap-2.5 group shrink-0" aria-label="Thea Solutions Home">
             <Image 
               src="/dark_tranStacked_logo.png" 
               alt="Thea Solutions" 
-              width={200}
-              height={50}
-              sizes="(max-width: 640px) 140px, 180px"
+              width={40}
+              height={48}
+              sizes="48px"
               priority
               className="h-9 sm:h-10 w-auto object-contain transition-transform group-hover:scale-[1.02]" 
             />
@@ -158,90 +111,107 @@ function Navbar() {
               aria-controls="mobile-navigation-menu"
               className="h-9 w-9 flex items-center justify-center rounded-lg text-[#F1F1F0] hover:bg-white/[0.08] transition-colors"
             >
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.span
-                  key={mobileMenuOpen ? 'close' : 'menu'}
-                  initial={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, rotate: -45, scale: 0.85 }}
-                  animate={prefersReducedMotion ? { opacity: 1 } : { opacity: 1, rotate: 0, scale: 1 }}
-                  exit={prefersReducedMotion ? { opacity: 0 } : { opacity: 0, rotate: 45, scale: 0.85 }}
-                  transition={{ duration: prefersReducedMotion ? 0.01 : 0.14, ease: 'easeOut' }}
-                  className="inline-flex items-center justify-center"
-                >
-                  {mobileMenuOpen ? <CustomClose size={18} aria-hidden="true" /> : <CustomMenu size={18} aria-hidden="true" />}
-                </motion.span>
-              </AnimatePresence>
+              <span className="relative inline-flex items-center justify-center size-[18px]">
+                <CustomMenu
+                  size={18}
+                  aria-hidden="true"
+                  className={`absolute transition-all duration-150 ease-out motion-reduce:transition-none ${
+                    mobileMenuOpen ? 'opacity-0 rotate-45 scale-75' : 'opacity-100 rotate-0 scale-100'
+                  }`}
+                />
+                <CustomClose
+                  size={18}
+                  aria-hidden="true"
+                  className={`absolute transition-all duration-150 ease-out motion-reduce:transition-none ${
+                    mobileMenuOpen ? 'opacity-100 rotate-0 scale-100' : 'opacity-0 -rotate-45 scale-75'
+                  }`}
+                />
+              </span>
             </button>
           </div>
         </div>
 
         {/* Mobile Dropdown Menu */}
-        <AnimatePresence>
-          {mobileMenuOpen && (
-            <motion.div
-              id="mobile-navigation-menu"
-              variants={dropdownVariants}
-              initial="hidden"
-              animate="visible"
-              exit="exit"
-              style={{ transformOrigin: 'top center' }}
-              className="relative md:hidden mt-2 rounded-2xl bg-[#1A1816]/95 backdrop-blur-2xl border border-white/10 p-4 shadow-2xl shadow-black/80 overflow-hidden"
-            >
+        <div
+          id="mobile-navigation-menu"
+          aria-hidden={!mobileMenuOpen}
+          style={{ transformOrigin: 'top center' }}
+          className={`relative md:hidden mt-2 rounded-2xl bg-[#1A1816]/95 backdrop-blur-2xl border border-white/10 p-4 shadow-2xl shadow-black/80 overflow-hidden transition-all duration-200 ease-out motion-reduce:transition-none ${
+            mobileMenuOpen
+              ? 'opacity-100 translate-y-0 scale-100 pointer-events-auto visible'
+              : 'opacity-0 -translate-y-2 scale-[0.98] pointer-events-none invisible'
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80"
+          />
+
+          <div className="space-y-1">
+            {NAV_LINKS.map((item, idx) => (
               <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80"
-              />
-
-              <div className="space-y-1">
-                {NAV_LINKS.map((item) => (
-                  <motion.div key={item.href} variants={dropdownItemVariants}>
-                    <Link
-                      href={item.href}
-                      onClick={() => setMobileMenuOpen(false)}
-                      className="block px-3 py-2 text-sm font-medium text-[#F1F1F0]/85 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors"
-                    >
-                      {item.label}
-                    </Link>
-                  </motion.div>
-                ))}
-
-                <motion.div variants={dropdownItemVariants}>
-                  <Link 
-                    href="/careers" 
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between px-3 py-2 text-sm font-medium text-[#F1F1F0]/85 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors"
-                  >
-                    <span>Careers</span>
-                    <span className="inline-flex items-center gap-1 font-ds-mono text-[10px] uppercase tracking-wider text-[#f3a6b7]">
-                      <span className="size-1.5 rounded-full bg-[#e36a88]" />
-                      <span>Hiring</span>
-                    </span>
-                  </Link>
-                </motion.div>
-
-                <motion.div
-                  variants={dropdownItemVariants}
-                  className="pt-3 mt-2 border-t border-white/10 flex items-center justify-between px-2"
+                key={item.href}
+                className={`transition-all duration-200 motion-reduce:transition-none ${
+                  mobileMenuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
+                }`}
+                style={{ transitionDelay: mobileMenuOpen ? `${40 + idx * 30}ms` : '0ms' }}
+              >
+                <Link
+                  href={item.href}
+                  tabIndex={mobileMenuOpen ? undefined : -1}
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="block px-3 py-2 text-sm font-medium text-[#F1F1F0]/85 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors"
                 >
-                  <span className="font-ds-mono text-xs text-gray-400 uppercase tracking-wider">Connect</span>
-                  <div className="flex gap-2">
-                    {SOCIAL_LINKS.map(({ href, label, Icon }) => (
-                      <Link
-                        key={label}
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={label}
-                        className="h-8 w-8 rounded-lg flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08]"
-                      >
-                        <Icon size={17} aria-hidden="true" />
-                      </Link>
-                    ))}
-                  </div>
-                </motion.div>
+                  {item.label}
+                </Link>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+            ))}
+
+            <div
+              className={`transition-all duration-200 motion-reduce:transition-none ${
+                mobileMenuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
+              }`}
+              style={{ transitionDelay: mobileMenuOpen ? `${40 + NAV_LINKS.length * 30}ms` : '0ms' }}
+            >
+              <Link 
+                href="/careers" 
+                tabIndex={mobileMenuOpen ? undefined : -1}
+                onClick={() => setMobileMenuOpen(false)}
+                className="flex items-center justify-between px-3 py-2 text-sm font-medium text-[#F1F1F0]/85 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors"
+              >
+                <span>Careers</span>
+                <span className="inline-flex items-center gap-1 font-ds-mono text-[10px] uppercase tracking-wider text-[#f3a6b7]">
+                  <span className="size-1.5 rounded-full bg-[#e36a88]" />
+                  <span>Hiring</span>
+                </span>
+              </Link>
+            </div>
+
+            <div
+              className={`pt-3 mt-2 border-t border-white/10 flex items-center justify-between px-2 transition-all duration-200 motion-reduce:transition-none ${
+                mobileMenuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 -translate-y-1'
+              }`}
+              style={{ transitionDelay: mobileMenuOpen ? `${40 + (NAV_LINKS.length + 1) * 30}ms` : '0ms' }}
+            >
+              <span className="font-ds-mono text-xs text-gray-400 uppercase tracking-wider">Connect</span>
+              <div className="flex gap-2">
+                {SOCIAL_LINKS.map(({ href, label, Icon }) => (
+                  <Link
+                    key={label}
+                    href={href}
+                    tabIndex={mobileMenuOpen ? undefined : -1}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={label}
+                    className="h-8 w-8 rounded-lg flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08]"
+                  >
+                    <Icon size={17} aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </header>
   );

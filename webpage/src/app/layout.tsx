@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { Bricolage_Grotesque, IBM_Plex_Mono, Inter } from "next/font/google";
+import { Bricolage_Grotesque, IBM_Plex_Mono, Inter, Manrope } from "next/font/google";
 import "./globals.css";
 import { OrganizationStructuredData, WebSiteStructuredData, SiteNavigationStructuredData } from '@/components/StructuredData';
 import Analytics from '@/components/Analytics';
@@ -23,6 +23,12 @@ const ibmPlexMono = IBM_Plex_Mono({
 const inter = Inter({
   subsets: ["latin"],
   variable: "--font-sans",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-primary",
   display: "swap",
 });
 
@@ -100,7 +106,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="dark overflow-x-hidden">
-      <body className={`antialiased bg-color paragraph-color overflow-x-hidden ${bricolageGrotesque.variable} ${ibmPlexMono.variable} ${inter.variable}`} >
+      <body className={`antialiased bg-color paragraph-color overflow-x-hidden ${bricolageGrotesque.variable} ${ibmPlexMono.variable} ${inter.variable} ${manrope.variable}`} >
         <OrganizationStructuredData />
         <WebSiteStructuredData />
         <SiteNavigationStructuredData />

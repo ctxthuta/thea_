@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
 import { 
   CustomInstagram, 
   CustomLinkedIn, 
@@ -12,6 +11,7 @@ import {
   CustomArrowRight, 
   CustomSend 
 } from '@/components/icons/CustomIcons';
+import Reveal from '@/components/ui/Reveal';
 
 function Footer() {
   const [formData, setFormData] = useState({
@@ -64,13 +64,7 @@ function Footer() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Top CTA Banner */}
-        <motion.div 
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
-          className="pb-16 mb-16 border-b border-white/[0.08]"
-        >
+        <Reveal className="pb-16 mb-16 border-b border-white/[0.08]">
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col items-start">
@@ -132,7 +126,7 @@ function Footer() {
               </form>
             </div>
           </div>
-        </motion.div>
+        </Reveal>
 
         {/* Bottom Navigation Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-16 border-b border-white/[0.08]">
@@ -142,9 +136,9 @@ function Footer() {
               <Image 
                 src="/dark_tranStacked_logo.png" 
                 alt="Thea Solutions" 
-                width={200}
-                height={50}
-                sizes="(max-width: 640px) 140px, 180px"
+                width={40}
+                height={48}
+                sizes="48px"
                 className="h-10 w-auto object-contain" 
               />
             </Link>

@@ -1,8 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { motion } from 'framer-motion';
 import { CustomMail, CustomSend, CustomHelpCircle, CustomSparkles, CustomMessageSquare } from '@/components/icons/CustomIcons';
+import Reveal from '@/components/ui/Reveal';
 import {
   Accordion,
   AccordionContent,
@@ -77,13 +77,7 @@ function Section5() {
         <div className="absolute top-1/2 left-0 -translate-y-1/2 w-[600px] h-[600px] bg-[#5F1F2F]/15 rounded-full blur-[220px] pointer-events-none -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12"
-          >
+          <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12">
             {/* Left Info Column */}
             <div className="lg:col-span-5 flex flex-col items-start">
               <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
@@ -316,20 +310,14 @@ function Section5() {
                 </form>
               </div>
             </div>
-          </motion.div>
+          </Reveal>
         </div>
       </section>
 
       {/* FAQs Section */}
       <section id="faqs" className="relative w-full py-24 sm:py-32 overflow-hidden bg-[#181816]/40 border-t border-white/[0.06]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <motion.div 
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.8 }}
-            className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14"
-          >
+          <Reveal className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
             {/* FAQ Header Column */}
             <div className="lg:col-span-5 flex flex-col items-start">
               <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
@@ -396,7 +384,7 @@ function Section5() {
                 </AccordionItem>
               </Accordion>
             </div>
-          </motion.div>
+          </Reveal>
         </div>
       </section>
     </>

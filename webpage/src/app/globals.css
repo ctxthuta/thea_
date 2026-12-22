@@ -2,14 +2,8 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: 'Primary';
-  src: url(../fonts/PrimaryFont.ttf) format('truetype');
-  font-display: swap;
-}
-
 body {
-  font-family: 'Primary';
+  font-family: var(--font-primary), var(--font-sans), sans-serif;
 }
 .bg-color {
   background-color: var(--bg-color);
@@ -84,7 +78,7 @@ html {
 }
 
 .font-ds-display {
-  font-family: var(--font-ds-display), 'Primary', sans-serif;
+  font-family: var(--font-ds-display), var(--font-primary), sans-serif;
 }
 
 .font-ds-mono {
@@ -197,7 +191,7 @@ html {
 .site-theme[data-theme='light'] .ts-btn-primary { background: #5f1f2f; color: #fff; border-color: #5f1f2f; }
 .site-theme[data-theme='light'] .ts-btn-secondary { background: #f8f4f2; color: #28211f; border-color: #e9dfdc; }
 .site-theme[data-theme='light'] #about > div.absolute.inset-0 { z-index: 0; }
-.site-theme[data-theme='light'] #about > div.absolute.inset-0 > video { opacity: .1; filter: grayscale(1); }
+.site-theme[data-theme='light'] #about > div.absolute.inset-0 > .hero-bg-media { opacity: .1; filter: grayscale(1); }
 .site-theme[data-theme='light'] #about [class~='from-[#1A1816]/70'] { background-image: linear-gradient(to bottom, rgba(255,255,255,.78), rgba(255,255,255,.8), #fff); }
 .site-theme[data-theme='light'] #about > div:not(.absolute) { position: relative; }
 /* Image viewer controls remain legible on their dark backdrop. */
@@ -226,4 +220,29 @@ html {
 .site-theme[data-theme='light'] :is([class~='bg-[#5F1F2F]'], [class~='bg-[#8B2F3F]']):is([class~='text-[#f3a6b7]'], [class~='text-[#e36a88]']),
 .site-theme[data-theme='light'] :is([class~='bg-[#5F1F2F]'], [class~='bg-[#8B2F3F]']) :is([class~='text-[#f3a6b7]'], [class~='text-[#e36a88]']) {
   color: #fff;
+}
+
+video[aria-hidden="true"]::-webkit-media-text-track-display {
+  display: none;
+}
+
+@keyframes phaseEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-phase-enter {
+  animation: phaseEnter 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-phase-enter {
+    animation: none;
+  }
 }

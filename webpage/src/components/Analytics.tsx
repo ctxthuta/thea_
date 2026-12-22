@@ -46,13 +46,12 @@ function loadMixpanel(callback?: (mp: MixpanelInstance) => void) {
 }
 
 function safeTrack(event: string, properties: Record<string, unknown> = {}) {
-  if (typeof window === "undefined") return;
+  if (typeof window === "undefined" || !MIXPANEL_TOKEN) return;
   const merged = { ...pageProperties(), ...properties };
   if (mpInstance) {
     mpInstance.track(event, merged);
   } else {
     trackQueue.push({ event, properties: merged });
-    loadMixpanel();
   }
 }
 
@@ -113,12 +112,54 @@ export default function Analytics() {
   const lastPage = useRef<string | null>(null);
 
   useEffect(() => {
-    // Schedule mixpanel load during idle time
-    if ("requestIdleCallback" in window) {
-      window.requestIdleCallback(() => loadMixpanel());
+    let idleId: number | null = null;
+    let timerId: number | null = null;
+
+    const scheduleIdleLoad = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        idleId = window.requestIdleCallback(() => loadMixpanel(), { timeout: 3000 });
+      } else {
+        timerId = window.setTimeout(() => loadMixpanel(), 2500);
+      }
+    };
+
+    const onLoad = () => {
+      scheduleIdleLoad();
+    };
+
+    const cancelScheduled = () => {
+      if (idleId !== null && typeof window.cancelIdleCallback === "function") {
+        window.cancelIdleCallback(idleId);
+        idleId = null;
+      }
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    const onInteraction = () => {
+      cancelScheduled();
+      loadMixpanel();
+      window.removeEventListener("pointerdown", onInteraction);
+      window.removeEventListener("keydown", onInteraction);
+    };
+
+    if (document.readyState === "complete") {
+      scheduleIdleLoad();
     } else {
-      setTimeout(() => loadMixpanel(), 1500);
+      window.addEventListener("load", onLoad, { once: true });
     }
+
+    window.addEventListener("pointerdown", onInteraction, { once: true, passive: true });
+    window.addEventListener("keydown", onInteraction, { once: true, passive: true });
+
+    return () => {
+      window.removeEventListener("load", onLoad);
+      window.removeEventListener("pointerdown", onInteraction);
+      window.removeEventListener("keydown", onInteraction);
+      cancelScheduled();
+    };
   }, []);
 
   useEffect(() => {
