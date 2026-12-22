@@ -5,7 +5,6 @@ import {
   ChevronLeft,
   ChevronRight,
   Crown,
-  FileCode2,
   FolderKanban,
   Landmark,
   LayoutDashboard,
@@ -35,7 +34,6 @@ interface NavEntry {
 
 const NAV_ENTRIES: NavEntry[] = [
   { to: '/', label: 'Overview', group: 'Workspace', module: 'overview', icon: LayoutDashboard },
-  { to: '/cms', label: 'Website CMS', group: 'Workspace', module: 'cms', icon: FileCode2 },
   { to: '/associates', label: 'Associates', group: 'Workspace', module: 'associates', icon: Users },
   { to: '/finance', label: 'Finance Suite', group: 'Operations', module: 'finance', icon: Landmark },
   { to: '/crm', label: 'CRM & Leads', group: 'Operations', module: 'crm', icon: Briefcase },
@@ -46,7 +44,6 @@ const NAV_ENTRIES: NavEntry[] = [
 
 const ROUTE_LABELS: Record<string, string> = {
   '/': 'Overview Dashboard',
-  '/cms': 'Dynamic Website CMS',
   '/associates': 'Associates & Digital Identity',
   '/finance': 'Finance Suite',
   '/crm': 'CRM & Revenue Pipeline',

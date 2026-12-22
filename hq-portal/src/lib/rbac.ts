@@ -127,13 +127,12 @@ export function hasAnyPermission(user: AuthUser | null, candidates: readonly str
 
 export function canAccessModule(user: AuthUser | null, module: PortalModule): boolean {
   if (!user) return false;
+  if (module === 'cms') return false;
   if (user.isStaticSuperAdmin || user.role === 'SUPER_ADMIN') return true;
 
   switch (module) {
     case 'overview':
       return hasPermission(user, 'overview:read');
-    case 'cms':
-      return hasAnyPermission(user, ['cms:read', 'cms:write', 'cms:publish']);
     case 'associates':
       return hasAnyPermission(user, ['associates:read', 'associates:write']);
     case 'finance':
@@ -158,12 +157,12 @@ export function canAccessModule(user: AuthUser | null, module: PortalModule): bo
   }
 }
 
-export function canEditCms(user: AuthUser | null): boolean {
-  return hasPermission(user, 'cms:write');
+export function canEditCms(_user: AuthUser | null): boolean {
+  return false;
 }
 
-export function canPublishCms(user: AuthUser | null): boolean {
-  return hasPermission(user, 'cms:publish');
+export function canPublishCms(_user: AuthUser | null): boolean {
+  return false;
 }
 
 export function canEditAssociates(user: AuthUser | null): boolean {

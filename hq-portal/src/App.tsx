@@ -8,7 +8,6 @@ import { canAccessModule, type PortalModule } from '@/lib/rbac';
 import AppShell from '@/components/shell/AppShell';
 import LoginPage from '@/pages/LoginPage';
 import OverviewPage from '@/pages/OverviewPage';
-import CmsPage from '@/pages/cms/CmsPage';
 import AssociatesPage from '@/pages/AssociatesPage';
 import FinancePage from '@/pages/finance/FinancePage';
 import CrmPage from '@/pages/CrmPage';
@@ -79,14 +78,7 @@ export default function App() {
                   }
                 >
                   <Route index element={<OverviewPage />} />
-                  <Route
-                    path="cms"
-                    element={
-                      <RequireModule module="cms">
-                        <CmsPage />
-                      </RequireModule>
-                    }
-                  />
+                  <Route path="cms" element={<Navigate to="/" replace />} />
                   <Route
                     path="associates"
                     element={

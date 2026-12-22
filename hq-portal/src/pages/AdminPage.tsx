@@ -42,7 +42,7 @@ import type {
 
 type AdminTab = 'users' | 'fx' | 'settings' | 'audit';
 
-const DB_ROLES: DbUserRole[] = ['ADMIN', 'FINANCE', 'CMS_EDITOR', 'CRM_MANAGER', 'VIEWER'];
+const DB_ROLES: DbUserRole[] = ['ADMIN', 'FINANCE', 'CRM_MANAGER', 'VIEWER'];
 
 export default function AdminPage() {
   const { user } = useAuth();
@@ -524,7 +524,7 @@ export default function AdminPage() {
                 <EmptyState
                   icon={<ShieldCheck className="h-5 w-5" />}
                   title="No Database Staff Accounts Yet"
-                  description="Create role-scoped accounts for Finance, CMS Editors, CRM Managers, or Viewers."
+                  description="Create role-scoped accounts for Finance, CRM Managers, or Viewers."
                 />
               </div>
             ) : (
@@ -632,7 +632,7 @@ export default function AdminPage() {
                   <thead>
                     <tr className="font-ds-mono text-[10px] uppercase text-hq-textMuted">
                       <th className="px-4 py-2.5">Module / Action</th>
-                      {rbacCatalog.roles.map((r) => (
+                      {rbacCatalog.roles.filter((r) => r !== 'CMS_EDITOR').map((r) => (
                         <th key={r} className="px-3 py-2.5 text-center whitespace-nowrap">
                           {r}
                         </th>
@@ -640,11 +640,11 @@ export default function AdminPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-hq-borderSubtle">
-                    {rbacCatalog.modules.map((mod) => (
+                    {rbacCatalog.modules.filter((mod) => mod.module !== 'cms').map((mod) => (
                       <React.Fragment key={mod.module}>
                         <tr className="bg-hq-subtle/80">
                           <td
-                            colSpan={rbacCatalog.roles.length + 1}
+                            colSpan={rbacCatalog.roles.filter((r) => r !== 'CMS_EDITOR').length + 1}
                             className="px-4 py-2 font-ds-mono text-[11px] font-semibold uppercase tracking-wider text-hq-brandSoft"
                           >
                             {mod.label}
@@ -662,7 +662,7 @@ export default function AdminPage() {
                               </div>
                               <p className="text-[11px] text-hq-textSecondary">{perm.description}</p>
                             </td>
-                            {rbacCatalog.roles.map((r) => {
+                            {rbacCatalog.roles.filter((r) => r !== 'CMS_EDITOR').map((r) => {
                               const hasDef = rbacCatalog.roleDefaults[r]?.includes(perm.key);
                               return (
                                 <td key={r} className="px-3 py-2.5 text-center font-ds-mono">
@@ -1037,7 +1037,6 @@ export default function AdminPage() {
             </p>
             <div className="space-y-2.5 font-ds-mono text-xs">
               {[
-                ['GET', '/api/v1/public/cms/:section', 'Cached 60s · Live CMS sections'],
                 ['GET', '/api/v1/public/associates/:slug', 'Cached 60s · Digital business cards'],
                 ['GET', '/api/v1/public/verify/:employeeId', 'no-store · Instant badge verification'],
                 ['POST', '/api/v1/public/leads/ingest', 'X-HQ-Ingest-Key · Website form CRM intake'],
@@ -1072,7 +1071,6 @@ export default function AdminPage() {
               <option value="coa_account">COA Account</option>
               <option value="exchange_rate">Exchange Rate</option>
               <option value="associate">Associate</option>
-              <option value="cms_document">CMS Document</option>
               <option value="crm_lead">CRM Lead</option>
               <option value="crm_deal">CRM Deal</option>
               <option value="user">User</option>
@@ -1226,6 +1224,11 @@ export default function AdminPage() {
                 }}
                 className="hq-input h-10 w-full px-3 font-ds-mono text-xs"
               >
+                {userForm.role === 'CMS_EDITOR' && (
+                  <option value="CMS_EDITOR" disabled>
+                    CMS_EDITOR (Legacy - Reassign Role)
+                  </option>
+                )}
                 {DB_ROLES.map((r) => (
                   <option key={r} value={r}>
                     {r}
@@ -1274,7 +1277,7 @@ export default function AdminPage() {
               </div>
 
               <div className="max-h-72 overflow-y-auto space-y-3 pr-1">
-                {rbacCatalog.modules.map((mod) => {
+                {rbacCatalog.modules.filter((mod) => mod.module !== 'cms').map((mod) => {
                   const modKeys = mod.permissions.map((p) => p.key);
                   const roleDefaults = new Set(rbacCatalog.roleDefaults?.[userForm.role] || []);
                   const effSet = new Set(userForm.effectivePerms);
