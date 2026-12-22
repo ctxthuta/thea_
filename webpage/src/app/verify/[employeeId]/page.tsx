@@ -137,21 +137,21 @@ export default function EmployeeVerification({ params }: { params: Promise<{ emp
             </span>
           </div>
 
-          {/* Verification Status Banner */}
-          <div className={`mb-10 p-6 rounded-2xl ${
-            cardValid ? 'bg-[#5F1F2F] text-white' : 'bg-[#8B2F3F] text-white'
+          {/* Verification Status */}
+          <div className={`mb-10 pl-4 border-l-2 py-1 ${
+            cardValid ? 'border-[#e36a88]' : 'border-red-400'
           }`}>
-            <div className="flex items-start gap-4">
+            <div className="flex items-start gap-3">
               {cardValid ? (
-                <CheckCircle2 className="h-7 w-7 text-white shrink-0 mt-0.5" />
+                <CheckCircle2 className="h-6 w-6 text-[#e36a88] shrink-0 mt-0.5" aria-hidden="true" />
               ) : (
-                <AlertCircle className="h-7 w-7 text-white shrink-0 mt-0.5" />
+                <AlertCircle className="h-6 w-6 text-red-400 shrink-0 mt-0.5" aria-hidden="true" />
               )}
               <div>
                 <h1 className="font-ds-display text-xl font-bold text-white leading-snug">
                   {cardValid ? 'Verified Employee' : 'Former Employee'}
                 </h1>
-                <p className="text-sm text-white/80 mt-1 font-light leading-relaxed">
+                <p className="text-sm text-gray-300 mt-1 font-light leading-relaxed">
                   {cardValid
                     ? 'This employee is currently verified with Thea Solutions.'
                     : 'This employee card has expired.'}

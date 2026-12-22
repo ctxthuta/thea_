@@ -170,9 +170,11 @@ html {
 .site-theme[data-theme='light'] [class~='border-[#e36a88]'] { border-color: #9c2850; }
 .site-theme[data-theme='light'] [class~='bg-[#e36a88]'] { background-color: #9c2850; }
 .site-theme[data-theme='light'] :is([class~='text-emerald-300'], [class~='text-emerald-400']) { color: #16704c; }
+.site-theme[data-theme='light'] [class~='border-emerald-400'] { border-color: #16704c; }
 .site-theme[data-theme='light'] :is([class~='bg-emerald-950/40'], [class~='bg-emerald-950/60']) { background-color: #e2f4e9; }
 .site-theme[data-theme='light'] [class~='bg-red-950/40'] { background-color: #fce9e8; }
-.site-theme[data-theme='light'] [class~='text-red-300'] { color: #a33131; }
+.site-theme[data-theme='light'] :is([class~='text-red-300'], [class~='text-red-400']) { color: #a33131; }
+.site-theme[data-theme='light'] [class~='border-red-400'] { border-color: #a33131; }
 .site-theme[data-theme='light'] :is(input, textarea, select):is([class~='border-white/10'], [class~='border-white/[0.08]'], [class~='bg-[#121110]']) { border-color: #c8b9b5; background-color: #fcfbfa; }
 .site-theme[data-theme='light'] :is(input, textarea, select)::placeholder { color: #756a66; }
 .site-theme[data-theme='light'] :is([class*='shadow-[0_20px_50px'], [class~='shadow-2xl']) { box-shadow: 0 18px 45px rgba(63,38,32,.09); }

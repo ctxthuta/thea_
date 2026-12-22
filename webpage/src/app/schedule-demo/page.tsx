@@ -524,13 +524,13 @@ function ScheduleDemoContent() {
                 </button>
 
                 {submitMessage && (
-                  <div className={`p-3.5 rounded-xl text-xs font-medium border ${
+                  <p className={`pl-3.5 py-0.5 border-l-2 text-xs font-medium ${
                     submitMessage.includes('successfully') 
-                      ? 'bg-emerald-950/40 border-emerald-800/60 text-emerald-300' 
-                      : 'bg-red-950/40 border-red-800/60 text-red-300'
+                      ? 'border-emerald-400 text-emerald-300' 
+                      : 'border-red-400 text-red-300'
                   }`}>
                     {submitMessage}
-                  </div>
+                  </p>
                 )}
               </form>
             </div>
