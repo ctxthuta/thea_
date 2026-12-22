@@ -15,6 +15,9 @@ import {
 export const metadata: Metadata = {
   title: 'Pricing & Engagement Models | Thea Solutions',
   description: 'Transparent, milestone-based pricing models for bespoke software, workflow automation, and enterprise AI engineering. Predictable delivery and dedicated SLA support.',
+  alternates: {
+    canonical: '/pricing',
+  },
   openGraph: {
     title: 'Pricing & Engagement Models | Thea Solutions',
     description: 'Transparent software engineering pricing. 2-week agile sprints, predictable milestones, and dedicated SLA support.',

@@ -4,6 +4,9 @@ import "@/app/globals.css";
 export const metadata: Metadata = {
   title: "Schedule Demo | Thea Solutions",
   description: "Schedule a personalized demo of Thea Solutions AI-powered enterprise products.",
+  alternates: {
+    canonical: "/schedule-demo",
+  },
   robots: {
     index: true,
     follow: true,

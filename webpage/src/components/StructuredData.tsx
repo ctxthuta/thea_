@@ -69,11 +69,6 @@ export function WebSiteStructuredData() {
     publisher: {
       '@id': 'https://theasolutions.co/#organization',
     },
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: 'https://theasolutions.co/search?q={search_term_string}',
-      'query-input': 'required name=search_term_string',
-    },
     hasPart: [
       {
         '@type': 'WebPage',
@@ -81,13 +76,6 @@ export function WebSiteStructuredData() {
         name: 'About Us',
         url: 'https://theasolutions.co/about',
         description: 'About Thea Solutions, our mission, and engineering philosophy.',
-      },
-      {
-        '@type': 'WebPage',
-        '@id': 'https://theasolutions.co/#services',
-        name: 'Services & Capabilities',
-        url: 'https://theasolutions.co/#services',
-        description: 'Bespoke software systems, enterprise AI integration, and workflow automation.',
       },
       {
         '@type': 'WebPage',
@@ -112,10 +100,10 @@ export function WebSiteStructuredData() {
       },
       {
         '@type': 'WebPage',
-        '@id': 'https://theasolutions.co/#faqs',
-        name: 'Frequently Asked Questions',
-        url: 'https://theasolutions.co/#faqs',
-        description: 'Answers to common questions about our delivery, pricing, and support.',
+        '@id': 'https://theasolutions.co/schedule-demo',
+        name: 'Schedule a Demo',
+        url: 'https://theasolutions.co/schedule-demo',
+        description: 'Book a 1-on-1 technical consultation and discovery call.',
       },
     ],
   };
@@ -138,37 +126,30 @@ export function SiteNavigationStructuredData() {
       {
         '@type': 'SiteNavigationElement',
         position: 2,
-        name: 'Services & Capabilities',
-        description: 'Bespoke software systems, enterprise AI integration, and workflow automation.',
-        url: 'https://theasolutions.co/#services',
-      },
-      {
-        '@type': 'SiteNavigationElement',
-        position: 3,
-        name: 'Pricing',
+        name: 'Pricing & Models',
         description: 'Transparent milestone and retainer engagement models with dedicated SLA support.',
         url: 'https://theasolutions.co/pricing',
       },
       {
         '@type': 'SiteNavigationElement',
-        position: 4,
+        position: 3,
         name: 'Careers',
         description: 'Explore remote-first engineering and product roles at Thea Solutions.',
         url: 'https://theasolutions.co/careers',
       },
       {
         '@type': 'SiteNavigationElement',
-        position: 5,
+        position: 4,
         name: 'Contact & Quote',
         description: 'Get in touch with Thea Solutions for project consultations and quotes.',
         url: 'https://theasolutions.co/contact',
       },
       {
         '@type': 'SiteNavigationElement',
-        position: 6,
-        name: 'FAQ',
-        description: 'Frequently asked questions regarding our engineering, delivery model, and support.',
-        url: 'https://theasolutions.co/#faqs',
+        position: 5,
+        name: 'Schedule a Demo',
+        description: 'Book a 1-on-1 technical consultation and discovery call with our architects.',
+        url: 'https://theasolutions.co/schedule-demo',
       },
     ],
   };

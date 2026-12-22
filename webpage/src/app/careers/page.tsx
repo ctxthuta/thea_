@@ -159,6 +159,9 @@ const jobOpenings: Array<{
 export const metadata: Metadata = {
   title: 'Careers | Thea Solutions',
   description: 'Explore career opportunities and open roles at Thea Solutions. Join our team and build thoughtful technology with us.',
+  alternates: {
+    canonical: '/careers',
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',

@@ -14,6 +14,9 @@ import {
 export const metadata: Metadata = {
   title: 'About Thea Solutions | Engineering Principles & SME Mission',
   description: 'Learn how Thea Solutions engineers bespoke software systems, workflow automation, and enterprise AI tailored specifically for growing small and mid-sized businesses.',
+  alternates: {
+    canonical: '/about',
+  },
   openGraph: {
     title: 'About Thea Solutions | Bespoke Software & Enterprise AI',
     description: 'Our engineering philosophy, delivery standards, and remote-first team committed to SME operational scale.',

@@ -9,6 +9,9 @@ import { CustomMail, CustomArrowRight } from '@/components/icons/CustomIcons';
 export const metadata: Metadata = {
   title: 'Contact Thea Solutions | Direct Consultation & Project Scoping',
   description: 'Connect directly with Thea Solutions architects for custom software, automation systems, and enterprise AI engineering quotes. 24-hour response SLA.',
+  alternates: {
+    canonical: '/contact',
+  },
   openGraph: {
     title: 'Contact Thea Solutions | Start Your Project',
     description: 'Get in touch for bespoke software, workflow automation, and enterprise AI consultations.',
