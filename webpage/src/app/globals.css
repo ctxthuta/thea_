@@ -162,7 +162,7 @@ html {
   transform: translateY(0);
 }
 /* Site-wide light theme. Match complete utility tokens, not hover variants. */
-.site-theme-toggle { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: inline-flex; align-items: center; gap: .5rem; padding: .7rem 1rem; border: 1px solid rgba(255,255,255,.2); border-radius: 9999px; background: #27211f; color: #fff; box-shadow: 0 8px 24px rgba(30,20,20,.2); font: 600 12px var(--font-sans), sans-serif; cursor: pointer; }
+.site-theme-toggle { position: fixed; right: 1rem; bottom: 1rem; z-index: 60; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; padding: 0; border: 1px solid rgba(255,255,255,.2); border-radius: 9999px; background: #27211f; color: #fff; box-shadow: 0 8px 24px rgba(30,20,20,.2); cursor: pointer; }
 .site-theme-toggle:focus-visible { outline: 3px solid #d66c87; outline-offset: 3px; }
 .site-theme[data-theme='light'] { background: #fff; color: #28211f; color-scheme: light; min-height: 100vh; }
 .site-theme[data-theme='light'] [class~='bg-[#1A1816]'] { background-color: #fff; }
@@ -216,10 +216,7 @@ html {
     bottom: .75rem;
     width: 44px;
     height: 44px;
-    justify-content: center;
-    padding: 0;
   }
-  .site-theme-toggle span { display: none; }
 }
 
 /* Keep accent text readable on pale and solid brand surfaces. */

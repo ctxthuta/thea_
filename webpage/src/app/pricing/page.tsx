@@ -84,7 +84,7 @@ export default function PricingPage() {
         <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[600px] h-[350px] bg-[#5F1F2F]/20 rounded-full blur-[160px] pointer-events-none -z-10" />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center max-w-3xl">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
+          <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
             <CustomSparkles size={13} className="text-[#e36a88]" />
             <span>Transparent Engagement · Zero Hidden Fees</span>
           </div>
@@ -107,19 +107,21 @@ export default function PricingPage() {
             {engagementModels.map((model) => (
               <div 
                 key={model.name}
-                className={`relative rounded-3xl p-8 flex flex-col justify-between transition-all duration-300 ${
+                className={`group relative rounded-3xl p-8 flex flex-col justify-between transition-all duration-300 overflow-hidden ${
                   model.popular 
                     ? 'border-2 border-[#5F1F2F] bg-[#1A1816] shadow-[0_20px_50px_rgba(95,31,47,0.35),inset_0_1px_0_0_rgba(255,255,255,0.12)]' 
                     : 'border border-white/10 bg-[#161514] hover:border-white/20'
                 }`}
               >
-                {model.popular && (
-                  <div className="absolute -top-3.5 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full bg-[#5F1F2F] text-white font-ds-mono text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider whitespace-nowrap border border-[#f3a6b7]/40 shadow-sm">
-                    Most Popular for Growing SMEs
-                  </div>
-                )}
+                <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent ${model.popular ? 'via-[#e36a88] opacity-100' : 'via-[#5F1F2F] opacity-0 group-hover:opacity-100'} to-transparent transition-opacity`} />
 
                 <div>
+                  {model.popular && (
+                    <div className="mb-3 inline-flex items-center gap-1.5 font-ds-mono text-[11px] font-semibold uppercase tracking-wider text-[#e36a88]">
+                      <span className="size-1.5 rounded-full bg-[#e36a88]" />
+                      <span>Most Popular for Growing SMEs</span>
+                    </div>
+                  )}
                   <span className="font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] block mb-2">
                     {model.eyebrow}
                   </span>
@@ -183,10 +185,9 @@ export default function PricingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
-              <div className="h-9 w-9 rounded-lg bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-4">
-                <CustomShield size={18} />
-              </div>
+            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CustomShield size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 Enterprise Security &amp; Data Privacy
               </h3>
@@ -195,10 +196,9 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
-              <div className="h-9 w-9 rounded-lg bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-4">
-                <CustomWorkflow size={18} />
-              </div>
+            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CustomWorkflow size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 Bi-Weekly Demo Check-Ins
               </h3>
@@ -207,10 +207,9 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
-              <div className="h-9 w-9 rounded-lg bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-4">
-                <CustomMetrics size={18} />
-              </div>
+            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+              <CustomMetrics size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 30-Day Defect Warranty
               </h3>
@@ -235,8 +234,8 @@ export default function PricingPage() {
             </h2>
           </div>
 
-          <div className="space-y-4">
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
+          <div>
+            <div className="py-6 border-t border-b border-white/10">
               <h3 className="font-ds-display text-base font-semibold text-white mb-2">
                 How are milestone payments structured?
               </h3>
@@ -245,7 +244,7 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
+            <div className="py-6 border-b border-white/10">
               <h3 className="font-ds-display text-base font-semibold text-white mb-2">
                 What happens if our project scope changes mid-sprint?
               </h3>
@@ -254,7 +253,7 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="p-6 rounded-2xl bg-[#141312] border border-white/10">
+            <div className="py-6 border-b border-white/10">
               <h3 className="font-ds-display text-base font-semibold text-white mb-2">
                 Do you sign an NDA before reviewing proprietary files?
               </h3>

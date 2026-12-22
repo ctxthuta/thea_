@@ -42,7 +42,7 @@ export default function ProductsSection() {
         
         {/* Section Header */}
         <div className="mb-12 sm:mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
+          <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
             <CustomSparkles size={13} className="text-[#e36a88]" />
             <span>Autonomous Enterprise Suite · AI Agents</span>
           </div>
@@ -64,12 +64,13 @@ export default function ProductsSection() {
             return (
               <div 
                 key={categoryKey} 
-                className={`rounded-2xl border transition-all duration-200 overflow-hidden ${
+                className={`relative rounded-2xl border transition-all duration-200 overflow-hidden ${
                   isExpanded 
                     ? 'border-[#5F1F2F]/70 bg-[#181816]/95 shadow-[0_8px_32px_-4px_rgba(95,31,47,0.25)]' 
                     : 'border-white/10 bg-[#181816]/60 hover:border-white/20 hover:bg-[#181816]/80'
                 }`}
               >
+                <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0'}`} />
                 <button
                   type="button"
                   onClick={() => toggleCategory(categoryKey)}
@@ -87,21 +88,20 @@ export default function ProductsSection() {
                     </p>
                   </div>
                   
-                  <div className={`h-9 w-9 rounded-full border flex items-center justify-center transition-all ${
-                    isExpanded 
-                      ? 'border-[#5F1F2F] bg-[#5F1F2F]/30 text-white rotate-180' 
-                      : 'border-white/10 bg-white/[0.04] text-gray-400'
-                  }`}>
-                    <CustomChevronDown size={18} />
-                  </div>
+                  <CustomChevronDown
+                    size={18}
+                    className={`shrink-0 transition-transform duration-200 ${
+                      isExpanded ? 'text-[#f3a6b7] rotate-180' : 'text-gray-400'
+                    }`}
+                  />
                 </button>
 
                 {isExpanded && (
-                  <div className="px-6 pb-6 pt-2 border-t border-white/[0.06] space-y-4">
+                  <div className="px-6 pb-6">
                     {categoryProducts.map((product) => (
                       <div 
                         key={product.id} 
-                        className="rounded-xl border border-white/[0.08] bg-white/[0.02] p-5 hover:bg-white/[0.04] hover:border-[#5F1F2F]/40 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                        className="border-t border-white/[0.08] py-5 last:pb-0 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                       >
                         <div className="flex-1 min-w-0">
                           <h4 className="font-ds-display text-lg font-bold text-white">
@@ -111,13 +111,11 @@ export default function ProductsSection() {
                             {product.description}
                           </p>
                           {product.features && product.features.length > 0 && (
-                            <div className="flex flex-wrap gap-1.5 mt-3">
-                              {product.features.slice(0, 3).map((feature, index) => (
-                                <span 
-                                  key={index} 
-                                  className="font-ds-mono text-[11px] rounded-md bg-white/[0.04] text-gray-300 border border-white/10 px-2 py-0.5"
-                                >
+                            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-3 font-ds-mono text-[11px] text-gray-400">
+                              {product.features.slice(0, 3).map((feature, index, arr) => (
+                                <span key={index}>
                                   {feature}
+                                  {index < arr.length - 1 && <span className="text-gray-600 ml-2.5">·</span>}
                                 </span>
                               ))}
                             </div>

@@ -269,7 +269,7 @@ function ScheduleDemoContent() {
         {/* Back Link */}
         <Link 
           href="/" 
-          className="flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-ds-mono uppercase tracking-wider bg-white/[0.04] text-gray-400 border border-white/10 hover:text-white hover:bg-white/[0.08] transition-all mb-8"
+          className="inline-flex w-fit items-center gap-2 text-xs font-ds-mono uppercase tracking-wider text-gray-400 hover:text-white transition-colors mb-8"
         >
           <ArrowLeft size={14} aria-hidden="true" />
           <span>Back to home</span>
@@ -277,7 +277,7 @@ function ScheduleDemoContent() {
 
         {/* Header in TanStack DS Style */}
         <div className="mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
+          <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
             <Sparkles size={13} className="text-[#e36a88]" />
             <span>Consultation & Walkthrough · Live Session</span>
           </div>
@@ -296,7 +296,8 @@ function ScheduleDemoContent() {
           <div className="lg:col-span-7 space-y-6">
             
             {/* Calendar Card */}
-            <div className="rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+            <div className="relative rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <div className="flex items-center justify-between mb-4">
                 <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400 font-semibold flex items-center gap-2">
                   <CalendarIcon size={14} className="text-[#e36a88]" />
@@ -313,7 +314,7 @@ function ScheduleDemoContent() {
                 <button
                   type="button"
                   onClick={() => navigateMonth('prev')}
-                  className="h-8 w-8 rounded-lg border border-white/10 bg-white/[0.04] text-gray-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors"
+                  className="h-8 w-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors"
                   aria-label="Previous month"
                 >
                   ←
@@ -324,7 +325,7 @@ function ScheduleDemoContent() {
                 <button
                   type="button"
                   onClick={() => navigateMonth('next')}
-                  className="h-8 w-8 rounded-lg border border-white/10 bg-white/[0.04] text-gray-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors"
+                  className="h-8 w-8 rounded-lg text-gray-300 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition-colors"
                   aria-label="Next month"
                 >
                   →
@@ -400,7 +401,7 @@ function ScheduleDemoContent() {
                   ))}
                 </div>
               ) : (
-                <div className="py-8 text-center rounded-xl border border-dashed border-white/10 bg-black/20 text-xs font-ds-mono text-gray-400">
+                <div className="py-8 text-center text-xs font-ds-mono text-gray-400">
                   Please pick a date on the calendar above to view open slots
                 </div>
               )}
@@ -410,7 +411,8 @@ function ScheduleDemoContent() {
 
           {/* Right Column - Attendee Information & Confirmation Form (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.4)]">
+            <div className="relative rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400 block font-semibold mb-4">
                 03. Attendee Details
               </span>
@@ -483,9 +485,9 @@ function ScheduleDemoContent() {
                   />
                 </div>
 
-                {/* Booking Summary Box */}
+                {/* Booking Summary */}
                 {selectedDate && selectedTime ? (
-                  <div className="p-4 rounded-xl border border-[#5F1F2F]/50 bg-[#5F1F2F]/15 font-ds-mono text-xs">
+                  <div className="pl-4 border-l-2 border-[#e36a88] py-1 font-ds-mono text-xs">
                     <span className="uppercase tracking-wider text-[#f3a6b7] block font-semibold mb-2 flex items-center gap-1.5">
                       <CheckCircle2 size={13} />
                       <span>Session Summary</span>
@@ -506,9 +508,9 @@ function ScheduleDemoContent() {
                     </div>
                   </div>
                 ) : (
-                  <div className="p-3.5 rounded-xl border border-white/5 bg-white/[0.02] text-xs font-ds-mono text-gray-400 text-center">
-                    Select a date & time slot to review summary
-                  </div>
+                  <p className="text-xs font-ds-mono text-gray-400 text-center py-1">
+                    Select a date &amp; time slot to review summary
+                  </p>
                 )}
 
                 <button

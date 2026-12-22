@@ -17,14 +17,14 @@ function LandingCard({
       <div>
         {/* Monospace Eyebrow / Step Indicator */}
         {(tag || step) && (
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-3.5 flex items-center justify-between gap-2">
             {tag && (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-ds-mono uppercase tracking-wider bg-[#5F1F2F]/20 text-[#f3a6b7] border border-[#5F1F2F]/30">
+              <span className="font-ds-mono text-[11px] uppercase tracking-wider text-[#f3a6b7]">
                 {tag}
               </span>
             )}
             {step && (
-              <span className="font-ds-mono text-xs font-semibold px-2 py-0.5 rounded-md bg-white/[0.05] text-[#F1F1F0]/60 border border-white/10">
+              <span className="font-ds-mono text-xs font-semibold text-[#F1F1F0]/60">
                 {step}
               </span>
             )}
@@ -43,12 +43,11 @@ function LandingCard({
       </div>
 
       {/* Subtle Link / Footer Affordance */}
-      <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between">
+      <div className="mt-6 flex items-center justify-between">
         <span className="font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] inline-flex items-center gap-1.5 transition-colors">
           <span>{actionText}</span>
           <CustomArrowRight size={13} className="transition-transform duration-200 group-hover:translate-x-1" />
         </span>
-        <span className="size-1.5 rounded-full bg-[#5F1F2F] opacity-40 group-hover:opacity-100 group-hover:scale-125 transition-all" />
       </div>
     </div>
   );

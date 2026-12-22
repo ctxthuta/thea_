@@ -14,7 +14,7 @@ const AccordionItem = React.forwardRef<
   <AccordionPrimitive.Item
     ref={ref}
     className={cn(
-      "rounded-2xl border border-white/10 bg-[#181816]/60 backdrop-blur-md mb-3.5 overflow-hidden transition-all duration-200 data-[state=open]:border-[#5F1F2F]/70 data-[state=open]:bg-[#181816]/90 data-[state=open]:shadow-[0_8px_24px_-4px_rgba(95,31,47,0.2)]",
+      "border-b border-white/10 first:border-t transition-colors duration-200 data-[state=open]:border-[#5F1F2F]/70",
       className
     )}
     {...props}
@@ -30,7 +30,7 @@ const AccordionTrigger = React.forwardRef<
     <AccordionPrimitive.Trigger
       ref={ref}
       className={cn(
-        "flex flex-1 items-center justify-between p-5 sm:p-6 font-ds-display text-base sm:text-lg font-semibold text-white transition-all text-left hover:text-[#f3a6b7] [&[data-state=open]>svg]:rotate-180 [&[data-state=open]>svg]:text-[#f3a6b7]",
+        "flex flex-1 items-center justify-between py-5 sm:py-6 px-1 font-ds-display text-base sm:text-lg font-semibold text-white transition-all text-left hover:text-[#f3a6b7] [&[data-state=open]>svg]:rotate-180 [&[data-state=open]>svg]:text-[#f3a6b7]",
         className
       )}
       {...props}
@@ -60,7 +60,7 @@ const AccordionContent = React.forwardRef<
     className="overflow-hidden text-sm data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down will-change-[height]"
     {...props}
   >
-    <div className={cn("px-5 sm:px-6 pb-6 pt-0 text-sm sm:text-base leading-relaxed text-[#F1F1F0]/75 font-light", className)}>
+    <div className={cn("px-1 pb-6 pt-0 text-sm sm:text-base leading-relaxed text-[#F1F1F0]/75 font-light", className)}>
       {children}
     </div>
   </AccordionPrimitive.Content>

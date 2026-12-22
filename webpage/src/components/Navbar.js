@@ -66,11 +66,12 @@ function Navbar() {
             </Link>
             <Link 
               href="/careers" 
-              className="px-3 py-1.5 text-[13px] font-medium text-[#F1F1F0]/75 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors inline-flex items-center gap-1"
+              className="px-3 py-1.5 text-[13px] font-medium text-[#F1F1F0]/75 hover:text-white hover:bg-white/[0.06] rounded-lg transition-colors inline-flex items-center gap-1.5"
             >
               <span>Careers</span>
-              <span className="font-ds-mono text-[10px] px-1.5 py-0.2 rounded-full bg-[#5F1F2F]/40 text-[#f3a6b7] border border-[#5F1F2F]/50">
-                Hiring
+              <span className="inline-flex items-center gap-1 font-ds-mono text-[10px] uppercase tracking-wider text-[#f3a6b7]">
+                <span className="size-1.5 rounded-full bg-[#e36a88]" />
+                <span>Hiring</span>
               </span>
             </Link>
           </nav>
@@ -128,7 +129,7 @@ function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
               aria-label="Toggle mobile menu"
-              className="h-9 w-9 flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.05] text-[#F1F1F0] hover:bg-white/[0.1] transition-colors"
+              className="h-9 w-9 flex items-center justify-center rounded-lg text-[#F1F1F0] hover:bg-white/[0.08] transition-colors"
             >
               {mobileMenuOpen ? <CustomClose size={18} /> : <CustomMenu size={18} />}
             </button>
@@ -179,7 +180,10 @@ function Navbar() {
               className="flex items-center justify-between px-3 py-2 text-sm font-medium text-[#F1F1F0]/85 hover:text-white hover:bg-white/[0.06] rounded-xl transition-colors"
             >
               <span>Careers</span>
-              <span className="font-ds-mono text-[10px] px-1.5 py-0.5 rounded-full bg-[#5F1F2F]/40 text-[#f3a6b7]">Hiring</span>
+              <span className="inline-flex items-center gap-1 font-ds-mono text-[10px] uppercase tracking-wider text-[#f3a6b7]">
+                <span className="size-1.5 rounded-full bg-[#e36a88]" />
+                <span>Hiring</span>
+              </span>
             </Link>
 
             <div className="pt-3 mt-2 border-t border-white/10 flex items-center justify-between px-2">

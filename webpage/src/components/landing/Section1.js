@@ -87,8 +87,8 @@ function Section1() {
           {/* Left Column: Heading & Mission */}
           <div className="lg:col-span-7 flex flex-col items-start">
             
-            {/* TanStack DS Monospace Eyebrow Badge */}
-            <div className="inline-flex items-center gap-1.5 sm:gap-2 px-3 py-1.5 rounded-full border border-[#5F1F2F]/50 bg-[#5F1F2F]/15 font-ds-mono text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#f3a6b7] mb-6 shadow-sm max-w-full">
+            {/* TanStack DS Monospace Eyebrow */}
+            <div className="inline-flex items-center gap-2 font-ds-mono text-[10px] sm:text-xs uppercase tracking-wide sm:tracking-wider text-[#f3a6b7] mb-5 max-w-full">
               <span className="size-1.5 sm:size-2 rounded-full bg-[#e36a88] animate-pulse shrink-0" />
               <span className="truncate">Bespoke Software · Enterprise AI · Automation</span>
             </div>
@@ -107,17 +107,17 @@ function Section1() {
               At Thea Solutions, we specialize in bespoke software development, enterprise-grade AI, and automation solutions engineered specifically for SMEs to streamline operations and scale with confidence.
             </p>
 
-            {/* Feature Pills (TanStack DS Badges) */}
-            <div className="mt-8 flex flex-wrap gap-2 sm:gap-2.5">
-              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-ds-mono bg-white/[0.04] text-[#F1F1F0]/85 border border-white/10 max-w-full">
+            {/* Feature Highlights */}
+            <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2.5">
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-ds-mono text-[#F1F1F0]/85 max-w-full">
                 <CustomCheckCircle size={13} className="text-[#e36a88] shrink-0" />
                 <span>Remote-First Elite Engineers</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-ds-mono bg-white/[0.04] text-[#F1F1F0]/85 border border-white/10 max-w-full">
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-ds-mono text-[#F1F1F0]/85 max-w-full">
                 <CustomCheckCircle size={13} className="text-[#e36a88] shrink-0" />
                 <span>2-Week Agile Delivery Cycles</span>
               </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-ds-mono bg-white/[0.04] text-[#F1F1F0]/85 border border-white/10 max-w-full">
+              <span className="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-ds-mono text-[#F1F1F0]/85 max-w-full">
                 <CustomCheckCircle size={13} className="text-[#e36a88] shrink-0" />
                 <span>Dedicated Ongoing SLA Support</span>
               </span>

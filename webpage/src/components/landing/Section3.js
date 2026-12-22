@@ -141,7 +141,7 @@ function Section3() {
         {/* Header & Section Title */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
+            <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
               <span className="size-1.5 rounded-full bg-[#e36a88] animate-pulse" />
               <span>Our Delivery Process · Predictable Milestones</span>
             </div>
@@ -155,7 +155,7 @@ function Section3() {
 
           {/* High-visibility phase counter */}
           <div className="flex items-center gap-3 shrink-0">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/10 bg-[#1A1816]/90 font-ds-mono text-xs text-gray-300 shadow-md">
+            <div className="inline-flex items-center gap-2 font-ds-mono text-xs text-gray-300">
               <span className="size-1.5 rounded-full bg-[#e36a88]" />
               <span>Milestone <strong className="text-white font-bold">{activePhase.step}</strong> of 06</span>
             </div>
@@ -163,48 +163,46 @@ function Section3() {
         </div>
 
         {/* Clean Step Navigation Strip */}
-        <div className="mb-6 p-1.5 rounded-2xl bg-[#1A1816]/90 border border-white/10 backdrop-blur-xl shadow-lg">
-          <div className="grid grid-cols-6 gap-2">
-            {phases.map((item, idx) => {
-              const isActive = activePhaseIndex === idx;
-              const isPassed = activePhaseIndex > idx;
+        <div className="mb-6 grid grid-cols-6 gap-2 border-b border-white/10">
+          {phases.map((item, idx) => {
+            const isActive = activePhaseIndex === idx;
+            const isPassed = activePhaseIndex > idx;
 
-              return (
-                <button
-                  key={item.step}
-                  type="button"
-                  onClick={() => setActivePhaseIndex(idx)}
-                  className={`flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition-all duration-300 cursor-pointer ${
+            return (
+              <button
+                key={item.step}
+                type="button"
+                onClick={() => setActivePhaseIndex(idx)}
+                className={`-mb-px flex items-center gap-2.5 px-3 py-3 text-left border-b-2 transition-all duration-200 cursor-pointer ${
+                  isActive
+                    ? 'border-[#e36a88] text-white'
+                    : isPassed
+                    ? 'border-transparent text-gray-300 hover:text-white'
+                    : 'border-transparent text-gray-400 hover:text-gray-200'
+                }`}
+              >
+                <span
+                  className={`font-ds-mono text-xs font-bold shrink-0 ${
                     isActive
-                      ? 'bg-[#5F1F2F] text-white shadow-[0_0_18px_rgba(227,106,136,0.4)] ring-1 ring-[#e36a88]'
+                      ? 'text-[#e36a88]'
                       : isPassed
-                      ? 'bg-white/[0.04] text-gray-300 hover:bg-white/[0.08] hover:text-white'
-                      : 'bg-transparent text-gray-400 hover:bg-white/[0.03] hover:text-gray-300'
+                      ? 'text-[#f3a6b7]'
+                      : 'text-gray-500'
                   }`}
                 >
-                  <div
-                    className={`size-6 rounded-lg flex items-center justify-center font-ds-mono text-xs font-bold shrink-0 ${
-                      isActive
-                        ? 'bg-white text-[#181816]'
-                        : isPassed
-                        ? 'bg-[#e36a88]/20 text-[#f3a6b7]'
-                        : 'bg-white/[0.05] text-gray-400'
-                    }`}
-                  >
-                    {item.step}
+                  {item.step}
+                </span>
+                <div className="min-w-0">
+                  <div className="text-xs font-ds-display font-bold truncate">
+                    {item.tag}
                   </div>
-                  <div className="min-w-0">
-                    <div className="text-xs font-ds-display font-bold truncate">
-                      {item.tag}
-                    </div>
-                    <div className="text-[10px] font-ds-mono opacity-70 truncate">
-                      {item.timeframe}
-                    </div>
+                  <div className="text-[10px] font-ds-mono opacity-70 truncate">
+                    {item.timeframe}
                   </div>
-                </button>
-              );
-            })}
-          </div>
+                </div>
+              </button>
+            );
+          })}
         </div>
 
         {/* Active Phase Spotlight Card */}
@@ -220,15 +218,16 @@ function Section3() {
             {/* Decorative top hairline glow */}
             <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#e36a88] to-transparent" />
 
-            <div className="grid grid-cols-12 gap-6 xl:gap-10 items-center">
+            <div className="grid grid-cols-12 gap-6 xl:gap-10 items-start">
               {/* Left Column: Scope & Value Story (7 cols) */}
-              <div className="col-span-7 space-y-4">
+              <div className="col-span-7 space-y-5">
                 {/* Header tags */}
-                <div className="flex items-center gap-3">
-                  <span className="font-ds-mono text-xs uppercase px-3 py-1 rounded-full bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/50 font-semibold">
+                <div className="flex items-center gap-3 font-ds-mono text-xs">
+                  <span className="uppercase text-[#f3a6b7] font-semibold">
                     Phase {activePhase.step} · {activePhase.tag}
                   </span>
-                  <span className="inline-flex items-center gap-1.5 text-xs font-ds-mono text-gray-300 bg-white/[0.05] px-3 py-1 rounded-full border border-white/10">
+                  <span className="text-gray-600">·</span>
+                  <span className="inline-flex items-center gap-1.5 text-gray-300">
                     <Clock size={12} className="text-[#f3a6b7]" />
                     <span>{activePhase.timeframe}</span>
                   </span>
@@ -236,9 +235,7 @@ function Section3() {
 
                 {/* Title */}
                 <div className="flex items-center gap-3">
-                  <div className="size-10 rounded-xl bg-[#5F1F2F]/40 border border-[#e36a88]/40 flex items-center justify-center text-[#f3a6b7] shrink-0 shadow-lg">
-                    <ActiveIcon size={20} />
-                  </div>
+                  <ActiveIcon size={22} className="text-[#e36a88] shrink-0" />
                   <h3 className="font-ds-display text-2xl xl:text-3xl font-bold text-white tracking-tight">
                     {activePhase.title}
                   </h3>
@@ -249,27 +246,23 @@ function Section3() {
                   {activePhase.summary}
                 </p>
 
-                {/* Business Value Highlight Box */}
-                <div className="p-3.5 rounded-2xl bg-black/40 border border-[#5F1F2F]/30 flex items-start gap-3">
-                  <div className="size-6 rounded-lg bg-[#5F1F2F]/50 text-[#f3a6b7] flex items-center justify-center shrink-0 mt-0.5">
-                    <Sparkles size={13} />
+                {/* Business Value Highlight */}
+                <div className="pl-4 border-l-2 border-[#e36a88] py-0.5">
+                  <div className="flex items-center gap-1.5 text-[11px] font-ds-mono uppercase tracking-wider text-[#f3a6b7] font-semibold">
+                    <Sparkles size={12} />
+                    <span>Business Value &amp; Guarantee</span>
                   </div>
-                  <div>
-                    <div className="text-[11px] font-ds-mono uppercase tracking-wider text-[#f3a6b7] font-semibold">
-                      Business Value & Guarantee
-                    </div>
-                    <div className="text-xs xl:text-sm text-gray-200 mt-0.5 font-medium">
-                      {activePhase.businessOutcome}
-                    </div>
+                  <div className="text-xs xl:text-sm text-gray-200 mt-1 font-medium">
+                    {activePhase.businessOutcome}
                   </div>
                 </div>
 
-                {/* Client Touchpoint Pill */}
-                <div className="p-3 rounded-xl bg-white/[0.02] border border-white/[0.08] flex items-center gap-3">
-                  <Workflow size={14} className="text-[#f3a6b7] shrink-0" />
+                {/* Client Touchpoint */}
+                <div className="pt-4 border-t border-white/[0.08] flex items-start gap-2.5">
+                  <Workflow size={14} className="text-[#f3a6b7] shrink-0 mt-0.5" />
                   <div className="text-xs text-gray-300">
-                    <span className="font-ds-mono text-gray-400 uppercase text-[10px] block">
-                      Client Involvement:
+                    <span className="font-ds-mono text-gray-400 uppercase text-[10px] block mb-0.5">
+                      Client Involvement
                     </span>
                     {activePhase.touchpoint}
                   </div>
@@ -277,8 +270,8 @@ function Section3() {
               </div>
 
               {/* Right Column: Tangible Deliverables Checklist (5 cols) */}
-              <div className="col-span-5 bg-black/30 rounded-2xl p-5 xl:p-6 border border-white/10 shadow-inner">
-                <div className="flex items-center justify-between pb-3 mb-3.5 border-b border-white/[0.08]">
+              <div className="col-span-5 lg:border-l lg:border-white/[0.08] lg:pl-8 xl:pl-10">
+                <div className="flex items-center justify-between pb-3 mb-4 border-b border-white/[0.08]">
                   <span className="text-xs font-ds-mono uppercase tracking-wider text-gray-300 font-semibold flex items-center gap-2">
                     <CheckCircle2 size={15} className="text-[#e36a88]" />
                     <span>Tangible Deliverables</span>
@@ -288,13 +281,11 @@ function Section3() {
                   </span>
                 </div>
 
-                <ul className="space-y-2.5">
+                <ul className="space-y-3">
                   {activePhase.deliverables.map((deliv, dIdx) => (
-                    <li key={dIdx} className="flex items-start gap-3 group">
-                      <span className="mt-0.5 size-4 rounded-full bg-[#5F1F2F]/50 border border-[#e36a88]/60 flex items-center justify-center shrink-0">
-                        <CheckCircle2 size={11} className="text-[#f3a6b7]" />
-                      </span>
-                      <span className="text-xs xl:text-sm text-gray-200 transition-colors">
+                    <li key={dIdx} className="flex items-start gap-2.5">
+                      <CheckCircle2 size={14} className="text-[#e36a88] shrink-0 mt-0.5" />
+                      <span className="text-xs xl:text-sm text-gray-200">
                         {deliv}
                       </span>
                     </li>
@@ -302,7 +293,7 @@ function Section3() {
                 </ul>
 
                 {/* Next step continuity prompt */}
-                <div className="mt-5 pt-3.5 border-t border-white/[0.06] flex items-center justify-between">
+                <div className="mt-6 pt-4 border-t border-white/[0.08] flex items-center justify-between">
                   <span className="text-[11px] font-ds-mono text-gray-400">
                     {activePhaseIndex < phases.length - 1 ? (
                       <>Next: <strong className="text-white">Phase {phases[activePhaseIndex + 1].step} ({phases[activePhaseIndex + 1].tag})</strong></>
@@ -314,7 +305,7 @@ function Section3() {
                   <button
                     type="button"
                     onClick={goToNextPhase}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#5F1F2F]/40 hover:bg-[#5F1F2F] text-xs font-ds-mono text-white border border-[#e36a88]/40 transition-all cursor-pointer"
+                    className="inline-flex items-center gap-1.5 text-xs font-ds-mono text-[#f3a6b7] hover:text-white transition-colors cursor-pointer"
                   >
                     <span>{activePhaseIndex < phases.length - 1 ? 'Next Step' : 'Restart'}</span>
                     <ArrowRight size={13} />
@@ -353,7 +344,7 @@ function Section3() {
         
         {/* Mobile Header */}
         <div className="mb-10">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
+          <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
             <span className="size-1.5 rounded-full bg-[#e36a88] animate-pulse" />
             <span>Our Delivery Process</span>
           </div>
@@ -389,11 +380,12 @@ function Section3() {
 
                 {/* DEDICATED RIGHT GUTTER: Phase Content Card (Clean separation, zero overlap) */}
                 <div className="flex-1 pb-4 min-w-0">
-                  <div className="rounded-2xl border border-white/10 bg-[#1A1816]/90 p-5 backdrop-blur-xl shadow-lg">
+                  <div className="relative rounded-2xl border border-white/10 bg-[#1A1816]/90 p-5 backdrop-blur-xl shadow-lg overflow-hidden">
+                    <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
                     
                     {/* Tag + Timeframe */}
-                    <div className="flex items-center justify-between mb-3">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-ds-mono uppercase tracking-wider bg-[#5F1F2F]/25 text-[#f3a6b7] border border-[#5F1F2F]/40">
+                    <div className="flex items-center justify-between mb-2.5">
+                      <span className="text-[11px] font-ds-mono uppercase tracking-wider text-[#f3a6b7]">
                         {item.tag}
                       </span>
                       <span className="text-xs font-ds-mono text-gray-400 flex items-center gap-1">
@@ -403,23 +395,21 @@ function Section3() {
                     </div>
 
                     {/* Icon + Title */}
-                    <div className="flex items-center gap-2.5 mb-2.5">
-                      <div className="size-8 rounded-lg bg-[#5F1F2F]/30 border border-[#5F1F2F]/50 flex items-center justify-center text-[#f3a6b7] shrink-0">
-                        <Icon size={15} />
-                      </div>
+                    <div className="flex items-center gap-2 mb-2.5">
+                      <Icon size={16} className="text-[#e36a88] shrink-0" />
                       <h3 className="font-ds-display text-base sm:text-lg font-bold text-white tracking-tight">
                         {item.title}
                       </h3>
                     </div>
 
-                    <p className="text-xs sm:text-sm text-gray-300 font-light leading-relaxed mb-3">
+                    <p className="text-xs sm:text-sm text-gray-300 font-light leading-relaxed mb-3.5">
                       {item.summary}
                     </p>
 
                     {/* Business Value */}
-                    <div className="mb-3 p-2.5 rounded-xl bg-black/40 border border-[#5F1F2F]/30 text-xs text-gray-200">
+                    <div className="mb-3.5 pl-3 border-l-2 border-[#e36a88] py-0.5 text-xs text-gray-200">
                       <span className="text-[10px] font-ds-mono uppercase tracking-wider text-[#f3a6b7] block font-semibold mb-0.5">
-                        Business Outcome:
+                        Business Outcome
                       </span>
                       {item.businessOutcome}
                     </div>
@@ -427,7 +417,7 @@ function Section3() {
                     {/* Deliverables List */}
                     <div className="pt-3 border-t border-white/[0.08] space-y-1.5">
                       <span className="text-[10px] font-ds-mono uppercase tracking-wider text-gray-400 block font-semibold">
-                        Key Deliverables:
+                        Key Deliverables
                       </span>
                       {item.deliverables.map((deliv, dIdx) => (
                         <div key={dIdx} className="flex items-center gap-2 text-xs text-gray-300">
@@ -438,9 +428,9 @@ function Section3() {
                     </div>
 
                     {/* Client Touchpoint */}
-                    <div className="mt-3 p-2.5 rounded-lg bg-white/[0.03] border border-white/[0.06] text-xs text-gray-300">
-                      <span className="font-ds-mono text-[#f3a6b7] block text-[10px] uppercase">
-                        Client Touchpoint:
+                    <div className="mt-3 pt-3 border-t border-white/[0.08] text-xs text-gray-300">
+                      <span className="font-ds-mono text-[#f3a6b7] block text-[10px] uppercase mb-0.5">
+                        Client Touchpoint
                       </span>
                       {item.touchpoint}
                     </div>
@@ -454,7 +444,7 @@ function Section3() {
         </div>
 
         {/* Mobile CTA */}
-        <div className="mt-10 p-5 rounded-2xl border border-white/10 bg-[#1A1816] text-center">
+        <div className="mt-10 pt-8 border-t border-white/10 text-center">
           <h3 className="font-ds-display text-lg font-bold text-white mb-1.5">
             Ready to start Phase 01?
           </h3>

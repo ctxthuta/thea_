@@ -196,14 +196,14 @@ export default function CareersPage() {
           {/* Back Link */}
           <Link 
             href="/" 
-            className="flex w-fit items-center gap-2 rounded-full px-3.5 py-1.5 text-xs font-ds-mono uppercase tracking-wider bg-white/[0.04] text-gray-400 border border-white/10 hover:text-white hover:bg-white/[0.08] transition-all mb-8"
+            className="inline-flex w-fit items-center gap-2 text-xs font-ds-mono uppercase tracking-wider text-gray-400 hover:text-white transition-colors mb-8"
           >
             <ArrowLeft size={14} aria-hidden="true" />
             <span>Back to home</span>
           </Link>
 
           {/* Eyebrow */}
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4 block w-fit">
+          <div className="flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
             <span className="size-1.5 rounded-full bg-[#e36a88]" />
             <span>Opportunities · Join Our Remote-First Team</span>
           </div>
@@ -228,7 +228,7 @@ export default function CareersPage() {
                   Current Opportunities
                 </h2>
               </div>
-              <span className="font-ds-mono text-xs uppercase tracking-wider px-3 py-1.5 rounded-full bg-white/[0.05] border border-white/10 text-gray-300 w-fit">
+              <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400">
                 {jobOpenings.length} Positions Available
               </span>
             </div>
@@ -244,17 +244,13 @@ export default function CareersPage() {
                   <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
                   <div>
-                    {/* Role Badges */}
-                    <div className="mb-4 flex flex-wrap items-center gap-2">
-                      <span className="font-ds-mono text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-[#5F1F2F]/25 text-[#f3a6b7] border border-[#5F1F2F]/40 font-semibold">
-                        {job.level}
-                      </span>
-                      <span className="font-ds-mono text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/[0.04] text-gray-300 border border-white/10">
-                        {job.team}
-                      </span>
-                      <span className="font-ds-mono text-[11px] uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-white/[0.04] text-gray-400 border border-white/10">
-                        {job.location} · {job.type}
-                      </span>
+                    {/* Role Metadata */}
+                    <div className="mb-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-ds-mono text-[11px] uppercase tracking-wider text-gray-400">
+                      <span className="text-[#f3a6b7] font-semibold">{job.level}</span>
+                      <span className="text-gray-600">·</span>
+                      <span>{job.team}</span>
+                      <span className="text-gray-600">·</span>
+                      <span>{job.location} · {job.type}</span>
                     </div>
 
                     <h3 className="font-ds-display text-xl sm:text-2xl font-bold text-white transition-colors leading-snug">
@@ -265,14 +261,12 @@ export default function CareersPage() {
                       {job.description}
                     </p>
 
-                    {/* Skill Tags */}
-                    <div className="mt-5 flex flex-wrap gap-1.5">
-                      {job.skills.map((skill) => (
-                        <span 
-                          key={skill} 
-                          className="font-ds-mono text-[11px] rounded-md bg-white/[0.03] text-gray-300 border border-white/[0.08] px-2.5 py-1"
-                        >
+                    {/* Skills */}
+                    <div className="mt-4 flex flex-wrap items-center gap-x-2.5 gap-y-1 font-ds-mono text-[11px] text-gray-400">
+                      {job.skills.map((skill, idx) => (
+                        <span key={skill}>
                           {skill}
+                          {idx < job.skills.length - 1 && <span className="text-gray-600 ml-2.5">·</span>}
                         </span>
                       ))}
                     </div>
@@ -312,7 +306,8 @@ export default function CareersPage() {
             </div>
 
             {/* General Inquiries Card */}
-            <div className="mt-12 rounded-2xl border border-white/10 bg-[#181816]/90 backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+            <div className="relative mt-12 rounded-2xl border border-white/10 bg-[#181816]/90 backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <div>
                 <span className="font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7]">
                   Spontaneous Application

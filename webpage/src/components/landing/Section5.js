@@ -86,7 +86,7 @@ function Section5() {
           >
             {/* Left Info Column */}
             <div className="lg:col-span-5 flex flex-col items-start">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
+              <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
                 <span className="size-1.5 rounded-full bg-[#e36a88]" />
                 <span>Scope &amp; Quotation · Request a Proposal</span>
               </div>
@@ -99,23 +99,19 @@ function Section5() {
                 Tell us about your project requirements and technical goals. Our architects will evaluate your scope and provide an actionable, transparent proposal.
               </p>
 
-              {/* Direct Inquiries Card (TanStack DS Card Surface) */}
-              <div className="mt-8 w-full rounded-2xl border border-white/10 bg-[#181816]/75 p-5 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
-                <div className="flex items-center gap-3.5">
-                  <div className="h-11 w-11 rounded-xl bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/50 flex items-center justify-center shrink-0">
-                    <CustomMail size={20} />
-                  </div>
-                  <div className="min-w-0">
-                    <span className="block font-ds-mono text-[11px] uppercase tracking-wider text-gray-400">
-                      Direct Sales &amp; Inquiries
-                    </span>
-                    <a 
-                      href="mailto:sales@theasolutions.co" 
-                      className="block text-base font-semibold text-white hover:text-[#f3a6b7] transition-colors truncate"
-                    >
-                      sales@theasolutions.co
-                    </a>
-                  </div>
+              {/* Direct Inquiries */}
+              <div className="mt-8 w-full pt-6 border-t border-white/[0.08] flex items-center gap-3">
+                <CustomMail size={18} className="text-[#f3a6b7] shrink-0" />
+                <div className="min-w-0">
+                  <span className="block font-ds-mono text-[11px] uppercase tracking-wider text-gray-400">
+                    Direct Sales &amp; Inquiries
+                  </span>
+                  <a 
+                    href="mailto:sales@theasolutions.co" 
+                    className="block text-base font-semibold text-white hover:text-[#f3a6b7] transition-colors truncate"
+                  >
+                    sales@theasolutions.co
+                  </a>
                 </div>
               </div>
 
@@ -336,9 +332,9 @@ function Section5() {
           >
             {/* FAQ Header Column */}
             <div className="lg:col-span-5 flex flex-col items-start">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
+              <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
                 <CustomHelpCircle size={13} className="text-[#e36a88]" />
-                <span>Knowledge Base · FAQ</span>
+                <span>FAQ</span>
               </div>
 
               <h2 className="font-ds-display text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-white leading-[1.12]">

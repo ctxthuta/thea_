@@ -59,7 +59,7 @@ function Section2() {
           transition={{ duration: 0.7 }}
           className="flex flex-col items-start mb-12 sm:mb-16"
         >
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
+          <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-4">
             <span className="size-1.5 rounded-full bg-[#e36a88]" />
             <span>Core Capabilities · What We Do</span>
           </div>

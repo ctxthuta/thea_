@@ -13,9 +13,14 @@ export default function SiteTheme({ children }) {
   }
   return <div className="site-theme" data-theme={theme}>
     {children}
-    <button type="button" className="site-theme-toggle" onClick={toggleTheme} aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}>
+    <button
+      type="button"
+      className="site-theme-toggle"
+      onClick={toggleTheme}
+      aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+      title={`Switch to ${theme === 'light' ? 'dark' : 'light'} mode`}
+    >
       {theme === 'light' ? <Moon size={18} aria-hidden="true" /> : <Sun size={18} aria-hidden="true" />}
-      <span>{theme === 'light' ? 'Dark' : 'Light'} mode</span>
     </button>
   </div>;
 }

@@ -28,7 +28,7 @@ export default function ContactPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
+            <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
               <span className="size-1.5 rounded-full bg-[#e36a88]" />
               <span>Direct Consultation · 24h Response SLA</span>
             </div>
@@ -41,20 +41,20 @@ export default function ContactPage() {
               Whether you need to automate a high-volume back-office process, modernize a legacy system, or architect a custom platform from scratch, we provide straightforward technical guidance.
             </p>
 
-            <div className="mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="p-4 rounded-xl bg-[#141312] border border-white/10">
+            <div className="mt-8 pt-6 border-t border-white/10 grid grid-cols-1 sm:grid-cols-3 gap-6">
+              <div>
                 <span className="font-ds-mono text-[11px] uppercase tracking-wider text-gray-400 block mb-1">Business &amp; Sales</span>
                 <a href="mailto:sales@theasolutions.co" className="text-sm font-medium text-white hover:text-[#f3a6b7] transition-colors">
                   sales@theasolutions.co
                 </a>
               </div>
-              <div className="p-4 rounded-xl bg-[#141312] border border-white/10">
+              <div>
                 <span className="font-ds-mono text-[11px] uppercase tracking-wider text-gray-400 block mb-1">Partnerships</span>
                 <a href="mailto:business@theasolutions.co" className="text-sm font-medium text-white hover:text-[#f3a6b7] transition-colors">
                   business@theasolutions.co
                 </a>
               </div>
-              <div className="p-4 rounded-xl bg-[#141312] border border-white/10">
+              <div>
                 <span className="font-ds-mono text-[11px] uppercase tracking-wider text-gray-400 block mb-1">Careers &amp; Talent</span>
                 <a 
                   href="mailto:careers@theasolutions.co" 

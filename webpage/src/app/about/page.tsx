@@ -34,7 +34,7 @@ export default function AboutPage() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="max-w-3xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#5F1F2F]/40 bg-[#5F1F2F]/15 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
+            <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
               <span className="size-1.5 rounded-full bg-[#e36a88]" />
               <span>Our Mission · Why We Exist</span>
             </div>
@@ -62,7 +62,7 @@ export default function AboutPage() {
               <h2 className="font-ds-display text-2xl sm:text-3xl font-bold text-white tracking-tight">
                 Software should conform to your operational reality — not the other way around.
               </h2>
-              <div className="mt-6 p-5 rounded-2xl border border-white/10 bg-[#141312] text-xs font-ds-mono space-y-2">
+              <div className="mt-6 pt-5 border-t border-white/10 text-xs font-ds-mono space-y-2">
                 <div className="text-gray-400">Headquarters: Remote-First (Operating Globally)</div>
                 <div className="text-gray-400">Primary Stack: Go, TypeScript, Next.js, Python, PostgreSQL</div>
                 <div className="text-gray-400">Delivery Cadence: 2-Week Iterative Sprints</div>
@@ -101,11 +101,10 @@ export default function AboutPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             
-            <div className="p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between">
+            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
-                <div className="h-10 w-10 rounded-xl bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-5">
-                  <CustomShield size={20} />
-                </div>
+                <CustomShield size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
                   1. Production-Grade Security &amp; Reliability
                 </h3>
@@ -113,16 +112,15 @@ export default function AboutPage() {
                   Every system we engineer is built with hardened cloud infrastructure, automated backups, and strict access governance so your mission-critical operations run without interruption.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-white/[0.08] text-xs font-ds-mono text-[#f3a6b7]">
+              <div className="mt-6 text-xs font-ds-mono text-[#f3a6b7]">
                 99.95% Uptime &amp; SLA Backed
               </div>
             </div>
 
-            <div className="p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between">
+            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
-                <div className="h-10 w-10 rounded-xl bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-5">
-                  <CustomWorkflow size={20} />
-                </div>
+                <CustomWorkflow size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
                   2. 2-Week Agile Delivery Cycles
                 </h3>
@@ -130,16 +128,15 @@ export default function AboutPage() {
                   No six-month blackout periods. We demo running software on staging environments every two weeks, giving you continuous visibility, testable deliverables, and full steerage.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-white/[0.08] text-xs font-ds-mono text-[#f3a6b7]">
+              <div className="mt-6 text-xs font-ds-mono text-[#f3a6b7]">
                 Bi-Weekly Interactive Check-Ins
               </div>
             </div>
 
-            <div className="p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between">
+            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
-                <div className="h-10 w-10 rounded-xl bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-5">
-                  <CustomMetrics size={20} />
-                </div>
+                <CustomMetrics size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
                   3. Measurable ROI Over Novelty
                 </h3>
@@ -147,16 +144,15 @@ export default function AboutPage() {
                   We don&apos;t chase tech fads or implement generic AI chat wrappers. Every system we architect is held to hard metrics: hours saved per coordinator, processing speed, and error reduction.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-white/[0.08] text-xs font-ds-mono text-[#f3a6b7]">
+              <div className="mt-6 text-xs font-ds-mono text-[#f3a6b7]">
                 Deterministic Value &amp; Cost Control
               </div>
             </div>
 
-            <div className="p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between">
+            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
+              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
-                <div className="h-10 w-10 rounded-xl bg-[#5F1F2F]/30 text-[#f3a6b7] border border-[#5F1F2F]/40 flex items-center justify-center mb-5">
-                  <CustomCheckCircle size={20} />
-                </div>
+                <CustomCheckCircle size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
                   4. Direct Architect Communication
                 </h3>
@@ -164,7 +160,7 @@ export default function AboutPage() {
                   You collaborate directly with senior software architects and developers who understand both your code and your commercial objectives. No layered account manager telephone games.
                 </p>
               </div>
-              <div className="mt-6 pt-4 border-t border-white/[0.08] text-xs font-ds-mono text-[#f3a6b7]">
+              <div className="mt-6 text-xs font-ds-mono text-[#f3a6b7]">
                 Engineer-to-Stakeholder Collaboration
               </div>
             </div>

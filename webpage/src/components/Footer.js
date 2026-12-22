@@ -75,7 +75,7 @@ function Footer() {
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div className="lg:col-span-7 flex flex-col items-start">
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-ds-mono text-xs uppercase tracking-wider bg-[#5F1F2F]/20 text-[#f3a6b7] border border-[#5F1F2F]/40 mb-3">
+              <span className="font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-3">
                 Ready to Accelerate?
               </span>
               <h2 className="font-ds-display text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.1]">
@@ -152,13 +152,13 @@ function Footer() {
             <p className="text-sm text-gray-400 font-light leading-relaxed max-w-sm">
               Engineering bespoke software systems, enterprise-grade AI integrations, and operational automation for ambitious SMEs worldwide.
             </p>
-            <div className="mt-5 flex items-center gap-2.5">
+            <div className="mt-5 flex items-center gap-1.5">
               <Link 
                 href="https://www.linkedin.com/company/theasolutionss" 
                 target="_blank" 
                 rel="noopener noreferrer" 
                 aria-label="LinkedIn"
-                className="h-9 w-9 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] hover:border-[#5F1F2F]/60 transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] transition-colors"
               >
                 <CustomLinkedIn size={17} />
               </Link>
@@ -167,7 +167,7 @@ function Footer() {
                 target="_blank" 
                 rel="noopener noreferrer" 
                 aria-label="TikTok"
-                className="h-9 w-9 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] hover:border-[#5F1F2F]/60 transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] transition-colors"
               >
                 <CustomTikTok size={17} />
               </Link>
@@ -176,7 +176,7 @@ function Footer() {
                 target="_blank" 
                 rel="noopener noreferrer" 
                 aria-label="Instagram"
-                className="h-9 w-9 rounded-xl border border-white/10 bg-white/[0.03] flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] hover:border-[#5F1F2F]/60 transition-colors"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-[#F1F1F0]/70 hover:text-white hover:bg-white/[0.08] transition-colors"
               >
                 <CustomInstagram size={17} />
               </Link>
@@ -215,9 +215,9 @@ function Footer() {
                 </Link>
               </li>
               <li>
-                <Link href="/careers" className="text-gray-400 hover:text-white transition-colors inline-flex items-center gap-1.5">
+                <Link href="/careers" className="text-gray-400 hover:text-white transition-colors inline-flex items-center gap-2">
                   <span>Careers</span>
-                  <span className="font-ds-mono text-[9px] px-1 py-0.2 rounded-full bg-[#5F1F2F]/40 text-[#f3a6b7]">We&apos;re Hiring</span>
+                  <span className="font-ds-mono text-[10px] uppercase tracking-wider text-[#f3a6b7]">Hiring</span>
                 </Link>
               </li>
             </ul>
