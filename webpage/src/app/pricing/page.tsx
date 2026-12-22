@@ -36,7 +36,7 @@ const engagementModels = [
       'Comprehensive technical scoping & architectural specification',
       'End-to-end engineering in 2-week focused sprint blocks',
       'Automated data validation and document extraction pipelines',
-      'Complete cloud deployment on your GCP, AWS, or VPS environment',
+      'Complete deployment on your preferred cloud or server environment',
       'Comprehensive user training and operational documentation',
       '30 days of post-launch bug warranty and operational monitoring'
     ],
@@ -50,10 +50,10 @@ const engagementModels = [
     timeline: 'Monthly Retainer',
     features: [
       'Dedicated senior software engineers + lead solutions architect',
-      'Full-stack web, mobile (Flutter/KMP), and backend (Go/Python)',
+      'Full-stack web, mobile, and backend engineering',
       'Continuous 2-week sprint planning with bi-weekly live demos',
-      'Direct communication channel via Slack, Teams, or Discord',
-      'Cloud DevOps, CI/CD pipeline management, and database tuning',
+      'Direct communication channel via Slack, Teams, Viber, Telegram, or Discord',
+      'Managed cloud infrastructure, deployment pipelines, and performance tuning',
       'Zero perpetual per-seat license taxes or vendor dependencies'
     ],
     actionText: 'Reserve an Engineering Pod',
@@ -65,10 +65,10 @@ const engagementModels = [
     tagline: 'Best for re-engineering legacy on-prem systems, brittle ERPs, and fragmented spreadsheet operations.',
     timeline: 'Phased Multi-Month',
     features: [
-      'Full audit of existing legacy code, databases, and dependencies',
+      'Full audit of existing legacy systems, databases, and dependencies',
       'Zero-downtime database migration and automated schema reconciliation',
-      'Modern REST & GraphQL API abstraction layer creation',
-      'Security hardening, role-based access control (RBAC), and SOC2 readiness',
+      'Modern API and system integration layer creation',
+      'Security hardening, role-based access control (RBAC), and compliance readiness',
       'Comprehensive operational handover and internal team onboarding',
       'Ongoing SLA support and proactive cloud performance monitoring'
     ],
