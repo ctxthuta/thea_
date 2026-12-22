@@ -67,7 +67,6 @@ export default function AboutPage() {
               </h2>
               <div className="mt-6 pt-5 border-t border-white/10 text-xs font-ds-mono space-y-2">
                 <div className="text-gray-400">Headquarters: Remote-First (Operating Globally)</div>
-                <div className="text-gray-400">Primary Stack: Go, TypeScript, Next.js, Python, PostgreSQL</div>
                 <div className="text-gray-400">Delivery Cadence: 2-Week Iterative Sprints</div>
                 <div className="text-gray-400">Support Model: Dedicated SLA &amp; Proactive Maintenance</div>
               </div>
