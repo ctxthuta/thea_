@@ -60,7 +60,7 @@ const phases = [
       'We engineer your solution in focused 2-week agile sprints with bi-weekly live demos, giving your leadership complete visibility and zero hidden surprises.',
     businessOutcome: 'Working, deployable software deployed to staging every 14 days.',
     deliverables: [
-      'Production-Ready Clean Codebase',
+      'Production-Ready Software Releases',
       'Live Staging Environment Builds',
       'Bi-Weekly Sprint Demo Recordings',
     ],

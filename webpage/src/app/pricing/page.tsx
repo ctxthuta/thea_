@@ -201,7 +201,7 @@ export default function PricingPage() {
                 Bi-Weekly Demo Check-Ins
               </h3>
               <p className="text-xs sm:text-sm text-gray-400 font-light leading-relaxed">
-                You inspect working code on staging every 14 days, with transparent task tracking and clear milestone burn-downs.
+                You inspect running software on staging every 14 days, with transparent task tracking and clear milestone burn-downs.
               </p>
             </div>
 
