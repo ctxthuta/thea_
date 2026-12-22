@@ -130,9 +130,9 @@ function Section5() {
 
             {/* Right Form Column (TanStack DS Panel) */}
             <div className="lg:col-span-7">
-              <div className="rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-8 shadow-[0_20px_50px_rgba(0,0,0,0.5),inset_0_1px_0_0_rgba(255,255,255,0.08)] relative overflow-hidden">
+              <div className="relative border-t border-white/10 pt-6">
                 {/* Accent top line */}
-                <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
+                <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent" />
 
                 <div className="mb-6">
                   <h3 className="font-ds-display text-xl font-bold text-white">

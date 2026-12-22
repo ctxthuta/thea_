@@ -101,8 +101,8 @@ export default function AboutPage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
             
-            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-7 flex flex-col justify-between">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
                 <CustomShield size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
@@ -117,8 +117,8 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-7 flex flex-col justify-between">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
                 <CustomWorkflow size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
@@ -133,8 +133,8 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-7 flex flex-col justify-between">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
                 <CustomMetrics size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">
@@ -149,8 +149,8 @@ export default function AboutPage() {
               </div>
             </div>
 
-            <div className="group relative p-8 rounded-3xl border border-white/10 bg-[#141312] flex flex-col justify-between overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-7 flex flex-col justify-between">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <div>
                 <CustomCheckCircle size={22} className="text-[#e36a88] mb-5" />
                 <h3 className="font-ds-display text-xl font-bold text-white mb-2">

@@ -238,10 +238,10 @@ export default function CareersPage() {
               {jobOpenings.map((job) => (
                 <article 
                   key={job.title} 
-                  className="career-job-card group relative flex flex-col justify-between rounded-2xl border border-white/10 bg-[#181816]/75 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.4)] hover:border-[#5F1F2F]/70 hover:-translate-y-1 hover:shadow-[0_16px_36px_-6px_rgba(95,31,47,0.3)] transition-all duration-300 overflow-hidden"
+                  className="group relative flex flex-col justify-between border-t border-white/10 pt-7 pb-4 transition-all duration-300"
                 >
                   {/* Top hairline accent */}
-                  <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                  <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
 
                   <div>
                     {/* Role Metadata */}
@@ -306,8 +306,8 @@ export default function CareersPage() {
             </div>
 
             {/* General Inquiries Card */}
-            <div className="relative mt-12 rounded-2xl border border-white/10 bg-[#181816]/90 backdrop-blur-xl p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
+            <div className="relative mt-12 border-t border-white/10 pt-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <div>
                 <span className="font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7]">
                   Spontaneous Application

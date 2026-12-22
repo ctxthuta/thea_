@@ -126,9 +126,9 @@ function Section1() {
 
           {/* Right Column: Hero Contact Card (TanStack DS Card Surface) */}
           <div className="lg:col-span-5 w-full">
-            <div className="relative rounded-2xl border border-white/10 bg-[#181816]/80 backdrop-blur-xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.6),inset_0_1px_0_0_rgba(255,255,255,0.08)] overflow-hidden">
+            <div className="relative border-t border-white/10 pt-6">
               {/* Top Accent Gradient Line */}
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
 
               <div className="mb-5">
                 <span className="inline-flex items-center gap-1.5 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7]">

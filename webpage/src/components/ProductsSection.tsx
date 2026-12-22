@@ -55,7 +55,7 @@ export default function ProductsSection() {
         </div>
 
         {/* Categories Stack in TanStack DS Style */}
-        <div className="space-y-4">
+        <div className="border-t border-white/10">
           {Object.entries(productCategories).map(([key, category]) => {
             const categoryKey = key as ProductCategory;
             const isExpanded = expandedCategory === categoryKey;
@@ -64,17 +64,14 @@ export default function ProductsSection() {
             return (
               <div 
                 key={categoryKey} 
-                className={`relative rounded-2xl border transition-all duration-200 overflow-hidden ${
-                  isExpanded 
-                    ? 'border-[#5F1F2F]/70 bg-[#181816]/95 shadow-[0_8px_32px_-4px_rgba(95,31,47,0.25)]' 
-                    : 'border-white/10 bg-[#181816]/60 hover:border-white/20 hover:bg-[#181816]/80'
-                }`}
+                className="relative border-b border-white/10 transition-colors"
               >
-                <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0'}`} />
+                <div className={`absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent transition-opacity ${isExpanded ? 'opacity-100' : 'opacity-0'}`} />
                 <button
                   type="button"
+                  aria-expanded={isExpanded}
                   onClick={() => toggleCategory(categoryKey)}
-                  className="w-full flex items-center justify-between p-6 text-left cursor-pointer transition-colors"
+                  className="w-full flex items-center justify-between py-6 px-1 text-left cursor-pointer transition-colors"
                 >
                   <div>
                     <span className="font-ds-mono text-[11px] uppercase tracking-wider text-[#f3a6b7] block mb-1">
@@ -97,7 +94,7 @@ export default function ProductsSection() {
                 </button>
 
                 {isExpanded && (
-                  <div className="px-6 pb-6">
+                  <div className="pb-6 px-1">
                     {categoryProducts.map((product) => (
                       <div 
                         key={product.id} 

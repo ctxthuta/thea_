@@ -296,8 +296,8 @@ function ScheduleDemoContent() {
           <div className="lg:col-span-7 space-y-6">
             
             {/* Calendar Card */}
-            <div className="relative rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
+            <div className="relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <div className="flex items-center justify-between mb-4">
                 <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400 font-semibold flex items-center gap-2">
                   <CalendarIcon size={14} className="text-[#e36a88]" />
@@ -368,7 +368,8 @@ function ScheduleDemoContent() {
             </div>
 
             {/* Time Slot Picker */}
-            <div className="rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)]">
+            <div className="relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <div className="flex items-center justify-between mb-4">
                 <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400 font-semibold flex items-center gap-2">
                   <Clock size={14} className="text-[#e36a88]" />
@@ -411,8 +412,8 @@ function ScheduleDemoContent() {
 
           {/* Right Column - Attendee Information & Confirmation Form (5 cols) */}
           <div className="lg:col-span-5 space-y-6">
-            <div className="relative rounded-2xl border border-white/10 bg-[#181816]/85 backdrop-blur-xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.4)] overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-1 bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
+            <div className="relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
               <span className="font-ds-mono text-xs uppercase tracking-wider text-gray-400 block font-semibold mb-4">
                 03. Attendee Details
               </span>

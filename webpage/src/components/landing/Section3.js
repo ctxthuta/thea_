@@ -377,8 +377,8 @@ function Section3() {
 
                 {/* DEDICATED RIGHT GUTTER: Phase Content Card (Clean separation, zero overlap) */}
                 <div className="flex-1 pb-4 min-w-0">
-                  <div className="relative rounded-2xl border border-white/10 bg-[#1A1816]/90 p-5 backdrop-blur-xl shadow-lg overflow-hidden">
-                    <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
+                  <div className="relative border-t border-white/10 pt-4 pb-2">
+                    <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-80" />
                     
                     {/* Tag + Timeframe */}
                     <div className="flex items-center justify-between mb-2.5">

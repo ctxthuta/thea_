@@ -107,13 +107,11 @@ export default function PricingPage() {
             {engagementModels.map((model) => (
               <div 
                 key={model.name}
-                className={`group relative rounded-3xl p-8 flex flex-col justify-between transition-all duration-300 overflow-hidden ${
-                  model.popular 
-                    ? 'border-2 border-[#5F1F2F] bg-[#1A1816] shadow-[0_20px_50px_rgba(95,31,47,0.35),inset_0_1px_0_0_rgba(255,255,255,0.12)]' 
-                    : 'border border-white/10 bg-[#161514] hover:border-white/20'
+                className={`group relative border-t pt-8 flex flex-col justify-between transition-all duration-300 ${
+                  model.popular ? 'border-[#e36a88]' : 'border-white/10'
                 }`}
               >
-                <div className={`absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent ${model.popular ? 'via-[#e36a88] opacity-100' : 'via-[#5F1F2F] opacity-0 group-hover:opacity-100'} to-transparent transition-opacity`} />
+                <div className={`absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent ${model.popular ? 'via-[#e36a88] opacity-100' : 'via-[#5F1F2F] opacity-0 group-hover:opacity-100'} to-transparent transition-opacity`} />
 
                 <div>
                   {model.popular && (
@@ -185,8 +183,8 @@ export default function PricingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <CustomShield size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 Enterprise Security &amp; Data Privacy
@@ -196,8 +194,8 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <CustomWorkflow size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 Bi-Weekly Demo Check-Ins
@@ -207,8 +205,8 @@ export default function PricingPage() {
               </p>
             </div>
 
-            <div className="group relative p-6 rounded-2xl bg-[#141312] border border-white/10 overflow-hidden">
-              <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+            <div className="group relative border-t border-white/10 pt-6">
+              <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               <CustomMetrics size={20} className="text-[#e36a88] mb-4" />
               <h3 className="font-ds-display text-lg font-bold text-white mb-2">
                 30-Day Defect Warranty

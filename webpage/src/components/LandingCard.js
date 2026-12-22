@@ -9,10 +9,10 @@ function LandingCard({
   actionText = 'Learn more'
 }) {
   return (
-    <div className="group relative flex flex-col justify-between rounded-2xl border border-white/10 bg-[#181816]/75 backdrop-blur-xl p-6 sm:p-7 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06),0_8px_24px_rgba(0,0,0,0.4)] hover:border-[#5F1F2F]/70 hover:-translate-y-1.5 hover:shadow-[0_16px_36px_-6px_rgba(95,31,47,0.35),inset_0_1px_0_0_rgba(255,255,255,0.12)] transition-all duration-300 overflow-hidden">
+    <div className="group relative flex flex-col justify-between border-t border-white/10 pt-6 transition-all duration-300">
       
       {/* Top subtle hairline glow on hover */}
-      <div className="absolute top-0 inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+      <div className="absolute -top-px inset-x-0 h-[2px] bg-gradient-to-r from-transparent via-[#5F1F2F] to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
 
       <div>
         {/* Monospace Eyebrow / Step Indicator */}

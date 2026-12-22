@@ -166,7 +166,7 @@ html {
 .site-theme-toggle:focus-visible { outline: 3px solid #d66c87; outline-offset: 3px; }
 .site-theme[data-theme='light'] { background: #fff; color: #28211f; color-scheme: light; min-height: 100vh; }
 .site-theme[data-theme='light'] [class~='bg-[#1A1816]'] { background-color: #fff; }
-.site-theme[data-theme='light'] :is([class~='bg-[#181816]'], [class~='bg-[#181816]/40'], [class~='bg-[#181816]/60'], [class~='bg-[#181816]/75'], [class~='bg-[#181816]/80'], [class~='bg-[#181816]/85'], [class~='bg-[#181816]/90'], [class~='bg-[#181816]/95'], [class~='bg-[#1A1816]/85'], [class~='bg-[#1A1816]/90'], [class~='bg-[#1A1816]/95'], [class~='bg-[#141312]'], [class~='bg-[#141312]/90'], [class~='bg-[#161514]'], [class~='bg-[#121110]']) { background-color: #fff; }
+.site-theme[data-theme='light'] :is([class~='bg-[#181816]'], [class~='bg-[#181816]/40'], [class~='bg-[#181816]/60'], [class~='bg-[#181816]/75'], [class~='bg-[#181816]/80'], [class~='bg-[#181816]/85'], [class~='bg-[#181816]/90'], [class~='bg-[#181816]/95'], [class~='bg-[#1A1816]/85'], [class~='bg-[#1A1816]/90'], [class~='bg-[#1A1816]/95'], [class~='bg-[#141312]'], [class~='bg-[#141312]/90'], [class~='bg-[#161514]']) { background-color: #fff; }
 .site-theme[data-theme='light'] :is(#methodology, #faqs) { background-color: #faf7f5; }
 .site-theme[data-theme='light'] :is([class~='bg-white/[0.02]'], [class~='bg-white/[0.03]'], [class~='bg-white/[0.04]'], [class~='bg-white/[0.05]'], [class~='bg-white/[0.06]'], [class~='bg-black/20'], [class~='bg-black/30'], [class~='bg-black/40']) { background-color: #f8f4f2; }
 .site-theme[data-theme='light'] :is([class~='border-white/5'], [class~='border-white/10'], [class~='border-white/15'], [class~='border-white/20'], [class~='border-white/[0.06]'], [class~='border-white/[0.08]'], [class~='lg:border-white/[0.08]']) { border-color: #e9dfdc; }
@@ -179,13 +179,14 @@ html {
 .site-theme[data-theme='light'] :is([class~='bg-emerald-950/40'], [class~='bg-emerald-950/60']) { background-color: #e2f4e9; }
 .site-theme[data-theme='light'] [class~='bg-red-950/40'] { background-color: #fce9e8; }
 .site-theme[data-theme='light'] [class~='text-red-300'] { color: #a33131; }
-.site-theme[data-theme='light'] :is(input, textarea, select):is([class~='border-white/10'], [class~='border-white/[0.08]']) { border-color: #c8b9b5; background-color: #fcfbfa; }
+.site-theme[data-theme='light'] :is(input, textarea, select):is([class~='border-white/10'], [class~='border-white/[0.08]'], [class~='bg-[#121110]']) { border-color: #c8b9b5; background-color: #fcfbfa; }
 .site-theme[data-theme='light'] :is(input, textarea, select)::placeholder { color: #756a66; }
 .site-theme[data-theme='light'] :is([class*='shadow-[0_20px_50px'], [class~='shadow-2xl']) { box-shadow: 0 18px 45px rgba(63,38,32,.09); }
 .site-theme[data-theme='light'] :is(a, button)[class~='bg-[#F1F1F0]'] { background: #5f1f2f; color: #fff; }
 .site-theme[data-theme='light'] :is(a, button)[class~='bg-[#F1F1F0]']:hover { background: #7b3044; color: #fff; }
 .site-theme[data-theme='light'] :is([class~='bg-[#5F1F2F]'], [class~='bg-[#8B2F3F]'])[class~='text-white'], .site-theme[data-theme='light'] :is([class~='bg-[#5F1F2F]'], [class~='bg-[#8B2F3F]']) [class~='text-white'] { color: #fff; }
 .site-theme[data-theme='light'] :is(a, button):hover:is([class~='hover:text-white'], [class~='hover:text-gray-200']) { color: #87334b; }
+.site-theme[data-theme='light'] :is(a, button):hover:is([class~='hover:bg-white/[0.06]'], [class~='hover:bg-white/[0.08]'], [class~='hover:bg-white/[0.12]']) { background-color: #f1e8e5; }
 .site-theme[data-theme='light'] .group:hover :is([class~='group-hover:text-white']) { color: #28211f; }
 .site-theme[data-theme='light'] img[src*='dark_tranStacked_logo'] { filter: brightness(0) saturate(100%) invert(14%) sepia(23%) saturate(1633%) hue-rotate(299deg) brightness(92%); }
 .site-theme[data-theme='light'] header > div > div:first-child { box-shadow: 0 8px 28px rgba(63,38,32,.08); }
@@ -208,9 +209,6 @@ html {
   color: #5f1f2f;
   border-color: #e6d8d5;
   box-shadow: 0 4px 16px rgba(63, 38, 32, .12);
-}
-.site-theme[data-theme='light'] .career-job-card {
-  box-shadow: 0 8px 24px rgba(63, 38, 32, .08);
 }
 @media (max-width: 639px) {
   .site-theme-toggle {
