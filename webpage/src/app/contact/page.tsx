@@ -8,7 +8,7 @@ import { CustomMail, CustomArrowRight } from '@/components/icons/CustomIcons';
 
 export const metadata: Metadata = {
   title: 'Contact Thea Solutions | Direct Consultation & Project Scoping',
-  description: 'Connect directly with Thea Solutions architects for custom software, automation systems, and enterprise AI engineering quotes. 24-hour response SLA.',
+  description: 'Connect directly with Thea Solutions architects for custom software, automation systems, and enterprise AI engineering quotes.',
   alternates: {
     canonical: '/contact',
   },
@@ -33,7 +33,7 @@ export default function ContactPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 font-ds-mono text-xs uppercase tracking-wider text-[#f3a6b7] mb-6">
               <span className="size-1.5 rounded-full bg-[#e36a88]" />
-              <span>Direct Consultation · 24h Response SLA</span>
+              <span>Direct Consultation</span>
             </div>
 
             <h1 className="font-ds-display text-4xl sm:text-5xl lg:text-6xl font-extrabold tracking-tight text-white leading-[1.08]">
