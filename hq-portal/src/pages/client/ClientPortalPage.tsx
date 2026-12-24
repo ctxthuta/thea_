@@ -471,129 +471,125 @@ export default function ClientPortalPage() {
             type="button"
             onClick={toggleTheme}
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="inline-flex h-10 items-center gap-2 rounded-full border border-hq-borderDefault bg-hq-surface px-3.5 text-xs font-medium text-hq-textSecondary hover:bg-hq-elevated"
+            className="inline-flex h-10 items-center gap-2 px-2.5 text-xs font-medium text-hq-textSecondary hover:text-hq-textPrimary transition-colors"
           >
             {theme === 'dark' ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
             <span>{theme === 'dark' ? 'Light' : 'Dark'}</span>
           </button>
         </header>
 
-        <main className="mx-auto my-8 w-full max-w-[440px]">
-          <div className="hq-card overflow-hidden border-hq-brand/40">
-            <div className="h-1 w-full bg-gradient-to-r from-hq-brand via-hq-brandVibrant to-hq-brand" />
-            <div className="p-6 sm:p-8">
-              <div className="flex flex-col items-center text-center">
-                <img
-                  src={brandLogoSrc}
-                  alt="Thea Solutions"
-                  className="h-16 w-auto object-contain"
-                />
-                <h1 className="mt-4 font-ds-display text-2xl font-semibold tracking-[-0.02em] text-hq-textPrimary">
-                  Client Delivery Portal
-                </h1>
-                <p className="mt-1 text-xs text-hq-textSecondary">
-                  Inspect live project milestones, delivery schedules, and support requests.
-                </p>
-              </div>
-
-              <div className="my-5 border-t border-hq-borderSubtle" />
-
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="client-workspace-id"
-                    className="mb-1.5 block text-xs font-medium text-hq-textSecondary"
-                  >
-                    Client Workspace ID *
-                  </label>
-                  <input
-                    id="client-workspace-id"
-                    type="text"
-                    required
-                    value={portalSlug}
-                    onChange={(e) => setPortalSlug(e.target.value)}
-                    placeholder="e.g. shwetaung-logistics"
-                    className="hq-input h-10 w-full px-3.5 font-ds-mono text-sm"
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="client-access-code"
-                    className="mb-1.5 block text-xs font-medium text-hq-textSecondary"
-                  >
-                    Workspace Access Code *
-                  </label>
-                  <input
-                    id="client-access-code"
-                    type="password"
-                    required
-                    value={accessCode}
-                    onChange={(e) => setAccessCode(e.target.value)}
-                    placeholder="Enter access code provided by your delivery lead"
-                    className="hq-input h-10 w-full px-3.5 font-ds-mono text-sm"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="client-contact-name"
-                      className="mb-1 block text-xs font-medium text-hq-textSecondary"
-                    >
-                      Your Name (Optional)
-                    </label>
-                    <input
-                      id="client-contact-name"
-                      type="text"
-                      value={contactName}
-                      onChange={(e) => setContactName(e.target.value)}
-                      placeholder="Aung Kyaw"
-                      className="hq-input h-10 w-full px-3 text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="client-contact-email"
-                      className="mb-1 block text-xs font-medium text-hq-textSecondary"
-                    >
-                      Work Email (Optional)
-                    </label>
-                    <input
-                      id="client-contact-email"
-                      type="email"
-                      value={contactEmail}
-                      onChange={(e) => setContactEmail(e.target.value)}
-                      placeholder="name@company.com"
-                      className="hq-input h-10 w-full px-3 text-sm"
-                    />
-                  </div>
-                </div>
-
-                {loginError && (
-                  <div
-                    role="alert"
-                    className="flex items-start gap-2 rounded-lg border border-hq-out/40 bg-hq-outBg px-3 py-2.5 text-xs text-hq-out"
-                  >
-                    <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-                    <span>{loginError}</span>
-                  </div>
-                )}
-
-                <button
-                  type="submit"
-                  disabled={loggingIn}
-                  className="hq-btn-primary flex h-11 w-full items-center justify-center gap-2 px-5 text-sm"
-                >
-                  <Lock className="h-4 w-4" />
-                  <span>{loggingIn ? 'Verifying Workspace...' : 'Enter Client Portal'}</span>
-                </button>
-              </form>
-
-              <p className="mt-5 text-center text-[11px] text-hq-textMuted">
-                Need your workspace ID or access code? Contact your Thea Solutions delivery lead.
+        <main className="mx-auto my-8 w-full max-w-[420px]">
+          <div className="mb-8 h-[2px] w-full bg-gradient-to-r from-transparent via-hq-brandVibrant to-transparent" />
+          <div>
+            <div className="flex flex-col items-center text-center">
+              <img
+                src={brandLogoSrc}
+                alt="Thea Solutions"
+                className="h-16 w-auto object-contain"
+              />
+              <h1 className="mt-4 font-ds-display text-2xl font-semibold tracking-[-0.02em] text-hq-textPrimary">
+                Client Delivery Portal
+              </h1>
+              <p className="mt-1 text-xs text-hq-textSecondary">
+                Inspect live project milestones, delivery schedules, and support requests.
               </p>
             </div>
+
+            <form onSubmit={handleLogin} className="mt-7 space-y-4">
+              <div>
+                <label
+                  htmlFor="client-workspace-id"
+                  className="mb-1.5 block text-xs font-medium text-hq-textSecondary"
+                >
+                  Client Workspace ID *
+                </label>
+                <input
+                  id="client-workspace-id"
+                  type="text"
+                  required
+                  value={portalSlug}
+                  onChange={(e) => setPortalSlug(e.target.value)}
+                  placeholder="e.g. shwetaung-logistics"
+                  className="hq-input h-10 w-full px-3.5 font-ds-mono text-sm"
+                />
+              </div>
+
+              <div>
+                <label
+                  htmlFor="client-access-code"
+                  className="mb-1.5 block text-xs font-medium text-hq-textSecondary"
+                >
+                  Workspace Access Code *
+                </label>
+                <input
+                  id="client-access-code"
+                  type="password"
+                  required
+                  value={accessCode}
+                  onChange={(e) => setAccessCode(e.target.value)}
+                  placeholder="Enter access code provided by your delivery lead"
+                  className="hq-input h-10 w-full px-3.5 font-ds-mono text-sm"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="client-contact-name"
+                    className="mb-1 block text-xs font-medium text-hq-textSecondary"
+                  >
+                    Your Name (Optional)
+                  </label>
+                  <input
+                    id="client-contact-name"
+                    type="text"
+                    value={contactName}
+                    onChange={(e) => setContactName(e.target.value)}
+                    placeholder="Aung Kyaw"
+                    className="hq-input h-10 w-full px-3 text-sm"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="client-contact-email"
+                    className="mb-1 block text-xs font-medium text-hq-textSecondary"
+                  >
+                    Work Email (Optional)
+                  </label>
+                  <input
+                    id="client-contact-email"
+                    type="email"
+                    value={contactEmail}
+                    onChange={(e) => setContactEmail(e.target.value)}
+                    placeholder="name@company.com"
+                    className="hq-input h-10 w-full px-3 text-sm"
+                  />
+                </div>
+              </div>
+
+              {loginError && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2 border-l-2 border-hq-out pl-3 py-1 text-xs text-hq-out"
+                >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{loginError}</span>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={loggingIn}
+                className="hq-btn-primary mt-2 flex h-11 w-full items-center justify-center gap-2 px-5 text-sm"
+              >
+                <Lock className="h-4 w-4" />
+                <span>{loggingIn ? 'Verifying Workspace...' : 'Enter Client Portal'}</span>
+              </button>
+            </form>
+
+            <p className="mt-5 text-center text-[11px] text-hq-textMuted">
+              Need your workspace ID or access code? Contact your Thea Solutions delivery lead.
+            </p>
           </div>
         </main>
 
@@ -610,7 +606,7 @@ export default function ClientPortalPage() {
   return (
     <div className="min-h-screen bg-hq-canvas text-hq-textPrimary flex flex-col">
       {/* Client Topbar */}
-      <header className="sticky top-0 z-20 border-b border-hq-borderSubtle bg-hq-surface/95 backdrop-blur-md">
+      <header className="sticky top-0 z-20 border-b border-hq-borderSubtle bg-hq-canvas">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-3 min-w-0">
             <img src={brandLogoSrc} alt="Thea Solutions" className="h-10 w-auto object-contain shrink-0" />
@@ -791,7 +787,7 @@ export default function ClientPortalPage() {
                         </div>
 
                         {/* Progress + Dates Bar */}
-                        <div className="grid grid-cols-1 gap-4 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 md:grid-cols-12 items-center">
+                        <div className="grid grid-cols-1 gap-4 border-t border-hq-borderSubtle pt-4 md:grid-cols-12 items-center">
                           <div className="md:col-span-6 space-y-1.5">
                             <div className="flex items-center justify-between text-xs">
                               <span className="font-medium text-hq-textSecondary">
@@ -833,7 +829,7 @@ export default function ClientPortalPage() {
                         </div>
 
                         {/* Project SLA Plan & Engineering Hours */}
-                        <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface/60 p-4 space-y-3">
+                        <div className="border-t border-hq-borderSubtle pt-4 space-y-3">
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
                               <ShieldCheck className="h-4 w-4 text-hq-brandSoft shrink-0" />
@@ -853,8 +849,8 @@ export default function ClientPortalPage() {
                           </div>
 
                           {project.sla.targets ? (
-                            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
-                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                              <div className="border-l-2 border-hq-out pl-3 py-1 flex items-center justify-between">
                                 <span className="font-ds-mono text-[11px] text-hq-out font-semibold">
                                   P1 Critical
                                 </span>
@@ -862,7 +858,7 @@ export default function ClientPortalPage() {
                                   {project.sla.targets.P1.label}
                                 </span>
                               </div>
-                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                              <div className="border-l-2 border-hq-warn pl-3 py-1 flex items-center justify-between">
                                 <span className="font-ds-mono text-[11px] text-hq-warn font-semibold">
                                   P2 Major
                                 </span>
@@ -870,7 +866,7 @@ export default function ClientPortalPage() {
                                   {project.sla.targets.P2.label}
                                 </span>
                               </div>
-                              <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle flex items-center justify-between">
+                              <div className="border-l-2 border-hq-borderDefault pl-3 py-1 flex items-center justify-between">
                                 <span className="font-ds-mono text-[11px] text-hq-textSecondary font-semibold">
                                   P3 Routine
                                 </span>
@@ -919,7 +915,7 @@ export default function ClientPortalPage() {
                           )}
 
                           {project.sla.plan !== 'NONE' && !project.sla.isActive && (
-                            <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+                            <div className="border-l-2 border-hq-out pl-3 py-1 text-xs text-hq-out">
                               Your support agreement window has ended. New requests are handled on a best-effort basis until renewed.
                             </div>
                           )}
@@ -928,16 +924,16 @@ export default function ClientPortalPage() {
 
                       {/* Expanded Phase-by-Phase Delivery Timeline */}
                       {isExpanded && (
-                        <div className="border-t border-hq-borderSubtle bg-hq-subtle/40 p-5 sm:p-6 space-y-4">
+                        <div className="border-t border-hq-borderSubtle pt-5 space-y-5">
                           <h3 className="font-ds-mono text-xs font-semibold uppercase tracking-wider text-hq-textSecondary">
                             Phase-by-Phase Delivery Timeline ({project.phases.length} Phases)
                           </h3>
 
-                          <div className="space-y-4">
+                          <div className="space-y-5">
                             {project.phases.map((phase, idx) => (
                               <div
                                 key={phase.id}
-                                className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 sm:p-5 space-y-3"
+                                className="border-t border-hq-borderSubtle pt-4 space-y-3"
                               >
                                 <div className="flex flex-wrap items-start justify-between gap-3">
                                   <div className="flex items-start gap-3 min-w-0 flex-1">
@@ -994,7 +990,7 @@ export default function ClientPortalPage() {
 
                                 {/* Milestones List */}
                                 {phase.milestones.length > 0 && (
-                                  <ul className="divide-y divide-hq-borderSubtle rounded-lg border border-hq-borderSubtle bg-hq-subtle/60">
+                                  <ul className="divide-y divide-hq-borderSubtle border-t border-b border-hq-borderSubtle">
                                     {phase.milestones.map((ms) => (
                                       <li
                                         key={ms.id}
@@ -1051,7 +1047,7 @@ export default function ClientPortalPage() {
           /* TAB 2: GOOGLE-FORM SUPPORT INTAKE */
           <div className="mx-auto max-w-3xl space-y-4 pb-8">
             {submittedTicket ? (
-              <div className="hq-card overflow-hidden border-hq-brand/40">
+              <div className="hq-card overflow-hidden">
                 <div className="h-2 w-full bg-gradient-to-r from-hq-brand via-hq-brandVibrant to-hq-brand" />
                 <div className="p-6 sm:p-8 space-y-5">
                   <div className="flex items-start gap-3">
@@ -1069,7 +1065,7 @@ export default function ClientPortalPage() {
                     </div>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 text-xs">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3 border-t border-hq-borderSubtle pt-4 text-xs">
                     <div>
                       <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
                         Severity Level
@@ -1202,7 +1198,7 @@ export default function ClientPortalPage() {
                   </div>
 
                   {selectedFormProject && (
-                    <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-2">
+                    <div className="border-l-2 border-hq-brandVibrant pl-4 py-1 space-y-1.5">
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <div className="flex items-center gap-2">
                           <ShieldCheck className="h-4 w-4 text-hq-brandSoft shrink-0" />
@@ -1257,10 +1253,10 @@ export default function ClientPortalPage() {
                       return (
                         <label
                           key={sev}
-                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 transition ${
+                          className={`flex cursor-pointer items-start gap-3 border-l-2 pl-3.5 py-2.5 transition ${
                             selected
-                              ? 'border-hq-brand bg-hq-brand/10'
-                              : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderDefault'
+                              ? 'border-hq-brandVibrant bg-[#5F1F2F]/5'
+                              : 'border-transparent hover:border-hq-borderDefault'
                           }`}
                         >
                           <input
@@ -1306,10 +1302,10 @@ export default function ClientPortalPage() {
                       return (
                         <label
                           key={cat.value}
-                          className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3.5 transition ${
+                          className={`flex cursor-pointer items-start gap-3 border-l-2 pl-3.5 py-2 transition ${
                             selected
-                              ? 'border-hq-brand bg-hq-brand/10'
-                              : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderDefault'
+                              ? 'border-hq-brandVibrant bg-[#5F1F2F]/5'
+                              : 'border-transparent hover:border-hq-borderDefault'
                           }`}
                         >
                           <input
@@ -1596,7 +1592,7 @@ export default function ClientPortalPage() {
       >
         {activeTicket && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4">
+            <div className="flex flex-wrap items-center gap-2 border-b border-hq-borderSubtle pb-3">
               <StatusPill tone={ticketStatusTone(activeTicket.status)}>
                 {activeTicket.status.replace(/_/g, ' ')}
               </StatusPill>
@@ -1617,7 +1613,7 @@ export default function ClientPortalPage() {
               )}
             </div>
 
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
+            <div className="border-b border-hq-borderSubtle pb-4 grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
               <div>
                 <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
                   SLA Response Target
@@ -1646,7 +1642,7 @@ export default function ClientPortalPage() {
               </div>
             </div>
 
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-2">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-2">
               <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                 Original Submission · {formatDateTime(activeTicket.createdAt)}
               </p>
@@ -1662,20 +1658,20 @@ export default function ClientPortalPage() {
               </h3>
 
               {!activeTicket.comments || activeTicket.comments.length === 0 ? (
-                <p className="rounded-xl border border-dashed border-hq-borderDefault p-4 text-center text-xs text-hq-textMuted">
+                <p className="border-t border-hq-borderSubtle py-5 text-center text-xs text-hq-textMuted">
                   No replies yet. You can add additional context below at any time.
                 </p>
               ) : (
-                <div className="space-y-3">
+                <div className="space-y-4">
                   {activeTicket.comments.map((comment) => {
                     const isTeam = comment.authorType === 'TEAM';
                     return (
                       <article
                         key={comment.id}
-                        className={`rounded-xl border p-4 space-y-1.5 ${
+                        className={`border-l-2 pl-4 py-1 space-y-1.5 ${
                           isTeam
-                            ? 'border-hq-brand/45 bg-hq-surface'
-                            : 'border-hq-borderSubtle bg-hq-subtle'
+                            ? 'border-hq-brandVibrant'
+                            : 'border-hq-borderDefault'
                         }`}
                       >
                         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1704,7 +1700,7 @@ export default function ClientPortalPage() {
             {activeTicket.status !== 'CLOSED' && (
               <form
                 onSubmit={handlePostReply}
-                className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-3"
+                className="border-t border-hq-borderSubtle pt-4 space-y-3"
               >
                 <label className="block text-xs font-semibold text-hq-textPrimary">
                   Post a Reply

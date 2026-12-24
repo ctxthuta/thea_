@@ -363,7 +363,7 @@ export default function CmsPage() {
         <section className="lg:col-span-9 space-y-4">
           {/* Sticky Top Action Bar inside Editor Pane */}
           {editable && (
-            <div className="sticky top-16 z-10 hq-card border-hq-brand/35 bg-hq-surface/95 backdrop-blur-md px-5 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="sticky top-16 z-10 rounded-xl border border-hq-borderDefault bg-hq-surface px-5 py-3.5 shadow-lg flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs min-w-0">
                 <span
                   className={`h-2.5 w-2.5 rounded-full shrink-0 ${

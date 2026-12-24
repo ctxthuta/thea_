@@ -115,11 +115,11 @@ function BcFastTab({
   const [open, setOpen] = useState(defaultOpen);
 
   return (
-    <section className="rounded-xl border border-hq-borderDefault bg-hq-surface overflow-hidden">
+    <section className="border-t border-hq-borderSubtle">
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex w-full items-center justify-between gap-3 border-b border-hq-borderSubtle bg-hq-subtle/80 px-4 py-2.5 text-left hover:bg-hq-elevated/60 transition-colors"
+        className="flex w-full items-center justify-between gap-3 py-2.5 text-left hover:text-hq-brandSoft transition-colors"
       >
         <div className="flex items-center gap-2 min-w-0">
           {open ? (
@@ -135,7 +135,7 @@ function BcFastTab({
           <span className="font-ds-mono text-[11px] text-hq-textMuted truncate">{summary}</span>
         )}
       </button>
-      {open && <div className="p-4 space-y-4">{children}</div>}
+      {open && <div className="pb-4 pt-1 space-y-4">{children}</div>}
     </section>
   );
 }
@@ -421,7 +421,7 @@ export function GlBudgetCardModal({
                   <label className="mb-1 block text-xs font-medium text-hq-textSecondary">
                     Fiscal Period Scope
                   </label>
-                  <div className="flex h-10 items-center justify-between rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 font-ds-mono text-xs text-hq-textPrimary">
+                  <div className="flex h-10 items-center justify-between border-b border-hq-borderSubtle px-1 font-ds-mono text-xs text-hq-textPrimary">
                     <span>
                       {periodType} · {periodKey}
                     </span>
@@ -452,7 +452,7 @@ export function GlBudgetCardModal({
               </div>
 
               {selectedAccount && (
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-hq-borderSubtle bg-hq-subtle/60 px-3 py-2 font-ds-mono text-[11px]">
+                <div className="flex flex-wrap items-center gap-2 border-l-2 border-hq-brandVibrant pl-3 py-1 font-ds-mono text-[11px]">
                   <StatusPill tone="brand">{selectedAccount.category}</StatusPill>
                   <StatusPill tone="neutral">
                     Normal: {selectedAccount.normalBalance}
@@ -544,7 +544,7 @@ export function GlBudgetCardModal({
                   <label className="mb-1 block text-xs font-medium text-hq-textSecondary">
                     Active Reference Exchange Rate
                   </label>
-                  <div className="flex h-10 items-center gap-2 rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 font-ds-mono text-xs tabular-nums text-hq-textSecondary">
+                  <div className="flex h-10 items-center gap-2 border-b border-hq-borderSubtle px-1 font-ds-mono text-xs tabular-nums text-hq-textSecondary">
                     <ArrowLeftRight className="h-3.5 w-3.5 text-hq-brandSoft shrink-0" />
                     <span>
                       1 {baseCurrency} = {thbToMmkRate.toFixed(2)} {acyCurrency}
@@ -555,7 +555,7 @@ export function GlBudgetCardModal({
 
               {/* Dual-Currency Translation Strip */}
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle/70 px-3.5 py-2.5">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                     System LCY Equivalent ({baseCurrency})
                   </p>
@@ -563,7 +563,7 @@ export function GlBudgetCardModal({
                     {formatMoney(lcyAmount, baseCurrency)}
                   </p>
                 </div>
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle/70 px-3.5 py-2.5">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                     Additional Reporting ACY ({acyCurrency})
                   </p>
@@ -670,7 +670,7 @@ export function GlBudgetCardModal({
           </div>
 
           {/* Right Pane: Business Central FactBox */}
-          <aside className="lg:col-span-4 space-y-3 rounded-xl border border-hq-borderDefault bg-hq-elevated/40 p-4">
+          <aside className="lg:col-span-4 space-y-4 border-t border-hq-borderSubtle pt-4 lg:border-t-0 lg:border-l lg:pl-5">
             <div className="flex items-center justify-between border-b border-hq-borderSubtle pb-2.5">
               <div>
                 <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
@@ -685,7 +685,7 @@ export function GlBudgetCardModal({
               <FileSpreadsheet className="h-4 w-4 text-hq-brandSoft shrink-0" />
             </div>
 
-            <div className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-2.5">
+            <div className="border-b border-hq-borderSubtle pb-3 space-y-2.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="text-hq-textSecondary">Proposed Target ({displayCurrency})</span>
                 <span className="font-ds-mono font-semibold tabular-nums text-hq-textPrimary">
@@ -729,7 +729,7 @@ export function GlBudgetCardModal({
               </div>
             </div>
 
-            <div className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-2">
+            <div className="border-b border-hq-borderSubtle pb-3 space-y-2">
               <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                 G/L Account Running Balance (YTD)
               </p>
@@ -748,7 +748,7 @@ export function GlBudgetCardModal({
               </div>
             </div>
 
-            <div className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-1.5 text-[11px] text-hq-textSecondary">
+            <div className="space-y-1.5 text-[11px] text-hq-textSecondary">
               <div className="flex items-center gap-1.5 font-medium text-hq-textPrimary">
                 <ShieldCheck className="h-3.5 w-3.5 text-hq-brandSoft" />
                 <span>Variance Policy</span>
@@ -852,7 +852,7 @@ export function GlAccountCardModal({
     >
       <div className="space-y-4">
         {editingAccount && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-hq-borderSubtle bg-hq-subtle/80 px-3 py-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hq-borderSubtle pb-3">
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
@@ -957,7 +957,7 @@ export function GlAccountCardModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
                     Income / Balance
                   </span>
@@ -965,7 +965,7 @@ export function GlAccountCardModal({
                     {isIncomeStatement ? 'Income Statement' : 'Balance Sheet'}
                   </span>
                 </div>
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
                     Normal Balance
                   </span>
@@ -973,7 +973,7 @@ export function GlAccountCardModal({
                     {normalBalance}
                   </span>
                 </div>
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] uppercase text-hq-textMuted">
                     Parent Summary Group
                   </span>
@@ -1001,7 +1001,7 @@ export function GlAccountCardModal({
               </div>
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 text-xs">
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle/70 p-3">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <p className="font-ds-mono text-[10px] uppercase text-hq-textMuted">
                     Currency Translation Rule
                   </p>
@@ -1010,7 +1010,7 @@ export function GlAccountCardModal({
                     ACY ({acyCurrency}).
                   </p>
                 </div>
-                <div className="rounded-lg border border-hq-borderSubtle bg-hq-subtle/70 p-3">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <p className="font-ds-mono text-[10px] uppercase text-hq-textMuted">
                     Fiscal Calendar Boundary
                   </p>
@@ -1023,7 +1023,7 @@ export function GlAccountCardModal({
             </BcFastTab>
           </div>
 
-          <aside className="lg:col-span-4 space-y-3 rounded-xl border border-hq-borderDefault bg-hq-elevated/40 p-4">
+          <aside className="lg:col-span-4 space-y-4 border-t border-hq-borderSubtle pt-4 lg:border-t-0 lg:border-l lg:pl-5">
             <div className="flex items-center justify-between border-b border-hq-borderSubtle pb-2.5">
               <div>
                 <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
@@ -1036,7 +1036,7 @@ export function GlAccountCardModal({
               <Layers className="h-4 w-4 text-hq-brandSoft shrink-0" />
             </div>
 
-            <div className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-2">
+            <div className="border-b border-hq-borderSubtle pb-3 space-y-2">
               <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                 Running Balance ({displayCurrency})
               </p>
@@ -1056,7 +1056,7 @@ export function GlAccountCardModal({
             </div>
 
             {editingAccount && (
-              <div className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-1.5 font-ds-mono text-[11px] text-hq-textSecondary">
+              <div className="space-y-1.5 font-ds-mono text-[11px] text-hq-textSecondary">
                 <div className="flex items-center justify-between">
                   <span className="text-hq-textMuted">Version</span>
                   <span className="text-hq-textPrimary">v{editingAccount.version}</span>

@@ -982,7 +982,7 @@ export default function AssociatesPage() {
 
               {/* Digital Business Card Scannable QR Preview */}
               {(form.slug || editing?.slug) && (
-                <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 flex flex-wrap items-center justify-between gap-4">
+                <div className="border-t border-hq-borderSubtle pt-4 flex flex-wrap items-center justify-between gap-4">
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <p className="font-ds-mono text-[11px] font-semibold uppercase tracking-wider text-hq-brandSoft">
                       Digital Business Card QR (ISO/IEC 18004)
@@ -1061,7 +1061,7 @@ export default function AssociatesPage() {
                   )}
                 </div>
                 {form.experience.map((exp, idx) => (
-                  <div key={idx} className="rounded-lg border border-hq-borderSubtle bg-hq-subtle p-3 space-y-2">
+                  <div key={idx} className="border-t border-hq-borderSubtle pt-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-ds-mono text-[11px] text-hq-textMuted">Role #{idx + 1}</span>
                       {editable && (
@@ -1167,7 +1167,7 @@ export default function AssociatesPage() {
                   )}
                 </div>
                 {form.education.map((edu, idx) => (
-                  <div key={idx} className="rounded-lg border border-hq-borderSubtle bg-hq-subtle p-3 space-y-2">
+                  <div key={idx} className="border-t border-hq-borderSubtle pt-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-ds-mono text-[11px] text-hq-textMuted">Education #{idx + 1}</span>
                       {editable && (
@@ -1262,7 +1262,7 @@ export default function AssociatesPage() {
                   )}
                 </div>
                 {form.projects.map((proj, idx) => (
-                  <div key={idx} className="rounded-lg border border-hq-borderSubtle bg-hq-subtle p-3 space-y-2">
+                  <div key={idx} className="border-t border-hq-borderSubtle pt-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-ds-mono text-[11px] text-hq-textMuted">Project #{idx + 1}</span>
                       {editable && (
@@ -1345,7 +1345,7 @@ export default function AssociatesPage() {
                   )}
                 </div>
                 {form.publications.map((pub, idx) => (
-                  <div key={idx} className="rounded-lg border border-hq-borderSubtle bg-hq-subtle p-3 space-y-2">
+                  <div key={idx} className="border-t border-hq-borderSubtle pt-3 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="font-ds-mono text-[11px] text-hq-textMuted">Publication #{idx + 1}</span>
                       {editable && (
@@ -1452,7 +1452,7 @@ export default function AssociatesPage() {
               </div>
 
               {convertedRatePreview && (
-                <p className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2 font-ds-mono text-xs tabular-nums text-hq-textSecondary">
+                <p className="border-l-2 border-hq-brandVibrant pl-3 py-1 font-ds-mono text-xs tabular-nums text-hq-textSecondary">
                   Equivalent: <strong className="text-hq-textPrimary">{convertedRatePreview}</strong>
                 </p>
               )}
@@ -1495,7 +1495,7 @@ export default function AssociatesPage() {
               </div>
 
               {editing && (
-                <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="border-t border-hq-borderSubtle pt-4 flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="text-xs font-semibold text-hq-textPrimary">
                       Printable Contractor / Freelancer Agreement
@@ -1669,7 +1669,7 @@ export default function AssociatesPage() {
                     </div>
                   </div>
 
-                  <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 flex flex-wrap items-center justify-between gap-3">
+                  <div className="border-t border-hq-borderSubtle pt-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <p className="text-xs font-semibold text-hq-textPrimary">
                         Printable Verification Certificate
@@ -1689,7 +1689,7 @@ export default function AssociatesPage() {
                   </div>
 
                   {editable && (
-                    <div className="rounded-xl border border-hq-out/40 bg-hq-outBg/60 p-4 flex flex-wrap items-center justify-between gap-3 mt-4">
+                    <div className="border-l-2 border-hq-out pl-4 py-1 flex flex-wrap items-center justify-between gap-3 mt-4">
                       <div>
                         <p className="text-xs font-semibold text-hq-out flex items-center gap-1.5">
                           <ShieldAlert className="h-4 w-4" />

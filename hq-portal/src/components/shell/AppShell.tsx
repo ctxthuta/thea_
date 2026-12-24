@@ -200,7 +200,7 @@ export default function AppShell() {
 
       {/* Fixed Full-Height Desktop Sidebar */}
       <aside
-        className={`no-print hidden md:flex fixed inset-y-0 left-0 h-screen flex-col border-r border-hq-borderSubtle bg-hq-surface transition-[width] duration-200 z-30 ${
+        className={`no-print hidden md:flex fixed inset-y-0 left-0 h-screen flex-col border-r border-hq-borderSubtle bg-hq-canvas transition-[width] duration-200 z-30 ${
           collapsed ? 'w-[72px]' : 'w-[248px]'
         }`}
       >
@@ -287,7 +287,7 @@ export default function AppShell() {
           collapsed ? 'md:pl-[72px]' : 'md:pl-[248px]'
         }`}
       >
-        <header className="no-print sticky top-0 z-20 border-b border-hq-borderSubtle bg-hq-surface/95 backdrop-blur-md">
+        <header className="no-print sticky top-0 z-20 border-b border-hq-borderSubtle bg-hq-canvas">
           <div className="flex h-16 items-center justify-between gap-3 px-4 lg:px-6">
             <div className="flex items-center gap-3 min-w-0">
               <button
@@ -357,7 +357,7 @@ export default function AppShell() {
                 </button>
 
                 {fxPopoverOpen && (
-                  <div className="absolute right-0 top-11 z-30 w-72 hq-card p-3.5 border-hq-borderDefault shadow-xl">
+                  <div className="absolute right-0 top-11 z-30 w-72 rounded-xl border border-hq-borderDefault bg-hq-surface p-3.5 shadow-xl">
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-ds-mono text-[11px] uppercase tracking-wider text-hq-textSecondary">
                         Recent FX History
@@ -400,7 +400,7 @@ export default function AppShell() {
               </button>
 
               {/* Current User Badge on Desktop Topbar */}
-              <div className="hidden lg:flex items-center gap-2 rounded-full border border-hq-borderSubtle bg-hq-subtle px-3 py-1.5">
+              <div className="hidden lg:flex items-center gap-2 px-1.5 py-1">
                 <span className="text-xs font-medium text-hq-textPrimary max-w-[140px] truncate">
                   {user?.name || user?.email}
                 </span>

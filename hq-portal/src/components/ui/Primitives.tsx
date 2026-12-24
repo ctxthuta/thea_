@@ -14,16 +14,16 @@ export function StatusPill({
   className?: string;
 }) {
   const toneClass: Record<PillTone, string> = {
-    neutral: 'bg-hq-elevated text-hq-textSecondary border-hq-borderDefault',
-    brand: 'bg-hq-brand/15 text-hq-brandSoft border-hq-brand/40',
-    in: 'bg-hq-inBg text-hq-in border-hq-in/30',
-    warn: 'bg-hq-warnBg text-hq-warn border-hq-warn/30',
-    out: 'bg-hq-outBg text-hq-out border-hq-out/30',
+    neutral: 'bg-hq-elevated text-hq-textSecondary',
+    brand: 'bg-[#5F1F2F]/15 text-hq-brandSoft',
+    in: 'bg-hq-inBg text-hq-in',
+    warn: 'bg-hq-warnBg text-hq-warn',
+    out: 'bg-hq-outBg text-hq-out',
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 font-ds-mono text-[11px] font-medium uppercase tracking-wider whitespace-nowrap ${toneClass[tone]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-ds-mono text-[11px] font-medium uppercase tracking-wider whitespace-nowrap ${toneClass[tone]} ${className}`}
     >
       {children}
     </span>
@@ -104,7 +104,7 @@ export function ErrorBanner({
   return (
     <div
       role="alert"
-      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hq-out/40 bg-hq-outBg px-4 py-3 text-sm text-hq-out"
+      className="flex flex-wrap items-center justify-between gap-3 border-l-2 border-hq-out pl-3.5 py-1 text-sm text-hq-out"
     >
       <div className="flex items-center gap-2.5 min-w-0">
         <AlertCircle className="h-4 w-4 shrink-0" />
@@ -114,7 +114,7 @@ export function ErrorBanner({
         <button
           type="button"
           onClick={onRetry}
-          className="inline-flex items-center gap-1.5 rounded-full border border-hq-out/50 px-3 py-1 text-xs font-medium hover:bg-hq-out hover:text-white transition-colors"
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-hq-out hover:underline transition-colors"
         >
           <RefreshCw className="h-3.5 w-3.5" />
           Retry
@@ -136,8 +136,8 @@ export function EmptyState({
   action?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-hq-borderDefault bg-hq-subtle/50 px-6 py-12 text-center">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl bg-hq-elevated text-hq-textSecondary">
+    <div className="flex flex-col items-center justify-center border-t border-hq-borderSubtle px-6 py-12 text-center">
+      <div className="mb-3 inline-flex text-hq-brandSoft">
         {icon}
       </div>
       <h3 className="font-ds-display text-base font-semibold text-hq-textPrimary">{title}</h3>

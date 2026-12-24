@@ -460,7 +460,7 @@ export default function AdminPage() {
       {activeTab === 'users' && canUsers && (
         <div className="space-y-4">
           {user?.workspace !== 'clean' && (
-            <div className="hq-card border-hq-brand/60 p-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="hq-card border-t-2 border-hq-brandVibrant pt-5 pb-2 flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3.5">
                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-hq-brand text-white">
                   <Crown className="h-5 w-5" />
@@ -1043,7 +1043,7 @@ export default function AdminPage() {
               ].map(([method, path, note]) => (
                 <div
                   key={path}
-                  className="rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2.5"
+                  className="border-l-2 border-hq-brandVibrant pl-3 py-1.5"
                 >
                   <div className="flex items-center gap-2">
                     <StatusPill tone={method === 'POST' ? 'brand' : 'in'}>{method}</StatusPill>
@@ -1252,7 +1252,7 @@ export default function AdminPage() {
           </div>
 
           {rbacCatalog && (
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/50 p-4 space-y-3">
+            <div className="border-t border-hq-borderSubtle pt-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
@@ -1284,7 +1284,7 @@ export default function AdminPage() {
                   return (
                     <div
                       key={mod.module}
-                      className="rounded-lg border border-hq-borderSubtle bg-hq-surface p-3 space-y-2"
+                      className="border-t border-hq-borderSubtle pt-3 space-y-2"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-ds-mono text-[11px] font-semibold uppercase tracking-wider text-hq-textPrimary">

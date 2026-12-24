@@ -988,7 +988,7 @@ export default function ProjectsPage() {
         {selectedProject && (
           <div className="space-y-5">
             {/* Project Meta + Client Portal Share Card */}
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-3">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-3">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="space-y-1 min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1073,7 +1073,7 @@ export default function ProjectsPage() {
             </div>
 
             {/* Support SLA Plan Summary */}
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-3">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
@@ -1094,20 +1094,20 @@ export default function ProjectsPage() {
               </div>
 
               {selectedProject.sla.targets ? (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                  <div className="border-l-2 border-hq-out pl-3 py-1">
                     <span className="block font-ds-mono text-[10px] text-hq-textMuted">P1 Critical</span>
                     <span className="font-ds-mono font-semibold text-hq-textPrimary">
                       {selectedProject.sla.targets.P1.label}
                     </span>
                   </div>
-                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                  <div className="border-l-2 border-hq-warn pl-3 py-1">
                     <span className="block font-ds-mono text-[10px] text-hq-textMuted">P2 Major</span>
                     <span className="font-ds-mono font-semibold text-hq-textPrimary">
                       {selectedProject.sla.targets.P2.label}
                     </span>
                   </div>
-                  <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                  <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                     <span className="block font-ds-mono text-[10px] text-hq-textMuted">P3 Routine</span>
                     <span className="font-ds-mono font-semibold text-hq-textPrimary">
                       {selectedProject.sla.targets.P3.label}
@@ -1115,7 +1115,7 @@ export default function ProjectsPage() {
                   </div>
                 </div>
               ) : (
-                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle text-xs text-hq-textSecondary">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1 text-xs text-hq-textSecondary">
                   Best-effort support only. Assign a Basic, Standard, Premium, or Custom SLA plan to enforce P1/P2/P3 response commitments.
                 </div>
               )}
@@ -1130,7 +1130,7 @@ export default function ProjectsPage() {
               </div>
 
               {selectedProject.sla.plan !== 'NONE' && !selectedProject.sla.isActive && (
-                <div className="rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-700">
+                <div className="border-l-2 border-hq-out pl-3 py-1 text-xs text-hq-out">
                   SLA agreement is outside its active date window. New tickets default to best-effort handling until renewed.
                 </div>
               )}
@@ -1187,7 +1187,7 @@ export default function ProjectsPage() {
             {showAddPhase && editable && (
               <form
                 onSubmit={handleAddPhase}
-                className="rounded-xl border border-hq-brand/40 bg-hq-subtle p-4 space-y-3"
+                className="border-l-2 border-hq-brandVibrant pl-4 py-1 space-y-3"
               >
                 <p className="font-ds-mono text-[11px] uppercase tracking-wider text-hq-brandSoft">
                   New Delivery Phase #{phasesDraft.length + 1}
@@ -1250,7 +1250,7 @@ export default function ProjectsPage() {
                 {phasesDraft.map((phase, idx) => (
                   <div
                     key={phase.id}
-                    className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-3.5 shadow-sm"
+                    className="border-t border-hq-borderSubtle pt-4 space-y-3.5"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hq-borderSubtle pb-3">
                       <div className="min-w-0 flex-1 space-y-1">
@@ -1354,7 +1354,7 @@ export default function ProjectsPage() {
                       </div>
 
                       {addingMilestonePhaseId === phase.id && editable && (
-                        <div className="rounded-lg border border-hq-brand/35 bg-hq-subtle p-3 space-y-2">
+                        <div className="border-l-2 border-hq-brandVibrant pl-3.5 py-1 space-y-2">
                           <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                             <input
                               type="text"
@@ -1411,7 +1411,7 @@ export default function ProjectsPage() {
                       {phase.milestones.length === 0 ? (
                         <p className="text-xs italic text-hq-textMuted">No milestones logged yet.</p>
                       ) : (
-                        <ul className="divide-y divide-hq-borderSubtle rounded-lg border border-hq-borderSubtle bg-hq-subtle/50">
+                        <ul className="divide-y divide-hq-borderSubtle border-t border-b border-hq-borderSubtle">
                           {phase.milestones.map((ms) => (
                             <li
                               key={ms.id}
@@ -1658,7 +1658,7 @@ export default function ProjectsPage() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle/50 p-4 space-y-3">
+          <div className="border-t border-hq-borderSubtle pt-4 space-y-3">
             <div className="flex items-center justify-between">
               <div>
                 <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
@@ -1688,10 +1688,10 @@ export default function ProjectsPage() {
                           plan.monthlyHours > 0 ? String(plan.monthlyHours) : '',
                       })
                     }
-                    className={`rounded-lg border p-2.5 text-left transition ${
+                    className={`border-l-2 pl-3 py-2 text-left transition ${
                       selected
-                        ? 'border-[#5F1F2F] bg-[#5F1F2F]/10'
-                        : 'border-hq-borderSubtle bg-hq-surface hover:border-hq-borderStrong'
+                        ? 'border-hq-brandVibrant bg-[#5F1F2F]/10'
+                        : 'border-transparent hover:border-hq-borderDefault'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1">

@@ -52,7 +52,7 @@ export function PrintDocumentModal({
       />
 
       <div className="relative z-10 mx-auto max-w-[920px] px-3 py-5 sm:px-6 sm:py-8">
-        <div className="no-print sticky top-3 z-20 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hq-borderDefault bg-hq-surface/95 px-4 py-3 shadow-lg backdrop-blur-md">
+        <div className="no-print sticky top-3 z-20 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-hq-borderDefault bg-hq-surface px-4 py-3 shadow-lg">
           <div className="min-w-0">
             <p className="font-ds-display text-sm font-semibold text-hq-textPrimary truncate">
               {documentTitle}

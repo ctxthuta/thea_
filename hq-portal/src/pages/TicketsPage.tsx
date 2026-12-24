@@ -402,7 +402,7 @@ export default function TicketsPage() {
             {computedSummary.waitingClient}
           </p>
         </div>
-        <div className="hq-card border-hq-out/35 p-4">
+        <div className="hq-card p-4">
           <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-out">
             P1 Urgent Open
           </p>
@@ -410,7 +410,7 @@ export default function TicketsPage() {
             {computedSummary.urgentOpen}
           </p>
         </div>
-        <div className="hq-card border-hq-warn/40 p-4">
+        <div className="hq-card p-4">
           <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-warn">
             SLA At Risk
           </p>
@@ -418,7 +418,7 @@ export default function TicketsPage() {
             {computedSummary.slaAtRisk}
           </p>
         </div>
-        <div className="hq-card border-hq-out/50 p-4">
+        <div className="hq-card p-4">
           <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-out">
             SLA Breached
           </p>
@@ -652,7 +652,7 @@ export default function TicketsPage() {
         {activeTicket && (
           <div className="space-y-5">
             {/* Quick Triage Bar */}
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-3">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-3">
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label className="mb-1 block font-ds-mono text-[10px] uppercase text-hq-textMuted">
@@ -770,7 +770,7 @@ export default function TicketsPage() {
             </div>
 
             {/* SLA Contract & Engineering Hours */}
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-3">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
@@ -790,12 +790,12 @@ export default function TicketsPage() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 text-xs">
-                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 text-xs">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] text-hq-textMuted">Coverage Window</span>
                   <span className="text-hq-textPrimary">{activeTicket.slaCoverageLabel}</span>
                 </div>
-                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] text-hq-textMuted">Response Due</span>
                   <span className="font-ds-mono text-hq-textPrimary">
                     {activeTicket.slaResponseDueAt
@@ -803,7 +803,7 @@ export default function TicketsPage() {
                       : 'Best effort'}
                   </span>
                 </div>
-                <div className="rounded-lg bg-hq-subtle px-3 py-2 border border-hq-borderSubtle">
+                <div className="border-l-2 border-hq-borderDefault pl-3 py-1">
                   <span className="block font-ds-mono text-[10px] text-hq-textMuted">First Responded</span>
                   <span className="font-ds-mono text-hq-textPrimary">
                     {activeTicket.firstRespondedAt
@@ -844,7 +844,7 @@ export default function TicketsPage() {
             </div>
 
             {/* Ticket Description */}
-            <div className="rounded-xl border border-hq-borderSubtle bg-hq-surface p-4 space-y-2">
+            <div className="border-b border-hq-borderSubtle pb-4 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-ds-mono text-[11px] uppercase tracking-wider text-hq-textMuted">
                   Reported Issue / Request

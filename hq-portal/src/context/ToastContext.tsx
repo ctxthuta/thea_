@@ -45,10 +45,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {toasts.map((item) => {
           const borderColor =
             item.variant === 'success'
-              ? 'border-hq-in/50'
+              ? 'border-hq-in'
               : item.variant === 'error'
-                ? 'border-hq-out/60'
-                : 'border-hq-brand/60';
+                ? 'border-hq-out'
+                : 'border-hq-brandVibrant';
           const icon =
             item.variant === 'success' ? (
               <CheckCircle2 className="h-4 w-4 text-hq-in shrink-0 mt-0.5" />
@@ -62,7 +62,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
             <div
               key={item.id}
               role={item.variant === 'error' ? 'alert' : 'status'}
-              className={`pointer-events-auto hq-card border ${borderColor} px-4 py-3 flex items-start gap-3`}
+              className={`pointer-events-auto rounded-xl border ${borderColor} bg-hq-surface px-4 py-3 shadow-xl flex items-start gap-3`}
             >
               {icon}
               <div className="min-w-0 flex-1">

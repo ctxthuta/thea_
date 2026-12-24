@@ -103,7 +103,7 @@ function EntryFxBanner({
 }) {
   if (fxState.loading) {
     return (
-      <div className="flex items-center gap-2 rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3 py-2.5 font-ds-mono text-xs text-hq-textSecondary">
+      <div className="flex items-center gap-2 border-l-2 border-hq-borderDefault pl-3 py-1 font-ds-mono text-xs text-hq-textSecondary">
         <RefreshCw className="h-3.5 w-3.5 animate-spin text-hq-brandSoft shrink-0" />
         <span>Resolving stamped FX rate for {entryDate}...</span>
       </div>
@@ -114,7 +114,7 @@ function EntryFxBanner({
     return (
       <div
         role="alert"
-        className="flex items-start gap-2 rounded-lg border border-hq-out/40 bg-hq-outBg px-3.5 py-2.5 font-ds-mono text-xs text-hq-out"
+        className="flex items-start gap-2 border-l-2 border-hq-out pl-3.5 py-1 font-ds-mono text-xs text-hq-out"
       >
         <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
@@ -133,7 +133,7 @@ function EntryFxBanner({
 
   if (currency === baseCurrency) {
     return (
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-hq-borderSubtle bg-hq-subtle px-3.5 py-2.5 font-ds-mono text-xs tabular-nums">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-l-2 border-hq-borderDefault pl-3.5 py-1 font-ds-mono text-xs tabular-nums">
         <span className="text-hq-textSecondary">
           Base Currency Entry ({baseCurrency}) · Stamped Rate: <strong className="text-hq-textPrimary">1.0000</strong>
         </span>
@@ -150,10 +150,10 @@ function EntryFxBanner({
 
   return (
     <div
-      className={`rounded-lg border px-3.5 py-2.5 font-ds-mono text-xs tabular-nums space-y-1 ${
+      className={`border-l-2 pl-3.5 py-1 font-ds-mono text-xs tabular-nums space-y-1 ${
         isPriorFallback
-          ? 'border-hq-warn/40 bg-hq-warnBg text-hq-warn'
-          : 'border-hq-in/35 bg-hq-inBg text-hq-in'
+          ? 'border-hq-warn text-hq-warn'
+          : 'border-hq-in text-hq-in'
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -709,7 +709,7 @@ export function GeneralJournalModal({
         </div>
 
         {/* Multi-Line Table */}
-        <div className="overflow-x-auto rounded-xl border border-hq-borderSubtle">
+        <div className="overflow-x-auto border-t border-b border-hq-borderSubtle">
           <table className="w-full min-w-[620px] border-collapse text-left">
             <thead>
               <tr className="border-b border-hq-borderSubtle bg-hq-subtle font-ds-mono text-[11px] uppercase text-hq-textMuted">
@@ -816,12 +816,12 @@ export function GeneralJournalModal({
         {/* Live Balance Meter */}
         <div
           aria-live="polite"
-          className={`rounded-xl border p-4 font-ds-mono text-xs tabular-nums ${
+          className={`border-l-2 pl-4 py-1.5 font-ds-mono text-xs tabular-nums ${
             totals.totalDebit === 0 && totals.totalCredit === 0
-              ? 'border-hq-borderSubtle bg-hq-subtle text-hq-textSecondary'
+              ? 'border-hq-borderDefault text-hq-textSecondary'
               : totals.isBalanced
-                ? 'border-hq-in/40 bg-hq-inBg text-hq-in'
-                : 'border-hq-out/40 bg-hq-outBg text-hq-out'
+                ? 'border-hq-in text-hq-in'
+                : 'border-hq-out text-hq-out'
           }`}
         >
           <div className="flex flex-wrap items-center justify-between gap-2">

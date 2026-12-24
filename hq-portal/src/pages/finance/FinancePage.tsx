@@ -1559,7 +1559,7 @@ export default function FinancePage() {
                   {ledgerData.entries.length} ledger postings
                 </p>
               </div>
-              <div className="hq-card border-hq-brand/40 p-4">
+              <div className="hq-card border-t-2 border-hq-brandVibrant p-4">
                 <p className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
                   Closing Balance
                 </p>
@@ -2033,7 +2033,7 @@ export default function FinancePage() {
         <div className="space-y-5">
           {/* LCY & ACY Architecture Summary */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <div className="hq-card p-5 space-y-1.5 border-hq-brand/35">
+            <div className="hq-card p-5 space-y-1.5 border-t-2 border-hq-brandVibrant">
               <div className="flex items-center justify-between">
                 <span className="font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
                   System LCY (Local Base Currency)
@@ -2259,7 +2259,7 @@ export default function FinancePage() {
               </form>
 
               {lookupResult && (
-                <div className="rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 space-y-1.5">
+                <div className="border-l-2 border-hq-brandVibrant pl-3.5 py-1 space-y-1.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="font-ds-mono text-xs text-hq-textSecondary">
                       1 {lookupResult.fromCurrency} ={' '}

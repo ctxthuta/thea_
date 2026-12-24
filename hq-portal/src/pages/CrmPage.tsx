@@ -628,7 +628,7 @@ export default function CrmPage() {
                   return (
                     <div
                       key={stage.key}
-                      className="flex flex-col rounded-xl border border-hq-borderSubtle bg-hq-subtle/70 p-3 min-h-[360px]"
+                      className="flex flex-col border-t-2 border-hq-brandVibrant pt-3 min-h-[360px]"
                     >
                       <div className="border-b border-hq-borderSubtle pb-2.5 mb-3">
                         <div className="flex items-center justify-between">
@@ -650,7 +650,7 @@ export default function CrmPage() {
                           return (
                             <article
                               key={deal.id}
-                              className="hq-card p-3 space-y-2 hover:border-hq-brand/60 transition-colors"
+                              className="hq-card p-3 space-y-2 hover:border-hq-brandVibrant transition-colors"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <button
@@ -1121,7 +1121,7 @@ export default function CrmPage() {
       >
         {inspectLead && (
           <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-3 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-4 text-xs">
+            <div className="grid grid-cols-2 gap-3 border-b border-hq-borderSubtle pb-4 text-xs">
               <div>
                 <p className="text-hq-textMuted">Email</p>
                 <p className="font-ds-mono text-hq-textPrimary">{inspectLead.email}</p>
@@ -1463,7 +1463,7 @@ export default function CrmPage() {
               />
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 rounded-xl border border-hq-borderSubtle bg-hq-subtle p-3.5">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 border-t border-hq-borderSubtle pt-3.5">
             <div>
               <label className="mb-1 block text-xs font-medium text-hq-textSecondary">
                 Client Portal Workspace ID (Slug)

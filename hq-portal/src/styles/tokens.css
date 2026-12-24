@@ -82,11 +82,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.hq-card {
-  background-color: var(--hq-surface);
-  border: 1px solid var(--hq-border-subtle);
-  border-radius: 12px;
-  box-shadow: var(--hq-shadow-card);
+@layer components {
+  .hq-card {
+    background-color: transparent;
+    border: none;
+    border-top: 1px solid var(--hq-border-subtle);
+    border-radius: 0;
+    box-shadow: none;
+  }
 }
 
 .hq-input {
@@ -201,7 +204,7 @@
   position: sticky;
   top: 0;
   z-index: 10;
-  background-color: var(--hq-surface-subtle);
+  background-color: var(--hq-canvas);
   box-shadow: inset 0 -1px 0 var(--hq-border-subtle);
 }
 
