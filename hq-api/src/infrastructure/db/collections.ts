@@ -485,7 +485,7 @@ export interface TicketDoc {
   updatedAt: Date;
 }
 
-export type DocumentType = 'INVOICE' | 'RECEIPT' | 'CONTRACT' | 'PROPOSAL';
+export type DocumentType = 'INVOICE' | 'RECEIPT' | 'CONTRACT' | 'PROPOSAL' | 'SALES_QUOTE';
 export type DocumentStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'PARTIAL' | 'VOID';
 
 export interface DocumentRecordDoc {

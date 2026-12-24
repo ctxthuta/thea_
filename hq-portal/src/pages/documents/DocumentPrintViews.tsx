@@ -13,6 +13,7 @@ import {
   type KeyValueField,
   type ProposalPayload,
   type ReceiptPayload,
+  type SalesQuotePayload,
 } from './documentSchemas';
 
 export interface PrintableDocumentProps {
@@ -928,18 +929,20 @@ export function DynamicContractPrintView({
   );
 }
 
-export function DynamicProposalPrintView({
+export function DynamicSalesQuotePrintView({
   docNumber,
   currency,
   issueDate,
+  dueDate,
   clientName,
   payload: rawPayload,
 }: PrintableDocumentProps) {
-  const p = rawPayload as ProposalPayload;
-  const totalInvestment = p.phases.reduce(
+  const p = rawPayload as SalesQuotePayload;
+  const totalQuoteAmount = p.phases.reduce(
     (s, r) => s + Number.parseFloat(String(r.amount).replace(/,/g, '') || '0') || 0,
     0
   );
+  const expDate = dueDate || p.validUntil || '';
 
   return (
     <div className="text-[11px] leading-[1.5] text-[#1A1816]">
@@ -947,17 +950,18 @@ export function DynamicProposalPrintView({
 
       <div className="mb-5 flex items-end justify-between border-b-[1.5px] border-[#E5DFE1] pb-3">
         <div>
-          <h1 className="font-serif text-[24px] font-bold leading-tight tracking-tight text-[#111111]">
-            {p.headingTitle || 'PROJECT PROPOSAL & QUOTATION'}
+          <h1 className="font-serif text-[28px] font-bold leading-none tracking-tight text-[#111111]">
+            {p.headingTitle || 'SALES QUOTE'}
           </h1>
           <div className="mt-1 font-serif text-[13px] font-bold tracking-wider text-[#641B1E]">
-            REF #{docNumber}
+            QUOTE #{docNumber}
           </div>
-          {p.subtitle && <div className="mt-1 text-[10.5px] text-[#524B47]">{p.subtitle}</div>}
         </div>
-        <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#641B1E]">
-          {p.statusLabel || 'PROPOSAL · VALID 30 DAYS'}
-        </span>
+        {p.statusLabel && (
+          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#641B1E]">
+            {p.statusLabel}
+          </span>
+        )}
       </div>
 
       <div className="mb-5 flex justify-between gap-6">
@@ -986,50 +990,53 @@ export function DynamicProposalPrintView({
               {formatDocDateDisplay(issueDate)}
             </div>
           </div>
-          {p.validUntil && (
+          {expDate && (
             <div className="mb-1.5">
               <div className="text-[8.5px] font-bold uppercase tracking-wider text-[#1A1816]">
-                Valid Until
+                Exp. Date
               </div>
               <div className="text-[10.5px] font-medium text-[#1A1816]">
-                {formatDocDateDisplay(p.validUntil)}
+                {formatDocDateDisplay(expDate)}
               </div>
+            </div>
+          )}
+          {p.proposalRef && (
+            <div className="mb-1.5">
+              <div className="text-[8.5px] font-bold uppercase tracking-wider text-[#1A1816]">
+                Proposal Reference
+              </div>
+              <div className="text-[10.5px] font-medium text-[#1A1816]">{p.proposalRef}</div>
             </div>
           )}
           <ExtraMetaPairs rows={p.extraMetaRows} />
         </div>
       </div>
 
-      {p.executiveSummary && (
-        <div className="mb-5 border-l-[3.5px] border-[#641B1E] bg-[#F9F6F7] px-4 py-2.5 text-[10.5px] text-[#4A4440]">
-          {p.executiveSummary}
-        </div>
-      )}
-
-      <div className="mb-2 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[13px] font-bold text-[#1A1816]">
-        Phased Delivery &amp; Investment Schedule
-      </div>
       <table className="mb-5 w-full border-collapse">
         <thead>
           <tr>
-            <th className="bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
+            <th className="w-[26%] bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
               Phase / Deliverable
             </th>
-            <th className="bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
-              Key Deliverables &amp; Scope
-            </th>
-            {p.showEffortColumns && (
+            {p.showEffortColumns ? (
               <>
-                <th className="bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
+                <th className="bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
+                  Description
+                </th>
+                <th className="w-[13%] bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
                   Effort
                 </th>
-                <th className="bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
+                <th className="w-[12%] bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
                   Rate
                 </th>
               </>
+            ) : (
+              <th className="w-[56%] bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
+                Description
+              </th>
             )}
-            <th className="bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
-              Total ({currency})
+            <th className="w-[18%] bg-[#641B1E] px-2.5 py-2 text-right text-[9px] font-bold uppercase tracking-wider text-white">
+              Total
             </th>
           </tr>
         </thead>
@@ -1039,7 +1046,7 @@ export function DynamicProposalPrintView({
               <td className="border-b border-[#ECE6E8] px-2.5 py-2.5 align-top font-bold text-[#1A1816]">
                 {row.phase}
               </td>
-              <td className="border-b border-[#ECE6E8] px-2.5 py-2.5 align-top text-[10px] text-[#4A4440]">
+              <td className="border-b border-[#ECE6E8] px-2.5 py-2.5 align-top text-[10px] leading-[1.45] text-[#4A4440]">
                 {row.description}
               </td>
               {p.showEffortColumns && (
@@ -1064,39 +1071,22 @@ export function DynamicProposalPrintView({
               colSpan={p.showEffortColumns ? 4 : 2}
               className="border-y-[1.5px] border-[#641B1E] bg-[#F4EDEF] px-2.5 py-2 text-right text-[11px] font-bold text-[#1A1816]"
             >
-              TOTAL ESTIMATED INVESTMENT
+              TOTAL
             </td>
-            <td className="whitespace-nowrap border-y-[1.5px] border-[#641B1E] bg-[#F4EDEF] px-2.5 py-2 text-right text-[11px] font-bold tabular-nums text-[#1A1816]">
-              {formatDocMoney(totalInvestment, currency)}
+            <td className="whitespace-nowrap border-y-[1.5px] border-[#641B1E] bg-[#F4EDEF] px-2.5 py-2 text-right text-[12px] font-bold tabular-nums text-[#641B1E]">
+              {formatDocMoney(totalQuoteAmount, currency)}
             </td>
           </tr>
         </tfoot>
       </table>
 
-      {p.scopeGroups.length > 0 && (
-        <div className="mb-5 space-y-3">
-          {p.scopeGroups.map((g, idx) => (
-            <div key={idx} className="hq-print-avoid-break">
-              <div className="mb-1.5 border-b border-[#D6CFD1] pb-1 font-serif text-[12px] font-bold text-[#1A1816]">
-                {g.title}
-              </div>
-              <ul className="list-disc space-y-1 pl-4 text-[10px] text-[#4A4440]">
-                {g.bullets.map((b, bIdx) => (
-                  <li key={bIdx}>{b}</li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-      )}
-
       {p.showComplimentary && p.complimentaryItems.length > 0 && (
         <div className="hq-print-avoid-break mb-5">
-          <div className="mb-1.5 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[13px] font-bold text-[#1A1816]">
-            {p.complimentaryHeading || 'Complimentary Items & Services'}
+          <div className="mb-1 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[13px] font-bold text-[#1A1816]">
+            {p.complimentaryHeading || 'Complimentary Items and Services'}
           </div>
           {p.complimentaryConditionNote && (
-            <p className="mb-2 text-[9.8px] italic text-[#524B47]">
+            <p className="mb-2 text-[9.8px] font-medium text-[#524B47]">
               {p.complimentaryConditionNote}
             </p>
           )}
@@ -1110,11 +1100,16 @@ export function DynamicProposalPrintView({
                   <td className="border border-[#E5DFE1] px-2.5 py-1.5 text-[#4A4440]">
                     {c.details}
                   </td>
-                  <td className="w-[18%] whitespace-nowrap border border-[#E5DFE1] px-2.5 py-1.5 text-right font-semibold text-[#166534]">
-                    {c.chargeLabel}
-                  </td>
                 </tr>
               ))}
+              <tr>
+                <td className="border border-[#E5DFE1] bg-[#F4EDEF] px-2.5 py-1.5 font-bold text-[#1A1816]">
+                  {p.complimentaryFooterLabel || 'Charge:'}
+                </td>
+                <td className="border border-[#E5DFE1] bg-[#F4EDEF] px-2.5 py-1.5 font-bold text-[#166534]">
+                  {p.complimentaryFooterValue || 'Included at no additional cost'}
+                </td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -1151,17 +1146,203 @@ export function DynamicProposalPrintView({
       <ExtraSectionsPrint sections={p.extraSections} />
 
       {p.terms.length > 0 && (
-        <div className="hq-print-avoid-break mb-4">
-          <div className="mb-2 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[13px] font-bold text-[#1A1816]">
-            Terms &amp; Conditions
+        <div className="mb-5">
+          <div className="mb-2 border-b-[1.5px] border-[#641B1E] pb-1 text-[10px] font-bold uppercase tracking-wider text-[#1A1816]">
+            {p.termsHeading || 'THIS QUOTATION IS SUBJECT TO THE FOLLOWING TERMS AND CONDITIONS:'}
           </div>
-          <ul className="list-disc space-y-1 pl-4 text-[10px] text-[#4A4440]">
+          <div className="space-y-2.5 text-[10px] text-[#4A4440]">
             {p.terms.map((t, idx) => (
-              <li key={idx}>{t}</li>
+              <div key={idx} className="hq-print-avoid-break">
+                <div className="font-bold text-[#1A1816]">{t.title}</div>
+                <div className="mt-0.5 whitespace-pre-line">{t.body}</div>
+              </div>
             ))}
-          </ul>
+          </div>
         </div>
       )}
+
+      {p.showAcceptanceBlock && (
+        <div className="hq-print-avoid-break mt-6 border-t border-[#D6CFD1] pt-3">
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-wider text-[#1A1816]">
+            AGREED AND ACCEPTED:
+          </div>
+          <div className="grid grid-cols-3 gap-6">
+            <div>
+              <div className="h-7 border-b border-[#B5ACB0]" />
+              <div className="mt-1 text-[8.5px] font-bold uppercase tracking-wider text-[#524B47]">
+                NAME
+              </div>
+            </div>
+            <div>
+              <div className="h-7 border-b border-[#B5ACB0]" />
+              <div className="mt-1 text-[8.5px] font-bold uppercase tracking-wider text-[#524B47]">
+                TITLE
+              </div>
+            </div>
+            <div>
+              <div className="h-7 border-b border-[#B5ACB0]" />
+              <div className="mt-1 text-[8.5px] font-bold uppercase tracking-wider text-[#524B47]">
+                DATE
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {p.showSignatures && (
+        <SignatureRowPrint
+          leftLabel={p.leftSignerLabel}
+          leftSub={p.leftSignerSub}
+          rightLabel={p.rightSignerLabel}
+          rightSub={p.rightSignerSub}
+        />
+      )}
+    </div>
+  );
+}
+
+export function DynamicProposalPrintView({
+  docNumber,
+  issueDate,
+  clientName,
+  payload: rawPayload,
+}: PrintableDocumentProps) {
+  const p = rawPayload as ProposalPayload;
+
+  return (
+    <div className="text-[11px] leading-[1.55] text-[#1A1816]">
+      <PrintBrandHeader issuer={p.issuer} />
+
+      <div className="mb-5 flex items-end justify-between border-b-[1.5px] border-[#E5DFE1] pb-3">
+        <div>
+          <h1 className="font-serif text-[26px] font-bold leading-tight tracking-tight text-[#111111]">
+            {p.headingTitle || 'PROJECT PROPOSAL'}
+          </h1>
+          {p.productSubtitle && (
+            <div className="mt-1 font-serif text-[13px] font-bold uppercase tracking-wider text-[#641B1E]">
+              {p.productSubtitle}
+            </div>
+          )}
+          <div className="mt-0.5 text-[10px] font-semibold text-[#524B47]">REF #{docNumber}</div>
+        </div>
+        {p.statusLabel && (
+          <span className="text-[10px] font-bold uppercase tracking-[0.08em] text-[#641B1E]">
+            {p.statusLabel}
+          </span>
+        )}
+      </div>
+
+      <div className="mb-5 flex justify-between gap-6">
+        <div className="flex-[1.2]">
+          <div className="mb-1 text-[8.5px] font-bold uppercase tracking-wider text-[#1A1816]">
+            Prepared For
+          </div>
+          <div className="text-[16px] font-bold text-[#1A1816]">{clientName || 'Client'}</div>
+          {p.preparedForAttention && (
+            <div className="mt-0.5 text-[10.5px] text-[#4A4440]">
+              Attn: {p.preparedForAttention}
+            </div>
+          )}
+          {p.preparedForAddress && (
+            <div className="mt-0.5 whitespace-pre-line text-[10px] text-[#4A4440]">
+              {p.preparedForAddress}
+            </div>
+          )}
+        </div>
+        <div className="flex-1 text-right">
+          <div className="mb-1.5">
+            <div className="text-[8.5px] font-bold uppercase tracking-wider text-[#1A1816]">
+              Prepared Date
+            </div>
+            <div className="text-[10.5px] font-medium text-[#1A1816]">
+              {formatDocDateDisplay(issueDate)}
+            </div>
+          </div>
+          {p.preparedBy && (
+            <div className="mb-1.5">
+              <div className="text-[8.5px] font-bold uppercase tracking-wider text-[#1A1816]">
+                Prepared By
+              </div>
+              <div className="text-[10.5px] font-medium text-[#1A1816]">{p.preparedBy}</div>
+            </div>
+          )}
+          <ExtraMetaPairs rows={p.extraMetaRows} />
+        </div>
+      </div>
+
+      {p.executiveSummary && (
+        <div className="hq-print-avoid-break mb-5">
+          <div className="mb-1.5 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[12px] font-bold uppercase tracking-wider text-[#1A1816]">
+            {p.overviewHeading || 'PROJECT OVERVIEW'}
+          </div>
+          <p className="border-l-[3.5px] border-[#641B1E] bg-[#F9F6F7] px-4 py-2.5 text-[10.5px] text-[#332E2B]">
+            {p.executiveSummary}
+          </p>
+        </div>
+      )}
+
+      {p.deliveryPhases.length > 0 && (
+        <div className="hq-print-avoid-break mb-5">
+          <div className="mb-2 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[12px] font-bold uppercase tracking-wider text-[#1A1816]">
+            {p.phasesHeading || 'DELIVERY PHASES'}
+          </div>
+          <table className="w-full border-collapse">
+            <thead>
+              <tr>
+                <th className="w-[26%] bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
+                  Phase
+                </th>
+                <th className="w-[74%] bg-[#641B1E] px-2.5 py-2 text-left text-[9px] font-bold uppercase tracking-wider text-white">
+                  Deliverables
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {p.deliveryPhases.map((row, idx) => (
+                <tr key={idx}>
+                  <td className="border-b border-[#ECE6E8] px-2.5 py-2.5 align-top font-bold text-[#1A1816]">
+                    {row.phase}
+                  </td>
+                  <td className="whitespace-pre-line border-b border-[#ECE6E8] px-2.5 py-2.5 align-top text-[10.2px] text-[#4A4440]">
+                    {row.deliverables}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      {p.sectionGroups.map((group, gIdx) => (
+        <div key={gIdx} className="mb-5">
+          {group.groupHeading && (
+            <div className="mb-2.5 border-b-[1.5px] border-[#641B1E] pb-1 font-serif text-[13px] font-bold uppercase tracking-wider text-[#641B1E]">
+              {group.groupHeading}
+            </div>
+          )}
+          <div className="space-y-3.5">
+            {group.sections.map((sec, sIdx) => (
+              <div key={sIdx} className="hq-print-avoid-break">
+                <div className="mb-1.5 font-serif text-[12px] font-bold text-[#1A1816]">
+                  {sec.sectionTitle}
+                </div>
+                <div className="space-y-1.5 pl-1">
+                  {sec.items.map((item, iIdx) => (
+                    <p key={iIdx} className="text-[10.2px] leading-[1.5] text-[#4A4440]">
+                      {item.lead && (
+                        <strong className="font-semibold text-[#1A1816]">{item.lead} </strong>
+                      )}
+                      {item.body}
+                    </p>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+
+      <ExtraSectionsPrint sections={p.extraSections} />
 
       {p.showSignatures && (
         <SignatureRowPrint
@@ -1183,6 +1364,8 @@ export function DocumentPrintRenderer(props: PrintableDocumentProps) {
       return <DynamicReceiptPrintView {...props} />;
     case 'CONTRACT':
       return <DynamicContractPrintView {...props} />;
+    case 'SALES_QUOTE':
+      return <DynamicSalesQuotePrintView {...props} />;
     case 'PROPOSAL':
       return <DynamicProposalPrintView {...props} />;
   }

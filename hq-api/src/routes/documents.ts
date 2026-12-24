@@ -33,7 +33,7 @@ const updatePresetSchema = createPresetSchema.partial().extend({
   version: z.number().int().min(1).optional(),
 });
 
-const DOC_TYPES = ['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL'] as const;
+const DOC_TYPES = ['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL', 'SALES_QUOTE'] as const;
 const DOC_STATUSES = ['DRAFT', 'ISSUED', 'PAID', 'PARTIAL', 'VOID'] as const;
 
 const createDocumentSchema = z.strictObject({

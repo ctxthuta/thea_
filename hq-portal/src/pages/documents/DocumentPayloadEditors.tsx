@@ -23,6 +23,7 @@ import {
   type KeyValueField,
   type ProposalPayload,
   type ReceiptPayload,
+  type SalesQuotePayload,
 } from './documentSchemas';
 
 interface PayloadEditorProps {
@@ -405,7 +406,7 @@ function SignatureToggleEditor({
           onChange={(e) => onPatch({ showSignatures: e.target.checked })}
           className="h-4 w-4 accent-hq-brandVibrant"
         />
-        Include Signature Blocks on Print / PDF
+        Include Dual Signature Blocks on Print / PDF
       </label>
       {showSignatures && (
         <div className="mt-3 grid grid-cols-1 gap-3 border-l-2 border-hq-borderSubtle pl-3 sm:grid-cols-2">
@@ -1570,26 +1571,416 @@ export default function DocumentPayloadEditor({
     );
   }
 
-  // PROPOSAL
+  if (docType === 'SALES_QUOTE') {
+    const p = payload as SalesQuotePayload;
+    const totalQuote = p.phases.reduce(
+      (s, r) => s + (Number.parseFloat(String(r.amount).replace(/,/g, '') || '0') || 0),
+      0
+    );
+    const update = (patch: Partial<SalesQuotePayload>) => onChange({ ...p, ...patch });
+
+    return (
+      <div className="space-y-5">
+        <div className="border-t border-hq-borderSubtle pt-5">
+          <SectionHeading title="Sales Quote Header & Expiry" />
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <FieldLabel>Document Heading</FieldLabel>
+              <input
+                type="text"
+                value={p.headingTitle}
+                onChange={(e) => update({ headingTitle: e.target.value })}
+                className="hq-input h-9 w-full px-3 text-xs"
+              />
+            </div>
+            <div>
+              <FieldLabel>Status Text (Plain Text)</FieldLabel>
+              <input
+                type="text"
+                value={p.statusLabel}
+                onChange={(e) => update({ statusLabel: e.target.value })}
+                className="hq-input h-9 w-full px-3 text-xs"
+              />
+            </div>
+            <div>
+              <FieldLabel>Expiry Date (EXP. DATE)</FieldLabel>
+              <input
+                type="date"
+                value={p.validUntil}
+                onChange={(e) => update({ validUntil: e.target.value })}
+                className="hq-input h-9 w-full px-3 font-ds-mono text-xs"
+              />
+            </div>
+            <div>
+              <FieldLabel>Linked Proposal Reference (Optional)</FieldLabel>
+              <input
+                type="text"
+                value={p.proposalRef}
+                onChange={(e) => update({ proposalRef: e.target.value })}
+                placeholder="e.g. PROP-2026-0001"
+                className="hq-input h-9 w-full px-3 text-xs"
+              />
+            </div>
+            <div>
+              <FieldLabel>Prepared For Attention (Optional)</FieldLabel>
+              <input
+                type="text"
+                value={p.preparedForAttention}
+                onChange={(e) => update({ preparedForAttention: e.target.value })}
+                className="hq-input h-9 w-full px-3 text-xs"
+              />
+            </div>
+            <div>
+              <FieldLabel>Client Address (Optional)</FieldLabel>
+              <input
+                type="text"
+                value={p.preparedForAddress}
+                onChange={(e) => update({ preparedForAddress: e.target.value })}
+                className="hq-input h-9 w-full px-3 text-xs"
+              />
+            </div>
+          </div>
+        </div>
+
+        <div className="border-t border-hq-borderSubtle pt-5">
+          <SectionHeading
+            title="Quotation Phases & Pricing Table"
+            subtitle={`Quote Total: ${formatDocMoney(totalQuote, currency)}`}
+            action={
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex cursor-pointer items-center gap-1.5 text-xs text-hq-textSecondary">
+                  <input
+                    type="checkbox"
+                    checked={p.showEffortColumns}
+                    onChange={(e) => update({ showEffortColumns: e.target.checked })}
+                    className="h-3.5 w-3.5 accent-hq-brandVibrant"
+                  />
+                  Show Effort &amp; Rate Columns
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    update({
+                      phases: [
+                        ...p.phases,
+                        { phase: '', description: '', effortHours: '-', rate: '-', amount: '0' },
+                      ],
+                    })
+                  }
+                  className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
+                >
+                  <Plus className="h-3.5 w-3.5" />
+                  Add Phase
+                </button>
+              </div>
+            }
+          />
+          <div className="space-y-3">
+            {p.phases.map((row, idx) => (
+              <div key={idx} className="space-y-2 border-l-2 border-hq-brandVibrant pl-3">
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_0.7fr_0.7fr_0.9fr_auto]">
+                  <input
+                    type="text"
+                    placeholder="Phase / Deliverable"
+                    value={row.phase}
+                    onChange={(e) => {
+                      const phases = [...p.phases];
+                      phases[idx] = { ...row, phase: e.target.value };
+                      update({ phases });
+                    }}
+                    className="hq-input h-8 px-2.5 text-xs font-medium"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Effort (e.g. 40 hrs)"
+                    value={row.effortHours}
+                    onChange={(e) => {
+                      const phases = [...p.phases];
+                      phases[idx] = { ...row, effortHours: e.target.value };
+                      update({ phases });
+                    }}
+                    className="hq-input h-8 px-2.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Rate (e.g. $25)"
+                    value={row.rate}
+                    onChange={(e) => {
+                      const phases = [...p.phases];
+                      phases[idx] = { ...row, rate: e.target.value };
+                      update({ phases });
+                    }}
+                    className="hq-input h-8 px-2.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Total Amount"
+                    value={row.amount}
+                    onChange={(e) => {
+                      const phases = [...p.phases];
+                      phases[idx] = { ...row, amount: e.target.value };
+                      update({ phases });
+                    }}
+                    className="hq-input h-8 px-2.5 font-ds-mono text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => update({ phases: p.phases.filter((_, i) => i !== idx) })}
+                    className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
+                    aria-label="Remove phase"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  placeholder="Phase scope / deliverables description"
+                  value={row.description}
+                  onChange={(e) => {
+                    const phases = [...p.phases];
+                    phases[idx] = { ...row, description: e.target.value };
+                    update({ phases });
+                  }}
+                  className="hq-input w-full px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="border-t border-hq-borderSubtle pt-5">
+          <div className="mb-3 flex items-center justify-between">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-hq-textPrimary">
+              <input
+                type="checkbox"
+                checked={p.showComplimentary}
+                onChange={(e) => update({ showComplimentary: e.target.checked })}
+                className="h-4 w-4 accent-hq-brandVibrant"
+              />
+              Include Complimentary Items &amp; Services Section
+            </label>
+            {p.showComplimentary && (
+              <button
+                type="button"
+                onClick={() =>
+                  update({
+                    complimentaryItems: [...p.complimentaryItems, { item: '', details: '' }],
+                  })
+                }
+                className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Complimentary Item
+              </button>
+            )}
+          </div>
+          {p.showComplimentary && (
+            <div className="space-y-2 border-l-2 border-hq-borderSubtle pl-3">
+              <input
+                type="text"
+                value={p.complimentaryConditionNote}
+                onChange={(e) => update({ complimentaryConditionNote: e.target.value })}
+                placeholder="Condition note (before expiry date)"
+                className="hq-input h-8 w-full px-2.5 text-xs"
+              />
+              {p.complimentaryItems.map((c, idx) => (
+                <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[0.8fr_1.8fr_auto]">
+                  <input
+                    type="text"
+                    placeholder="Item"
+                    value={c.item}
+                    onChange={(e) => {
+                      const complimentaryItems = [...p.complimentaryItems];
+                      complimentaryItems[idx] = { ...c, item: e.target.value };
+                      update({ complimentaryItems });
+                    }}
+                    className="hq-input h-8 px-2.5 text-xs"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Details"
+                    value={c.details}
+                    onChange={(e) => {
+                      const complimentaryItems = [...p.complimentaryItems];
+                      complimentaryItems[idx] = { ...c, details: e.target.value };
+                      update({ complimentaryItems });
+                    }}
+                    className="hq-input h-8 px-2.5 text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      update({
+                        complimentaryItems: p.complimentaryItems.filter((_, i) => i !== idx),
+                      })
+                    }
+                    className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
+                    aria-label="Remove complimentary item"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-hq-borderSubtle pt-5">
+          <SectionHeading
+            title="Quotation Terms & Conditions"
+            action={
+              <button
+                type="button"
+                onClick={() => update({ terms: [...p.terms, { title: '', body: '' }] })}
+                className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                Add Clause
+              </button>
+            }
+          />
+          <div className="space-y-2.5">
+            {p.terms.map((t, idx) => (
+              <div key={idx} className="space-y-1.5 border-l-2 border-hq-borderSubtle pl-3">
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={t.title}
+                    onChange={(e) => {
+                      const terms = [...p.terms];
+                      terms[idx] = { ...t, title: e.target.value };
+                      update({ terms });
+                    }}
+                    placeholder="Clause heading (e.g. 1. Delivery Timeline)"
+                    className="hq-input h-8 flex-1 px-2.5 text-xs font-semibold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => update({ terms: p.terms.filter((_, i) => i !== idx) })}
+                    className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
+                    aria-label="Remove quote term"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={t.body}
+                  onChange={(e) => {
+                    const terms = [...p.terms];
+                    terms[idx] = { ...t, body: e.target.value };
+                    update({ terms });
+                  }}
+                  className="hq-input w-full px-2.5 py-1.5 text-xs"
+                />
+              </div>
+            ))}
+          </div>
+
+          <label className="mt-4 flex cursor-pointer items-center gap-2 text-xs text-hq-textPrimary">
+            <input
+              type="checkbox"
+              checked={p.showAcceptanceBlock}
+              onChange={(e) => update({ showAcceptanceBlock: e.target.checked })}
+              className="h-4 w-4 accent-hq-brandVibrant"
+            />
+            Include &ldquo;AGREED AND ACCEPTED: NAME / TITLE / DATE&rdquo; Sign-Off Row
+          </label>
+        </div>
+
+        <div className="border-t border-hq-borderSubtle pt-5">
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-hq-textPrimary">
+            <input
+              type="checkbox"
+              checked={p.showPaymentInstructions}
+              onChange={(e) => update({ showPaymentInstructions: e.target.checked })}
+              className="h-4 w-4 accent-hq-brandVibrant"
+            />
+            Include Payment Preset Details on Sales Quote
+          </label>
+          {p.showPaymentInstructions && (
+            <div className="mt-3">
+              <PresetPickerBar
+                presets={presets}
+                selectedPresetId={p.presetId}
+                onSelectPreset={(preset) => {
+                  onCurrencyChange?.(preset.currency);
+                  update({
+                    presetId: preset.id,
+                    currencyLabel: getCurrencyDisplayName(preset.currency),
+                    paymentMethod: preset.paymentMethod,
+                    accountName: preset.accountName,
+                    accountNumber: preset.accountNumber,
+                  });
+                }}
+                onClearPreset={() => update({ presetId: '' })}
+                onOpenPresetsModal={onOpenPresetsModal}
+              />
+            </div>
+          )}
+        </div>
+
+        <SignatureToggleEditor
+          showSignatures={p.showSignatures}
+          leftSignerLabel={p.leftSignerLabel}
+          leftSignerSub={p.leftSignerSub}
+          rightSignerLabel={p.rightSignerLabel}
+          rightSignerSub={p.rightSignerSub}
+          onPatch={(patch) => update(patch)}
+        />
+
+        <CustomFieldsEditor
+          extraMetaRows={p.extraMetaRows}
+          extraSections={p.extraSections}
+          onChangeMetaRows={(extraMetaRows) => update({ extraMetaRows })}
+          onChangeSections={(extraSections) => update({ extraSections })}
+        />
+
+        <IssuerHeaderEditor issuer={p.issuer} onChange={(issuer) => update({ issuer })} />
+      </div>
+    );
+  }
+
+  // TECHNICAL PROPOSAL (separate from commercial Sales Quote pricing)
   const p = payload as ProposalPayload;
   const update = (patch: Partial<ProposalPayload>) => onChange({ ...p, ...patch });
 
   return (
     <div className="space-y-5">
       <div className="border-t border-hq-borderSubtle pt-5">
-        <SectionHeading title="Proposal & Quotation Header" />
+        <SectionHeading title="Project Proposal Header & Overview" />
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
-            <FieldLabel>Document Title</FieldLabel>
+            <FieldLabel>Proposal Heading</FieldLabel>
             <input
               type="text"
               value={p.headingTitle}
               onChange={(e) => update({ headingTitle: e.target.value })}
+              placeholder="e.g. LIS EXTENSION PROPOSAL"
               className="hq-input h-9 w-full px-3 text-xs"
             />
           </div>
           <div>
-            <FieldLabel>Status Text (Plain Text)</FieldLabel>
+            <FieldLabel>Product / System Name</FieldLabel>
+            <input
+              type="text"
+              value={p.productSubtitle}
+              onChange={(e) => update({ productSubtitle: e.target.value })}
+              placeholder="e.g. SPECIMENX"
+              className="hq-input h-9 w-full px-3 text-xs"
+            />
+          </div>
+          <div>
+            <FieldLabel>Prepared By</FieldLabel>
+            <input
+              type="text"
+              value={p.preparedBy}
+              onChange={(e) => update({ preparedBy: e.target.value })}
+              className="hq-input h-9 w-full px-3 text-xs"
+            />
+          </div>
+          <div>
+            <FieldLabel>Header Status Text (Optional)</FieldLabel>
             <input
               type="text"
               value={p.statusLabel}
@@ -1597,17 +1988,8 @@ export default function DocumentPayloadEditor({
               className="hq-input h-9 w-full px-3 text-xs"
             />
           </div>
-          <div className="sm:col-span-2">
-            <FieldLabel>Subtitle</FieldLabel>
-            <input
-              type="text"
-              value={p.subtitle}
-              onChange={(e) => update({ subtitle: e.target.value })}
-              className="hq-input h-9 w-full px-3 text-xs"
-            />
-          </div>
           <div>
-            <FieldLabel>Prepared For Attention</FieldLabel>
+            <FieldLabel>Prepared For Attention (Optional)</FieldLabel>
             <input
               type="text"
               value={p.preparedForAttention}
@@ -1616,16 +1998,7 @@ export default function DocumentPayloadEditor({
             />
           </div>
           <div>
-            <FieldLabel>Valid Until Date</FieldLabel>
-            <input
-              type="date"
-              value={p.validUntil}
-              onChange={(e) => update({ validUntil: e.target.value })}
-              className="hq-input h-9 w-full px-3 font-ds-mono text-xs"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <FieldLabel>Client Address / Details</FieldLabel>
+            <FieldLabel>Client Address / Facility (Optional)</FieldLabel>
             <input
               type="text"
               value={p.preparedForAddress}
@@ -1634,9 +2007,9 @@ export default function DocumentPayloadEditor({
             />
           </div>
           <div className="sm:col-span-2">
-            <FieldLabel>Executive Summary</FieldLabel>
+            <FieldLabel>Project Overview Narrative</FieldLabel>
             <textarea
-              rows={2}
+              rows={3}
               value={p.executiveSummary}
               onChange={(e) => update({ executiveSummary: e.target.value })}
               className="hq-input w-full px-3 py-2 text-xs"
@@ -1647,101 +2020,57 @@ export default function DocumentPayloadEditor({
 
       <div className="border-t border-hq-borderSubtle pt-5">
         <SectionHeading
-          title="Delivery Phases & Pricing Schedule"
+          title="Delivery Phases (Technical Scope Overview)"
+          subtitle="Matches technical Proposal format (pricing stays separate inside Sales Quote)"
           action={
-            <div className="flex items-center gap-3">
-              <label className="flex cursor-pointer items-center gap-1.5 text-xs text-hq-textSecondary">
-                <input
-                  type="checkbox"
-                  checked={p.showEffortColumns}
-                  onChange={(e) => update({ showEffortColumns: e.target.checked })}
-                  className="h-3.5 w-3.5 accent-hq-brandVibrant"
-                />
-                Show Effort &amp; Rate Columns
-              </label>
-              <button
-                type="button"
-                onClick={() =>
-                  update({
-                    phases: [
-                      ...p.phases,
-                      { phase: '', description: '', effortHours: '-', rate: '-', amount: '0' },
-                    ],
-                  })
-                }
-                className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
-              >
-                <Plus className="h-3.5 w-3.5" />
-                Add Phase
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() =>
+                update({
+                  deliveryPhases: [...p.deliveryPhases, { phase: '', deliverables: '' }],
+                })
+              }
+              className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              Add Phase
+            </button>
           }
         />
-        <div className="space-y-3">
-          {p.phases.map((row, idx) => (
-            <div key={idx} className="space-y-2 border-l-2 border-hq-brandVibrant pl-3">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.5fr_0.7fr_0.7fr_0.9fr_auto]">
+        <div className="space-y-2.5">
+          {p.deliveryPhases.map((row, idx) => (
+            <div key={idx} className="space-y-1.5 border-l-2 border-hq-brandVibrant pl-3">
+              <div className="flex gap-2">
                 <input
                   type="text"
-                  placeholder="Phase title"
+                  placeholder="Phase (e.g. Phase 1)"
                   value={row.phase}
                   onChange={(e) => {
-                    const phases = [...p.phases];
-                    phases[idx] = { ...row, phase: e.target.value };
-                    update({ phases });
+                    const deliveryPhases = [...p.deliveryPhases];
+                    deliveryPhases[idx] = { ...row, phase: e.target.value };
+                    update({ deliveryPhases });
                   }}
-                  className="hq-input h-8 px-2.5 text-xs font-medium"
-                />
-                <input
-                  type="text"
-                  placeholder="Effort"
-                  value={row.effortHours}
-                  onChange={(e) => {
-                    const phases = [...p.phases];
-                    phases[idx] = { ...row, effortHours: e.target.value };
-                    update({ phases });
-                  }}
-                  className="hq-input h-8 px-2.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Rate"
-                  value={row.rate}
-                  onChange={(e) => {
-                    const phases = [...p.phases];
-                    phases[idx] = { ...row, rate: e.target.value };
-                    update({ phases });
-                  }}
-                  className="hq-input h-8 px-2.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Amount"
-                  value={row.amount}
-                  onChange={(e) => {
-                    const phases = [...p.phases];
-                    phases[idx] = { ...row, amount: e.target.value };
-                    update({ phases });
-                  }}
-                  className="hq-input h-8 px-2.5 font-ds-mono text-xs"
+                  className="hq-input h-8 flex-1 px-2.5 text-xs font-medium"
                 />
                 <button
                   type="button"
-                  onClick={() => update({ phases: p.phases.filter((_, i) => i !== idx) })}
+                  onClick={() =>
+                    update({ deliveryPhases: p.deliveryPhases.filter((_, i) => i !== idx) })
+                  }
                   className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
-                  aria-label="Remove phase"
+                  aria-label="Remove delivery phase"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
               <textarea
                 rows={2}
-                placeholder="Phase deliverables description"
-                value={row.description}
+                placeholder="Deliverables summary"
+                value={row.deliverables}
                 onChange={(e) => {
-                  const phases = [...p.phases];
-                  phases[idx] = { ...row, description: e.target.value };
-                  update({ phases });
+                  const deliveryPhases = [...p.deliveryPhases];
+                  deliveryPhases[idx] = { ...row, deliverables: e.target.value };
+                  update({ deliveryPhases });
                 }}
                 className="hq-input w-full px-2.5 py-1.5 text-xs"
               />
@@ -1751,119 +2080,183 @@ export default function DocumentPayloadEditor({
       </div>
 
       <div className="border-t border-hq-borderSubtle pt-5">
-        <div className="mb-3 flex items-center justify-between">
-          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-hq-textPrimary">
-            <input
-              type="checkbox"
-              checked={p.showComplimentary}
-              onChange={(e) => update({ showComplimentary: e.target.checked })}
-              className="h-4 w-4 accent-hq-brandVibrant"
-            />
-            Include Complimentary Items Table
-          </label>
-          {p.showComplimentary && (
+        <SectionHeading
+          title="Scope of Work & Delivery Sections"
+          action={
             <button
               type="button"
               onClick={() =>
                 update({
-                  complimentaryItems: [
-                    ...p.complimentaryItems,
-                    { item: '', details: '', chargeLabel: '0 (Included)' },
+                  sectionGroups: [
+                    ...p.sectionGroups,
+                    {
+                      groupHeading: 'ADDITIONAL SCOPE',
+                      sections: [
+                        { sectionTitle: 'New Section', items: [{ lead: '', body: '' }] },
+                      ],
+                    },
                   ],
                 })
               }
               className="hq-btn-secondary h-8 gap-1 px-2.5 text-xs"
             >
               <Plus className="h-3.5 w-3.5" />
-              Add Complimentary Item
+              Add Group
             </button>
-          )}
-        </div>
-        {p.showComplimentary && (
-          <div className="space-y-2 border-l-2 border-hq-borderSubtle pl-3">
-            {p.complimentaryItems.map((c, idx) => (
-              <div key={idx} className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1.5fr_0.8fr_auto]">
+          }
+        />
+
+        <div className="space-y-5">
+          {p.sectionGroups.map((group, gIdx) => (
+            <div key={gIdx} className="space-y-3 border-l-2 border-hq-brandVibrant pl-3">
+              <div className="flex items-center gap-2">
                 <input
                   type="text"
-                  placeholder="Item"
-                  value={c.item}
+                  value={group.groupHeading}
                   onChange={(e) => {
-                    const complimentaryItems = [...p.complimentaryItems];
-                    complimentaryItems[idx] = { ...c, item: e.target.value };
-                    update({ complimentaryItems });
+                    const sectionGroups = [...p.sectionGroups];
+                    sectionGroups[gIdx] = { ...group, groupHeading: e.target.value };
+                    update({ sectionGroups });
                   }}
-                  className="hq-input h-8 px-2.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Details"
-                  value={c.details}
-                  onChange={(e) => {
-                    const complimentaryItems = [...p.complimentaryItems];
-                    complimentaryItems[idx] = { ...c, details: e.target.value };
-                    update({ complimentaryItems });
-                  }}
-                  className="hq-input h-8 px-2.5 text-xs"
-                />
-                <input
-                  type="text"
-                  placeholder="Charge Label"
-                  value={c.chargeLabel}
-                  onChange={(e) => {
-                    const complimentaryItems = [...p.complimentaryItems];
-                    complimentaryItems[idx] = { ...c, chargeLabel: e.target.value };
-                    update({ complimentaryItems });
-                  }}
-                  className="hq-input h-8 px-2.5 text-xs"
+                  placeholder="Group heading (e.g. SCOPE OF WORK)"
+                  className="hq-input h-8 flex-1 px-2.5 font-ds-mono text-xs uppercase"
                 />
                 <button
                   type="button"
+                  onClick={() => {
+                    const sectionGroups = [...p.sectionGroups];
+                    sectionGroups[gIdx] = {
+                      ...group,
+                      sections: [
+                        ...group.sections,
+                        { sectionTitle: '', items: [{ lead: '', body: '' }] },
+                      ],
+                    };
+                    update({ sectionGroups });
+                  }}
+                  className="hq-btn-secondary h-8 gap-1 px-2 text-xs"
+                >
+                  <Plus className="h-3 w-3" />
+                  Section
+                </button>
+                <button
+                  type="button"
                   onClick={() =>
-                    update({
-                      complimentaryItems: p.complimentaryItems.filter((_, i) => i !== idx),
-                    })
+                    update({ sectionGroups: p.sectionGroups.filter((_, i) => i !== gIdx) })
                   }
                   className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
-                  aria-label="Remove complimentary item"
+                  aria-label="Remove group"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
               </div>
-            ))}
-          </div>
-        )}
-      </div>
 
-      <div className="border-t border-hq-borderSubtle pt-5">
-        <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-hq-textPrimary">
-          <input
-            type="checkbox"
-            checked={p.showPaymentInstructions}
-            onChange={(e) => update({ showPaymentInstructions: e.target.checked })}
-            className="h-4 w-4 accent-hq-brandVibrant"
-          />
-          Include Payment Preset Details on Proposal
-        </label>
-        {p.showPaymentInstructions && (
-          <div className="mt-3">
-            <PresetPickerBar
-              presets={presets}
-              selectedPresetId={p.presetId}
-              onSelectPreset={(preset) => {
-                onCurrencyChange?.(preset.currency);
-                update({
-                  presetId: preset.id,
-                  currencyLabel: getCurrencyDisplayName(preset.currency),
-                  paymentMethod: preset.paymentMethod,
-                  accountName: preset.accountName,
-                  accountNumber: preset.accountNumber,
-                });
-              }}
-              onClearPreset={() => update({ presetId: '' })}
-              onOpenPresetsModal={onOpenPresetsModal}
-            />
-          </div>
-        )}
+              {group.sections.map((sec, sIdx) => (
+                <div key={sIdx} className="space-y-2 border-l-2 border-hq-borderSubtle pl-3">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      value={sec.sectionTitle}
+                      onChange={(e) => {
+                        const sectionGroups = [...p.sectionGroups];
+                        const sections = [...group.sections];
+                        sections[sIdx] = { ...sec, sectionTitle: e.target.value };
+                        sectionGroups[gIdx] = { ...group, sections };
+                        update({ sectionGroups });
+                      }}
+                      placeholder="Section title (e.g. 1. Catalog and voucher workflows)"
+                      className="hq-input h-8 flex-1 px-2.5 text-xs font-semibold"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sectionGroups = [...p.sectionGroups];
+                        const sections = [...group.sections];
+                        sections[sIdx] = {
+                          ...sec,
+                          items: [...sec.items, { lead: '', body: '' }],
+                        };
+                        sectionGroups[gIdx] = { ...group, sections };
+                        update({ sectionGroups });
+                      }}
+                      className="hq-btn-secondary h-8 gap-1 px-2 text-xs"
+                    >
+                      <Plus className="h-3 w-3" />
+                      Item
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const sectionGroups = [...p.sectionGroups];
+                        sectionGroups[gIdx] = {
+                          ...group,
+                          sections: group.sections.filter((_, i) => i !== sIdx),
+                        };
+                        update({ sectionGroups });
+                      }}
+                      className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
+                      aria-label="Remove section"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+
+                  {sec.items.map((item, iIdx) => (
+                    <div key={iIdx} className="grid grid-cols-1 gap-2 sm:grid-cols-[0.8fr_1.8fr_auto]">
+                      <input
+                        type="text"
+                        placeholder="Bold lead (e.g. Audit trail.)"
+                        value={item.lead}
+                        onChange={(e) => {
+                          const sectionGroups = [...p.sectionGroups];
+                          const sections = [...group.sections];
+                          const items = [...sec.items];
+                          items[iIdx] = { ...item, lead: e.target.value };
+                          sections[sIdx] = { ...sec, items };
+                          sectionGroups[gIdx] = { ...group, sections };
+                          update({ sectionGroups });
+                        }}
+                        className="hq-input h-8 px-2.5 text-xs font-medium"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Detail description"
+                        value={item.body}
+                        onChange={(e) => {
+                          const sectionGroups = [...p.sectionGroups];
+                          const sections = [...group.sections];
+                          const items = [...sec.items];
+                          items[iIdx] = { ...item, body: e.target.value };
+                          sections[sIdx] = { ...sec, items };
+                          sectionGroups[gIdx] = { ...group, sections };
+                          update({ sectionGroups });
+                        }}
+                        className="hq-input h-8 px-2.5 text-xs"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const sectionGroups = [...p.sectionGroups];
+                          const sections = [...group.sections];
+                          sections[sIdx] = {
+                            ...sec,
+                            items: sec.items.filter((_, idx) => idx !== iIdx),
+                          };
+                          sectionGroups[gIdx] = { ...group, sections };
+                          update({ sectionGroups });
+                        }}
+                        className="inline-flex h-8 w-8 items-center justify-center text-hq-textMuted hover:text-hq-out"
+                        aria-label="Remove item"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
       </div>
 
       <SignatureToggleEditor

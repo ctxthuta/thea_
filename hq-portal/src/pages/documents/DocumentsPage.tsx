@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowRightLeft,
+  Calculator,
   Copy,
   CreditCard,
   Eye,
@@ -41,12 +42,14 @@ import type {
 } from '@/types/hq';
 import {
   applyCrmEntitiesToPayload,
+  buildInvoiceSeedFromQuote,
   buildReceiptSeedFromInvoice,
   computeDocumentTotalAmount,
   createDefaultContractPayload,
   createDefaultInvoicePayload,
   createDefaultProposalPayload,
   createDefaultReceiptPayload,
+  createDefaultSalesQuotePayload,
   formatDocMoney,
   getCurrencyDisplayName,
   type AnyDocumentPayload,
@@ -54,11 +57,14 @@ import {
 import { DocumentPrintRenderer } from './DocumentPrintViews';
 import DocumentPayloadEditor from './DocumentPayloadEditors';
 
+const DOC_TYPES: DocumentType[] = ['INVOICE', 'RECEIPT', 'SALES_QUOTE', 'PROPOSAL', 'CONTRACT'];
+
 const DOC_TYPE_LABELS: Record<DocumentType, string> = {
   INVOICE: 'Invoice',
   RECEIPT: 'Payment Receipt',
+  SALES_QUOTE: 'Sales Quote',
+  PROPOSAL: 'Proposal',
   CONTRACT: 'Contract',
-  PROPOSAL: 'Proposal / Quote',
 };
 
 const DOC_STATUSES: DocumentStatus[] = ['DRAFT', 'ISSUED', 'PAID', 'PARTIAL', 'VOID'];
@@ -86,8 +92,10 @@ function docTypeIcon(docType: DocumentType) {
       return <Receipt className="h-3.5 w-3.5 text-hq-in" />;
     case 'CONTRACT':
       return <FileSignature className="h-3.5 w-3.5 text-hq-brandSoft" />;
+    case 'SALES_QUOTE':
+      return <Calculator className="h-3.5 w-3.5 text-hq-warn" />;
     case 'PROPOSAL':
-      return <FileCheck2 className="h-3.5 w-3.5 text-hq-warn" />;
+      return <FileCheck2 className="h-3.5 w-3.5 text-hq-brandSoft" />;
   }
 }
 
@@ -103,8 +111,10 @@ function buildDefaultPayloadForType(
       return createDefaultReceiptPayload(preset);
     case 'CONTRACT':
       return createDefaultContractPayload();
+    case 'SALES_QUOTE':
+      return createDefaultSalesQuotePayload(preset);
     case 'PROPOSAL':
-      return createDefaultProposalPayload(preset);
+      return createDefaultProposalPayload();
   }
 }
 
@@ -135,7 +145,6 @@ export default function DocumentsPage() {
   const [viewMode, setViewMode] = useState<'list' | 'editor'>('list');
   const [error, setError] = useState<string | null>(null);
 
-  // Documents list state
   const [docs, setDocs] = useState<DocumentRecordDTO[]>([]);
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(false);
@@ -144,7 +153,6 @@ export default function DocumentsPage() {
   const [filterStatus, setFilterStatus] = useState<string>('');
   const [searchInput, setSearchInput] = useState('');
 
-  // Payment Presets state
   const [presets, setPresets] = useState<PaymentPresetDTO[]>([]);
   const [presetsModalOpen, setPresetsModalOpen] = useState(false);
   const [editingPreset, setEditingPreset] = useState<PaymentPresetDTO | null>(null);
@@ -160,12 +168,10 @@ export default function DocumentsPage() {
   });
   const [savingPreset, setSavingPreset] = useState(false);
 
-  // HQ CRM / Projects reference lists for 1-click prefill
   const [accounts, setAccounts] = useState<CrmAccountDTO[]>([]);
   const [projects, setProjects] = useState<ProjectDTO[]>([]);
   const [deals, setDeals] = useState<CrmDealDTO[]>([]);
 
-  // Print Modal & mobile preview toggle
   const [printPreviewOpen, setPrintPreviewOpen] = useState(false);
   const [printingDoc, setPrintingDoc] = useState<DocumentRecordDTO | null>(null);
   const [showLivePreviewPane, setShowLivePreviewPane] = useState(true);
@@ -180,6 +186,9 @@ export default function DocumentsPage() {
     (docType: DocumentType, presetOverride?: PaymentPresetDTO | null): EditorDraft => {
       const p = presetOverride ?? defaultPreset;
       const cur = p?.currency || 'MMK';
+      const payload = buildDefaultPayloadForType(docType, p);
+      const quoteValidUntil =
+        docType === 'SALES_QUOTE' ? ((payload as { validUntil?: string }).validUntil ?? '') : '';
       return {
         id: null,
         version: null,
@@ -190,13 +199,13 @@ export default function DocumentsPage() {
         currency: cur,
         customCurrencyMode: !['MMK', 'THB', 'USD'].includes(cur),
         issueDate: getTodayIso(),
-        dueDate: '',
+        dueDate: quoteValidUntil,
         clientName: '',
         accountId: '',
         projectId: '',
         dealId: '',
         relatedDocId: '',
-        payload: buildDefaultPayloadForType(docType, p),
+        payload,
       };
     },
     [defaultPreset]
@@ -215,7 +224,10 @@ export default function DocumentsPage() {
       if (def) {
         setDraft((prev) => {
           const prevPayload = prev.payload as unknown as Record<string, unknown>;
-          if (prev.id !== null || (prevPayload.presetId && String(prevPayload.presetId).length > 0)) {
+          if (
+            prev.id !== null ||
+            (prevPayload.presetId && String(prevPayload.presetId).length > 0)
+          ) {
             return prev;
           }
           const upper = def.currency.toUpperCase();
@@ -379,6 +391,33 @@ export default function DocumentsPage() {
     });
   };
 
+  const handleIssueInvoiceFromQuote = (quoteDoc: DocumentRecordDTO) => {
+    const seed = buildInvoiceSeedFromQuote(quoteDoc, defaultPreset);
+    setDraft({
+      id: null,
+      version: null,
+      docNumber: '',
+      docType: 'INVOICE',
+      title: seed.title,
+      status: seed.status,
+      currency: seed.currency,
+      customCurrencyMode: !['MMK', 'THB', 'USD'].includes(seed.currency.toUpperCase()),
+      issueDate: seed.issueDate,
+      dueDate: '',
+      clientName: seed.clientName,
+      accountId: seed.accountId || '',
+      projectId: seed.projectId || '',
+      dealId: seed.dealId || '',
+      relatedDocId: seed.relatedDocId,
+      payload: seed.payload,
+    });
+    setViewMode('editor');
+    pushToast({
+      title: `Invoice prefilled from ${quoteDoc.docNumber}`,
+      variant: 'success',
+    });
+  };
+
   const handleSwitchDraftType = (nextType: DocumentType) => {
     if (draft.id) return;
     setDraft((prev) => ({
@@ -505,7 +544,6 @@ export default function DocumentsPage() {
     }
   };
 
-  // Preset modal actions
   const openCreatePreset = (prefill?: {
     currency: string;
     paymentMethod: string;
@@ -514,9 +552,7 @@ export default function DocumentsPage() {
   }) => {
     setEditingPreset(null);
     setPresetForm({
-      label: prefill
-        ? `${prefill.accountName} (${prefill.paymentMethod})`
-        : '',
+      label: prefill ? `${prefill.accountName} (${prefill.paymentMethod})` : '',
       currency: prefill?.currency || draft.currency || 'MMK',
       paymentMethod: prefill?.paymentMethod || 'KBZPay / Mobile Transfer',
       accountName: prefill?.accountName || '',
@@ -651,18 +687,17 @@ export default function DocumentsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Page Header */}
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hq-borderSubtle pb-4">
         <div>
           <p className="font-ds-mono text-[10px] uppercase tracking-[0.18em] text-hq-brandSoft">
-            Client Billing &amp; Legal Studio
+            Client Billing, Commercial &amp; Legal Studio
           </p>
           <h1 className="mt-1 font-ds-display text-2xl font-bold tracking-tight text-hq-textPrimary">
             Documents Studio
           </h1>
           <p className="mt-1 text-xs text-hq-textSecondary">
-            Generate, customize, save, and export A4 PDF Invoices, Payment Receipts, Contracts, and
-            Proposals with saved settlement presets.
+            Generate, customize, save, and export A4 PDF Invoices, Payment Receipts, Sales Quotes,
+            Project Proposals, and Client Contracts with saved settlement presets.
           </p>
         </div>
 
@@ -698,11 +733,11 @@ export default function DocumentsPage() {
               </button>
               <button
                 type="button"
-                onClick={() => openNewDocument('CONTRACT')}
+                onClick={() => openNewDocument('SALES_QUOTE')}
                 className="hq-btn-secondary h-9 gap-1.5 px-3 text-xs"
               >
-                <FileSignature className="h-3.5 w-3.5" />
-                New Contract
+                <Calculator className="h-3.5 w-3.5" />
+                New Sales Quote
               </button>
               <button
                 type="button"
@@ -712,12 +747,19 @@ export default function DocumentsPage() {
                 <FileCheck2 className="h-3.5 w-3.5" />
                 New Proposal
               </button>
+              <button
+                type="button"
+                onClick={() => openNewDocument('CONTRACT')}
+                className="hq-btn-secondary h-9 gap-1.5 px-3 text-xs"
+              >
+                <FileSignature className="h-3.5 w-3.5" />
+                New Contract
+              </button>
             </>
           )}
         </div>
       </div>
 
-      {/* Mode Tabs */}
       <div className="flex items-center gap-6 border-b border-hq-borderSubtle">
         <button
           type="button"
@@ -745,7 +787,6 @@ export default function DocumentsPage() {
 
       {error && <ErrorBanner message={error} onRetry={() => setError(null)} />}
 
-      {/* SAVED DOCUMENTS LIST VIEW */}
       {viewMode === 'list' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-3">
@@ -768,8 +809,9 @@ export default function DocumentsPage() {
               <option value="">All Types</option>
               <option value="INVOICE">Invoices</option>
               <option value="RECEIPT">Receipts</option>
+              <option value="SALES_QUOTE">Sales Quotes</option>
+              <option value="PROPOSAL">Proposals</option>
               <option value="CONTRACT">Contracts</option>
-              <option value="PROPOSAL">Proposals / Quotes</option>
             </select>
 
             <select
@@ -793,12 +835,12 @@ export default function DocumentsPage() {
               <EmptyState
                 icon={<FileText className="h-5 w-5" />}
                 title="No Saved Documents Yet"
-                description="Create an Invoice, Payment Receipt, Client Contract, or Project Proposal to store, edit, and export A4 PDF copies."
+                description="Create an Invoice, Payment Receipt, Sales Quote, Project Proposal, or Client Contract to store, edit, and export A4 PDF copies."
               />
             </div>
           ) : (
             <div className="overflow-x-auto border-t border-hq-borderSubtle">
-              <table className="w-full min-w-[780px] border-collapse text-left text-xs">
+              <table className="w-full min-w-[800px] border-collapse text-left text-xs">
                 <thead>
                   <tr className="border-b border-hq-borderSubtle font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
                     <th className="py-3 pr-3">Reference</th>
@@ -831,12 +873,17 @@ export default function DocumentsPage() {
                         <StatusPill tone={docStatusTone(doc.status)}>{doc.status}</StatusPill>
                       </td>
                       <td className="whitespace-nowrap py-3 px-3 text-right align-top font-ds-mono font-semibold tabular-nums text-hq-textPrimary">
-                        {formatDocMoney(doc.totalAmount, doc.currency)}
+                        {doc.docType === 'PROPOSAL' && doc.totalAmount === '0'
+                          ? 'Scope / Specs'
+                          : formatDocMoney(doc.totalAmount, doc.currency)}
                       </td>
                       <td className="whitespace-nowrap py-3 px-3 align-top font-ds-mono text-[11px] text-hq-textSecondary">
                         <div>Issued: {formatDateShort(doc.issueDate)}</div>
                         {doc.dueDate && (
-                          <div className="text-hq-textMuted">Due: {formatDateShort(doc.dueDate)}</div>
+                          <div className="text-hq-textMuted">
+                            {doc.docType === 'SALES_QUOTE' ? 'Exp:' : 'Due:'}{' '}
+                            {formatDateShort(doc.dueDate)}
+                          </div>
                         )}
                       </td>
                       <td className="py-3 pl-3 text-right align-top">
@@ -850,6 +897,17 @@ export default function DocumentsPage() {
                             >
                               <ArrowRightLeft className="h-3 w-3" />
                               Issue Receipt
+                            </button>
+                          )}
+                          {doc.docType === 'SALES_QUOTE' && canWrite && (
+                            <button
+                              type="button"
+                              onClick={() => handleIssueInvoiceFromQuote(doc)}
+                              className="hq-btn-secondary h-7 gap-1 px-2 text-[11px]"
+                              title="Create Invoice from this Sales Quote"
+                            >
+                              <ArrowRightLeft className="h-3 w-3" />
+                              Issue Invoice
                             </button>
                           )}
                           <button
@@ -916,30 +974,26 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* COMPOSER & LIVE A4 PREVIEW VIEW */}
       {viewMode === 'editor' && (
         <div className="space-y-5">
-          {/* Action Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hq-borderSubtle pb-3">
             <div className="flex flex-wrap items-center gap-2">
               {!draft.id && (
-                <div className="flex items-center gap-1 border-r border-hq-borderSubtle pr-3">
-                  {(['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL'] as DocumentType[]).map(
-                    (typeOpt) => (
-                      <button
-                        key={typeOpt}
-                        type="button"
-                        onClick={() => handleSwitchDraftType(typeOpt)}
-                        className={`px-2.5 py-1.5 font-ds-mono text-[11px] uppercase tracking-wider transition-colors ${
-                          draft.docType === typeOpt
-                            ? 'border-b-2 border-hq-brandVibrant font-bold text-hq-textPrimary'
-                            : 'text-hq-textMuted hover:text-hq-textPrimary'
-                        }`}
-                      >
-                        {DOC_TYPE_LABELS[typeOpt]}
-                      </button>
-                    )
-                  )}
+                <div className="flex flex-wrap items-center gap-1 border-r border-hq-borderSubtle pr-3">
+                  {DOC_TYPES.map((typeOpt) => (
+                    <button
+                      key={typeOpt}
+                      type="button"
+                      onClick={() => handleSwitchDraftType(typeOpt)}
+                      className={`px-2.5 py-1.5 font-ds-mono text-[11px] uppercase tracking-wider transition-colors ${
+                        draft.docType === typeOpt
+                          ? 'border-b-2 border-hq-brandVibrant font-bold text-hq-textPrimary'
+                          : 'text-hq-textMuted hover:text-hq-textPrimary'
+                      }`}
+                    >
+                      {DOC_TYPE_LABELS[typeOpt]}
+                    </button>
+                  ))}
                 </div>
               )}
               <button
@@ -983,9 +1037,7 @@ export default function DocumentsPage() {
               showLivePreviewPane ? 'xl:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]' : ''
             }`}
           >
-            {/* LEFT: DYNAMIC FORM BUILDER */}
             <form onSubmit={handleSaveDocument} className="space-y-5">
-              {/* Prefill from CRM / Projects / Deals */}
               <div className="border-l-2 border-hq-brandVibrant pl-3">
                 <div className="mb-2 flex items-center gap-1.5 font-ds-mono text-[10px] uppercase tracking-wider text-hq-brandSoft">
                   <Sparkles className="h-3.5 w-3.5" />
@@ -1038,7 +1090,6 @@ export default function DocumentsPage() {
                 </button>
               </div>
 
-              {/* Core Document Fields */}
               <div className="grid grid-cols-1 gap-3 border-t border-hq-borderSubtle pt-5 sm:grid-cols-2 lg:grid-cols-3">
                 <div>
                   <label className="mb-1 block font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
@@ -1131,7 +1182,7 @@ export default function DocumentsPage() {
                     required
                     value={draft.title}
                     onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
-                    placeholder="e.g. MEDiTRUST LIS Extension — Project Kickoff Invoice"
+                    placeholder="e.g. MEDiTRUST LIS Extension — Sales Quote"
                     className="hq-input h-9 w-full px-3 text-xs"
                   />
                 </div>
@@ -1162,23 +1213,43 @@ export default function DocumentsPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-ds-mono text-[10px] uppercase tracking-wider text-hq-textMuted">
-                    Due Date (blank = Upon Receipt)
+                    {draft.docType === 'SALES_QUOTE'
+                      ? 'Expiry Date (optional)'
+                      : 'Due Date (blank = Upon Receipt)'}
                   </label>
                   <input
                     type="date"
                     value={draft.dueDate}
-                    onChange={(e) => setDraft((prev) => ({ ...prev, dueDate: e.target.value }))}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setDraft((prev) => ({
+                        ...prev,
+                        dueDate: val,
+                        payload:
+                          prev.docType === 'SALES_QUOTE'
+                            ? ({ ...prev.payload, validUntil: val } as AnyDocumentPayload)
+                            : prev.payload,
+                      }));
+                    }}
                     className="hq-input h-9 w-full px-3 font-ds-mono text-xs"
                   />
                 </div>
               </div>
 
-              {/* Dynamic Type-Specific Editor */}
               <DocumentPayloadEditor
                 docType={draft.docType}
                 currency={draft.currency}
                 payload={draft.payload}
-                onChange={(payload) => setDraft((prev) => ({ ...prev, payload }))}
+                onChange={(payload) =>
+                  setDraft((prev) => ({
+                    ...prev,
+                    dueDate:
+                      prev.docType === 'SALES_QUOTE'
+                        ? ((payload as { validUntil?: string }).validUntil ?? prev.dueDate)
+                        : prev.dueDate,
+                    payload,
+                  }))
+                }
                 onCurrencyChange={handleCurrencyChange}
                 presets={presets}
                 onOpenPresetsModal={() => setPresetsModalOpen(true)}
@@ -1186,7 +1257,6 @@ export default function DocumentsPage() {
               />
             </form>
 
-            {/* RIGHT: LIVE A4 DOCUMENT PREVIEW */}
             {showLivePreviewPane && (
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
@@ -1224,16 +1294,14 @@ export default function DocumentsPage() {
         </div>
       )}
 
-      {/* PAYMENT PRESETS CRUD MODAL */}
       <Modal
         open={presetsModalOpen}
         onClose={() => setPresetsModalOpen(false)}
         title="Payment Method & Bank Account Presets"
-        subtitle="Reusable settlement presets selectable inside Invoices, Receipts, and Proposals"
+        subtitle="Reusable settlement presets selectable inside Invoices, Receipts, and Sales Quotes"
         maxWidthClass="max-w-3xl"
       >
         <div className="space-y-6">
-          {/* Existing Presets */}
           <div className="divide-y divide-hq-borderSubtle border-t border-hq-borderSubtle">
             {presets.map((preset) => (
               <div
@@ -1277,9 +1345,11 @@ export default function DocumentsPage() {
             ))}
           </div>
 
-          {/* Add / Edit Preset Form */}
           {canWrite && (
-            <form onSubmit={handleSavePreset} className="space-y-3 border-t border-hq-borderSubtle pt-4">
+            <form
+              onSubmit={handleSavePreset}
+              className="space-y-3 border-t border-hq-borderSubtle pt-4"
+            >
               <div className="flex items-center justify-between">
                 <h4 className="font-ds-display text-sm font-semibold text-hq-textPrimary">
                   {editingPreset ? `Edit Preset: ${editingPreset.label}` : 'Add New Payment Preset'}
@@ -1414,7 +1484,6 @@ export default function DocumentsPage() {
         </div>
       </Modal>
 
-      {/* PRINT / SAVE AS PDF MODAL */}
       <PrintDocumentModal
         open={printPreviewOpen}
         onClose={() => {

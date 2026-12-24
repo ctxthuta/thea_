@@ -7,8 +7,8 @@ import { InMemoryMongoDb } from './memoryDb';
 import { deterministicObjectId, getDb, getWorkspaceDb } from './mongo';
 import { SEED_CMS_DATA } from './seedData';
 
-const SCHEMA_MIGRATION_COUNTER_ID = 'schema_migration_v3';
-const CURRENT_SCHEMA_VERSION = 3;
+const SCHEMA_MIGRATION_COUNTER_ID = 'schema_migration_v4';
+const CURRENT_SCHEMA_VERSION = 4;
 
 interface CollectionSpec {
   name: string;
@@ -699,7 +699,7 @@ const COLLECTION_SPECS: CollectionSpec[] = [
         ],
         properties: {
           docNumber: { bsonType: 'string' },
-          docType: { enum: ['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL'] },
+          docType: { enum: ['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL', 'SALES_QUOTE'] },
           title: { bsonType: 'string' },
           status: { enum: ['DRAFT', 'ISSUED', 'PAID', 'PARTIAL', 'VOID'] },
           currency: { bsonType: 'string' },

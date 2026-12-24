@@ -187,6 +187,45 @@ describe('Documents & Payment Presets Service', () => {
       await deleteDocument(rcpt1.id, TEST_ACTOR);
       const remainingReceipts = await listDocuments({ docType: 'RECEIPT' });
       expect(remainingReceipts.items.length).toBe(0);
+
+      const quote1 = await createDocument(
+        {
+          docType: 'SALES_QUOTE',
+          title: 'MEDiTRUST LIS Extension Sales Quote',
+          status: 'ISSUED',
+          currency: 'MMK',
+          totalAmount: '4990000',
+          issueDate: '2026-12-24',
+          dueDate: '2027-01-23',
+          clientName: 'MEDiTRUST Laboratory',
+          payload: { phases: [{ phase: 'Project Kickoff', amount: '1247500' }] },
+        },
+        TEST_ACTOR
+      );
+      expect(quote1.docNumber).toBe('QT-2026-0001');
+
+      const proposal1 = await createDocument(
+        {
+          docType: 'PROPOSAL',
+          title: 'MEDiTRUST LIS Extension Proposal',
+          status: 'ISSUED',
+          currency: 'MMK',
+          totalAmount: '0',
+          issueDate: '2026-12-24',
+          clientName: 'MEDiTRUST Laboratory',
+          payload: { overviewHeading: 'PROJECT OVERVIEW' },
+        },
+        TEST_ACTOR
+      );
+      expect(proposal1.docNumber).toBe('PROP-2026-0001');
+
+      const quotesOnly = await listDocuments({ docType: 'SALES_QUOTE' });
+      expect(quotesOnly.items.length).toBe(1);
+      expect(quotesOnly.items[0]!.id).toBe(quote1.id);
+
+      const proposalsOnly = await listDocuments({ docType: 'PROPOSAL' });
+      expect(proposalsOnly.items.length).toBe(1);
+      expect(proposalsOnly.items[0]!.id).toBe(proposal1.id);
     });
   });
 

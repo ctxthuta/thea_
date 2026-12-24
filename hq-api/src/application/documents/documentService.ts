@@ -120,6 +120,7 @@ const DOC_PREFIX: Record<DocumentType, string> = {
   RECEIPT: 'RCPT',
   CONTRACT: 'TS',
   PROPOSAL: 'PROP',
+  SALES_QUOTE: 'QT',
 };
 
 async function nextDocumentNumber(docType: DocumentType, issueDate: string): Promise<string> {

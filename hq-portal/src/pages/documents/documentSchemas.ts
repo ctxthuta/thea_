@@ -164,7 +164,7 @@ export interface ContractPayload {
   extraSections: ExtraSectionBlock[];
 }
 
-export interface ProposalPhaseRow {
+export interface SalesQuotePhaseRow {
   phase: string;
   description: string;
   effortHours: string;
@@ -172,34 +172,35 @@ export interface ProposalPhaseRow {
   amount: string;
 }
 
-export interface ProposalScopeGroup {
-  title: string;
-  bullets: string[];
-}
-
-export interface ProposalComplimentaryRow {
+export interface SalesQuoteComplimentaryRow {
   item: string;
   details: string;
-  chargeLabel: string;
 }
 
-export interface ProposalPayload {
+export interface SalesQuoteTermItem {
+  title: string;
+  body: string;
+}
+
+export interface SalesQuotePayload {
   issuer: DocumentIssuerHeader;
   headingTitle: string;
-  subtitle: string;
   statusLabel: string;
-  preparedForAddress: string;
   preparedForAttention: string;
+  preparedForAddress: string;
   validUntil: string;
-  executiveSummary: string;
+  proposalRef: string;
   showEffortColumns: boolean;
-  phases: ProposalPhaseRow[];
-  scopeGroups: ProposalScopeGroup[];
+  phases: SalesQuotePhaseRow[];
   showComplimentary: boolean;
   complimentaryHeading: string;
   complimentaryConditionNote: string;
-  complimentaryItems: ProposalComplimentaryRow[];
-  terms: string[];
+  complimentaryItems: SalesQuoteComplimentaryRow[];
+  complimentaryFooterLabel: string;
+  complimentaryFooterValue: string;
+  termsHeading: string;
+  terms: SalesQuoteTermItem[];
+  showAcceptanceBlock: boolean;
   showPaymentInstructions: boolean;
   presetId: string;
   currencyLabel: string;
@@ -215,10 +216,54 @@ export interface ProposalPayload {
   extraSections: ExtraSectionBlock[];
 }
 
+export interface ProposalDeliveryPhaseRow {
+  phase: string;
+  deliverables: string;
+}
+
+export interface ProposalSectionItem {
+  lead: string;
+  body: string;
+}
+
+export interface ProposalSection {
+  sectionTitle: string;
+  items: ProposalSectionItem[];
+}
+
+export interface ProposalSectionGroup {
+  groupHeading: string;
+  sections: ProposalSection[];
+}
+
+export interface ProposalPayload {
+  issuer: DocumentIssuerHeader;
+  headingTitle: string;
+  productSubtitle: string;
+  statusLabel: string;
+  preparedForAttention: string;
+  preparedForAddress: string;
+  preparedBy: string;
+  overviewHeading: string;
+  executiveSummary: string;
+  phasesHeading: string;
+  deliveryPhases: ProposalDeliveryPhaseRow[];
+  sectionGroups: ProposalSectionGroup[];
+  estimatedBudget: string;
+  showSignatures: boolean;
+  leftSignerLabel: string;
+  leftSignerSub: string;
+  rightSignerLabel: string;
+  rightSignerSub: string;
+  extraMetaRows: KeyValueField[];
+  extraSections: ExtraSectionBlock[];
+}
+
 export type AnyDocumentPayload =
   | InvoicePayload
   | ReceiptPayload
   | ContractPayload
+  | SalesQuotePayload
   | ProposalPayload;
 
 export const CURRENCY_OPTIONS: Array<{ code: string; fullName: string; wordUnit: string }> = [
@@ -258,6 +303,13 @@ export function formatDocDateDisplay(dateStr: string | null | undefined): string
     });
   }
   return dateStr;
+}
+
+function addDaysIso(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split('-').map((n) => Number.parseInt(n, 10));
+  if (!y || !m || !d) return isoDate;
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
 }
 
 const ONES = [
@@ -483,12 +535,13 @@ export function createDefaultContractPayload(): ContractPayload {
     headerBadge: 'CLIENT AGREEMENT',
     documentHeading: 'SOFTWARE DEVELOPMENT, EXTENSION, LICENSING & SERVICES AGREEMENT',
     projectSubtitle: 'Custom Software System & Integration Agreement',
-    preparedForLine: 'Prepared for Client Organization — Incorporating Quotation and Project Proposal',
+    preparedForLine:
+      'Prepared for Client Organization — Incorporating Sales Quotation and Project Proposal',
     quoteRef: 'Quote #0001',
     productName: 'Custom Platform & Extension Modules',
     totalPriceLabel: '4,990,000 MMK (Source Code Excluded)',
     governingLaw: 'Laws of the Republic of the Union of Myanmar',
-    firstPartyRep: 'Authorized Solutions Lead',
+    firstPartyRep: 'Thiri Chan Nyein',
     firstPartyTradeName: 'Thea Solutions',
     firstPartyRole: 'Solutions Lead',
     firstPartyIdNo: '',
@@ -499,75 +552,107 @@ export function createDefaultContractPayload(): ContractPayload {
     secondPartyShortName: 'Client',
     recitals: [
       'Thea Solutions designs, develops, licenses, and deploys custom software systems, automation workflows, and enterprise extensions.',
-      'The Client wishes to engage Thea Solutions to architect and deliver the Project Modules set forth in Schedule A under the milestone payment schedule in Schedule B.',
+      'The Client operates facilities/operations and wishes to adopt and extend the Software System incorporating the Project Proposal and Sales Quotation under the terms set forth herein.',
     ],
     clauses: [
       {
-        title: '1. Scope of Services & Deliverables',
-        body: 'Thea Solutions shall engineer, configure, test, and deploy the Project Modules specified in Schedule A. All technical architecture and acceptance criteria follow the signed Quotation and Project Proposal.',
+        title: '1. Definitions and Interpretation',
+        body: '"Project Modules" means the custom features, workflows, and enhancements specified in Schedule A. "Contract Price" means the aggregate fee specified in Schedule B. "Source Code" means the human-readable programming code, database migration scripts, repositories, build configurations, and proprietary modules of the platform.',
       },
       {
-        title: '2. Delivery Cadence & Acceptance (UAT)',
-        body: 'Work is delivered across structured phases. Following delivery of each Phase to staging, the Client has five (5) business days to conduct User Acceptance Testing (UAT). If no material reproducible defect is reported within the review window, the Phase is deemed accepted.',
+        title: '2. Scope of Services & Deliverables',
+        body: 'Thea Solutions shall engineer, configure, test, and deploy the Project Modules specified in Schedule A. Authorized users may access the system concurrently without arbitrary per-user license penalties unless separately scoped.',
       },
       {
-        title: '3. Fees & Payment Schedule',
-        body: 'The Total Contract Price is payable strictly according to the milestones in Schedule B. Work on subsequent phases commences upon settlement of the corresponding milestone invoice and written/staging confirmation.',
+        title: '3. Timeline, Weekly UAT Releases & Acceptance',
+        body: 'Work is delivered in incremental staging releases. Following delivery notice of each Phase, the Client has ten (10) Business Days (the UAT Period) to inspect deliverables and report material reproducible defects in writing.',
       },
       {
-        title: '4. Intellectual Property & Licensing',
-        body: 'Unless explicitly acquired via a separate written buyout addendum, Thea Solutions retains underlying framework IP and custom source code ownership while granting the Client a perpetual, non-exclusive operational license to run the deployed system for its internal business operations upon full contract settlement.',
+        title: '4. Fees and Payment Schedule',
+        body: 'The Total Contract Price is payable strictly according to the milestones in Schedule B. Each Phase payment is due prior to or upon initiation of that Phase via official invoice.',
       },
       {
-        title: '5. Client Data Ownership & Confidentiality',
-        body: 'All operational records, transactional data, and client-uploaded assets remain the exclusive property of the Client. Both parties agree to maintain strict confidentiality over proprietary business logic, pricing, and credentials.',
+        title: '5. Complementary Items, Hosting & Post-Launch Support',
+        body: 'Complementary items listed in Schedule C take effect upon execution and Kickoff settlement. Cloud hosting infrastructure is provisioned and managed by Thea Solutions, with optional post-launch support plans discussed separately prior to production handover.',
       },
       {
-        title: '6. Limited Warranty & Post-Launch Support',
-        body: 'For thirty (30) days after production launch, Thea Solutions will remediate material, reproducible defects within agreed scope at no additional charge. Out-of-scope enhancements or third-party API changes are handled via Change Order.',
+        title: '6. Client Responsibilities & Change Management',
+        body: 'Within five (5) Business Days of execution, the Client shall supply required operational inputs, domain assets, and review feedback. Requests outside Schedule A require a mutually signed written Change Request.',
+      },
+      {
+        title: '7. Intellectual Property Rights & Source Code Exclusion',
+        body: 'Thea Solutions retains exclusive ownership of the core platform and all Extension Module Source Code. Conditioned upon full payment of the Contract Price, Thea Solutions grants the Client a perpetual, non-exclusive license to operate the deployed application for internal business operations. Source Code is excluded from this Contract Price and is not provided or sold.',
+      },
+      {
+        title: '8. Client Data Ownership & Confidentiality',
+        body: 'The Client retains full and exclusive ownership of all Client Data entered into the system. Both Parties agree to hold all pricing, technical details, and proprietary operational records in strict confidence.',
+      },
+      {
+        title: '9. Limited 30-Day Warranty & Limitation of Liability',
+        body: 'For thirty (30) calendar days following final acceptance, Thea Solutions will remediate material reproducible defects within agreed scope at no charge. Aggregate cumulative liability of Thea Solutions under this Agreement shall not exceed the total Contract Price actually paid.',
+      },
+      {
+        title: '10. Governing Law & Dispute Resolution',
+        body: 'This Agreement is governed by the laws stated in the Agreement Summary above. Both Parties shall first attempt good-faith executive resolution for any dispute before formal proceedings.',
       },
     ],
     scheduleA: [
       {
         workstream: 'Project Kickoff & Foundation',
         specs: 'Finalize Business Requirements Document (BRD), UI/UX alignment, and database provisioning.',
-        sourceRef: 'Kickoff Milestone',
+        sourceRef: 'Quote (Kickoff)',
       },
       {
         workstream: 'Phase 1: Core Modules',
-        specs: 'Core domain workflows, role-based access control, and primary operational dashboards.',
-        sourceRef: 'Phase 1 Spec',
+        specs: 'Core domain workflows, immutable configuration snapshots, and role-based access controls.',
+        sourceRef: 'Quote (Phase 1)',
       },
       {
         workstream: 'Phase 2: Reporting & Handover',
-        specs: 'Printable reports, audit trail verification, production deployment, and staff onboarding.',
-        sourceRef: 'Phase 2 Spec',
+        specs: 'Printable A4 operational templates, audit logging, production launch, and team handover.',
+        sourceRef: 'Quote (Phase 2)',
       },
     ],
     scheduleB: [
       {
         phase: 'Project Kickoff',
-        triggerScope: 'Upon contract execution; BRD finalization and core setup.',
+        triggerScope: 'Upon signing Agreement; BRD finalization, UI/UX & database setup.',
         share: '25%',
         amount: '1247500',
       },
       {
         phase: 'Phase 1 Delivery',
-        triggerScope: 'Upon staging deployment of core workflows.',
-        share: '35%',
-        amount: '1746500',
+        triggerScope: 'Upon staging deployment of core workflows and verification.',
+        share: '25%',
+        amount: '1247500',
       },
       {
-        phase: 'Final Launch & Handover',
-        triggerScope: 'Upon UAT acceptance and production go-live.',
-        share: '40%',
-        amount: '1996000',
+        phase: 'Phase 2 Delivery',
+        triggerScope: 'Upon reporting, automation, and integration delivery.',
+        share: '25%',
+        amount: '1247500',
+      },
+      {
+        phase: 'Phase 3 & Production Launch',
+        triggerScope: 'Upon final UAT acceptance and production handover.',
+        share: '25%',
+        amount: '1247500',
       },
     ],
     scheduleC: [
       {
-        item: 'Domain & Business Email Setup',
-        terms: 'One-year domain registration or cashback option plus up to 5 Zoho Mail accounts.',
+        item: 'Domain Registration',
+        terms: 'One-year domain registration (USD 20 budget) or 73,000 MMK cashback if already owned.',
+        valueNote: 'Included at no charge',
+      },
+      {
+        item: 'Development Hosting',
+        terms: 'Server hosting charges waived during the active development period.',
+        valueNote: 'Included at no charge',
+      },
+      {
+        item: 'Business Email Setup',
+        terms: 'Zoho Mail setup for up to five (5) organizational accounts.',
         valueNote: 'Included at no charge',
       },
     ],
@@ -581,80 +666,105 @@ export function createDefaultContractPayload(): ContractPayload {
   };
 }
 
-export function createDefaultProposalPayload(
+export function createDefaultSalesQuotePayload(
   preset?: PaymentPresetDTO | null
-): ProposalPayload {
+): SalesQuotePayload {
   const cur = preset?.currency || 'MMK';
   const today = getTodayIso();
+  const expDate = addDaysIso(today, 30);
   return {
     issuer: defaultIssuerHeader(),
-    headingTitle: 'PROJECT PROPOSAL & QUOTATION',
-    subtitle: 'Bespoke Software Architecture, Delivery Plan & Investment Schedule',
-    statusLabel: 'PROPOSAL · VALID 30 DAYS',
-    preparedForAddress: '',
+    headingTitle: 'SALES QUOTE',
+    statusLabel: 'VALID · OPEN QUOTE',
     preparedForAttention: '',
-    validUntil: today,
-    executiveSummary:
-      'This proposal outlines the technical architecture, phased delivery roadmap, and fixed-milestone investment schedule designed by Thea Solutions to modernize and automate client operations.',
+    preparedForAddress: '',
+    validUntil: expDate,
+    proposalRef: '',
     showEffortColumns: false,
     phases: [
       {
-        phase: 'Phase 1: Discovery, Architecture & UI/UX',
-        description: 'BRD finalization, system schema design, interactive wireframes, and environment setup.',
+        phase: 'Project Kickoff',
+        description:
+          'Finalization of the Business Requirements Document (BRD) to accurately map all requested workflows, UI/UX adjustments, and initial database provisioning.',
         effortHours: '40 hrs',
         rate: '-',
         amount: '1247500',
       },
       {
-        phase: 'Phase 2: Core Engineering & Integrations',
-        description: 'Full-stack workflow engineering, role-based security, reporting, and API integrations.',
+        phase: 'Phase 1: Core Architecture & Workflows',
+        description:
+          'Implementation of core operational modules, audit trail history, and role-based access workflows across desktop and mobile interfaces.',
         effortHours: '120 hrs',
         rate: '-',
-        amount: '2495000',
+        amount: '1247500',
       },
       {
-        phase: 'Phase 3: QA, Deployment & Training',
-        description: 'End-to-end verification, production rollout, documentation, and team handover.',
-        effortHours: '40 hrs',
+        phase: 'Phase 2: Reporting & Automation',
+        description:
+          'Development of printable A4 operational reports, automated verification checklists, and scheduled notification workflows.',
+        effortHours: '80 hrs',
         rate: '-',
         amount: '1247500',
       },
-    ],
-    scopeGroups: [
       {
-        title: 'Core Platform Capabilities',
-        bullets: [
-          'Dedicated cloud deployment with encrypted backups and role-based access control.',
-          'Responsive web & mobile experience tailored to day-to-day operational workflows.',
-        ],
+        phase: 'Phase 3: Integration, Financial & Launch',
+        description:
+          'Partner pricing & financial reporting, alerts/reconciliation, and full production deployment with training handover.',
+        effortHours: '80 hrs',
+        rate: '-',
+        amount: '1247500',
       },
     ],
     showComplimentary: true,
-    complimentaryHeading: 'Complimentary Items & Services',
+    complimentaryHeading: 'Complimentary Items and Services',
     complimentaryConditionNote:
-      'The Client receives these complimentary items and services when this quotation is accepted prior to the expiration date.',
+      'The Client will receive these complimentary items and services only if the Client accepts this quotation before the expiry date stated above.',
     complimentaryItems: [
       {
-        item: 'Domain Registration (1 Year)',
-        details: 'One primary domain within USD 20 budget (or 73,000 MMK cashback if already owned).',
-        chargeLabel: '0 (Included)',
+        item: 'Domain Registration',
+        details:
+          'The Client will receive one domain registration for one year, within a USD 20 budget. The Client will pay renewal fees from the second year onward. If the Client already owns a domain, the Client will receive 73,000 MMK cashback, calculated at 3,650 MMK per USD for USD 20.',
       },
       {
         item: 'Development Hosting',
-        details: 'Zero server hosting charges during the active development and staging period.',
-        chargeLabel: '0 (Included)',
+        details: 'The Client will not incur server hosting charges during the development period.',
       },
       {
         item: 'Business Email Setup',
-        details: 'Zoho Mail setup for up to five (5) organizational accounts.',
-        chargeLabel: '0 (Included)',
+        details:
+          'Thea Solutions will set up basic business email for the Client using Zoho Mail, including up to five user accounts.',
       },
     ],
+    complimentaryFooterLabel: 'Charge:',
+    complimentaryFooterValue: 'Included at no additional cost',
+    termsHeading: 'THIS QUOTATION IS SUBJECT TO THE FOLLOWING TERMS AND CONDITIONS:',
     terms: [
-      'Delivery & Acceptance: Each Phase is delivered with 5–10 business days for Client acceptance testing.',
-      'Warranty: 30-day post-launch warranty covers reproducible defects within the agreed quotation scope.',
-      'Change Requests: Features outside the agreed scope are estimated and approved via written Change Order.',
+      {
+        title: '1. Delivery Timeline',
+        body: 'Delivery of each Phase will follow the agreed milestone schedule upon receipt of the signed Quotation and the applicable Phase payment. The Client shall have 10 business days to test and accept each deliverable. If no material bugs are reported in writing within this period, the deliverable is deemed accepted.',
+      },
+      {
+        title: '2. Warranty',
+        body: 'For 30 days after final acceptance, Thea Solutions will fix material, reproducible bugs at no additional cost. This warranty does not cover errors from Client modifications, third-party API changes, or new feature requests. This is the sole warranty provided.',
+      },
+      {
+        title: '3. Client Responsibilities',
+        body: 'The Client must provide all required content, access credentials, and assets within 5 business days of signing. Delays caused by the Client or by third-party services (e.g., hosting providers, APIs) are not the responsibility of Thea Solutions.',
+      },
+      {
+        title: '4. Limitation of Liability',
+        body: "Thea Solutions' total liability to the Client for any claim arising from this quotation shall not exceed the total amount paid by the Client under this Quotation. In no event shall Thea Solutions be liable for lost profits, data loss, or business interruption.",
+      },
+      {
+        title: '5. Governing Law',
+        body: 'This Quotation and resulting agreement shall be governed by and construed in accordance with the laws of the Republic of the Union of Myanmar.',
+      },
+      {
+        title: '6. Acceptance',
+        body: 'This Quotation may be accepted by signing below and making the applicable Phase payment (or issuing a Purchase Order referencing this Quote number). By signing below, the Client agrees to the terms above.',
+      },
     ],
+    showAcceptanceBlock: true,
     showPaymentInstructions: false,
     presetId: preset?.id || '',
     currencyLabel: getCurrencyDisplayName(cur),
@@ -662,9 +772,124 @@ export function createDefaultProposalPayload(
     accountName: preset?.accountName || 'Thiri Chan Nyein',
     accountNumber: preset?.accountNumber || '09457967705',
     showSignatures: false,
+    leftSignerLabel: 'For Thea Solutions',
+    leftSignerSub: 'Authorized Representative & Date',
+    rightSignerLabel: 'Client Signatory',
+    rightSignerSub: 'Authorized Representative & Date',
+    extraMetaRows: [],
+    extraSections: [],
+  };
+}
+
+export function createDefaultProposalPayload(): ProposalPayload {
+  return {
+    issuer: {
+      brandName: 'Thea Solutions',
+      brandSub: 'www.theasolutions.co',
+      rightTitle: 'Technical & Solution Proposal',
+      rightContact: 'business@theasolutions.co · finance@theasolutions.co',
+    },
+    headingTitle: 'PROJECT PROPOSAL',
+    productSubtitle: 'SYSTEM EXTENSION & WORKFLOW ARCHITECTURE',
+    statusLabel: 'PROPOSAL',
+    preparedForAttention: '',
+    preparedForAddress: '',
+    preparedBy: 'Thea Solutions',
+    overviewHeading: 'PROJECT OVERVIEW',
+    executiveSummary:
+      'Thea Solutions proposes a phased software architecture and extension roadmap designed to eliminate manual transcription errors, protect historical operational records, automate partner reporting, and enable multi-branch mobile access.',
+    phasesHeading: 'DELIVERY PHASES',
+    deliveryPhases: [
+      {
+        phase: 'Project Kickoff',
+        deliverables:
+          'Finalize the Business Requirements Document (BRD), design core mobile/web workflows, and provision the cloud database.',
+      },
+      {
+        phase: 'Phase 1',
+        deliverables:
+          'Immutable configuration snapshots, structured change request & audit trail workflows, and multi-branch access.',
+      },
+      {
+        phase: 'Phase 2',
+        deliverables:
+          'Printable A4 operational checklists, split/partial official PDF reports, and authorized digital signatory workflows.',
+      },
+      {
+        phase: 'Phase 3',
+        deliverables:
+          'Automated partner pricing tiers & commissions, inventory variance alerts, and scheduled end-of-day financial close reports.',
+      },
+    ],
+    sectionGroups: [
+      {
+        groupHeading: 'SCOPE OF WORK',
+        sections: [
+          {
+            sectionTitle: '1. Core Data & Workflow Integrity',
+            items: [
+              {
+                lead: 'Immutable record snapshots.',
+                body: 'When staff create operational records, the system preserves active configurations as an immutable snapshot so historical transactions remain intact when items or packages are later updated or archived.',
+              },
+              {
+                lead: 'Controlled revisions & audit trail.',
+                body: 'Every edit records the user account, field delta, and timestamp in an immutable audit log for full operational accountability.',
+              },
+            ],
+          },
+          {
+            sectionTitle: '2. Reporting & Automated Verification',
+            items: [
+              {
+                lead: 'A4 operational printouts.',
+                body: 'Generate structured pre-verification checklists and official A4 PDF deliverables formatted cleanly for branch and partner distribution.',
+              },
+              {
+                lead: 'End-of-day summaries.',
+                body: 'Compile daily settlement balances and departmental counts on schedule with optional automated email delivery to management.',
+              },
+            ],
+          },
+        ],
+      },
+      {
+        groupHeading: 'ACCESS, DELIVERY & SUPPORT',
+        sections: [
+          {
+            sectionTitle: '3. Multi-Branch Access & Delivery Cadence',
+            items: [
+              {
+                lead: 'Role-based branch permissions.',
+                body: 'Staff operate concurrently across offices and mobile devices under scoped roles for reception, operations, branch managers, and administrators without per-device licensing caps.',
+              },
+              {
+                lead: 'Weekly staging releases.',
+                body: 'Core development spans an estimated 1.5 to 3 months with incremental weekly staging releases so client teams can validate workflows continuously during UAT.',
+              },
+            ],
+          },
+          {
+            sectionTitle: '4. Post-Launch Support & Hosting',
+            items: [
+              {
+                lead: 'First-month transition care.',
+                body: 'Thea Solutions provides one month of post-launch stabilization support covering staff onboarding, operational tuning, and bug remediation.',
+              },
+              {
+                lead: 'Managed cloud hosting.',
+                body: 'Production infrastructure is provisioned and managed cleanly by Thea Solutions on dedicated cloud servers.',
+              },
+            ],
+          },
+        ],
+      },
+    ],
+    estimatedBudget: '0',
+    showSignatures: false,
     leftSignerLabel: 'Prepared By',
     leftSignerSub: 'Thea Solutions',
-    rightSignerLabel: 'Accepted By',
+    rightSignerLabel: 'Acknowledged By',
     rightSignerSub: 'Client Representative & Date',
     extraMetaRows: [],
     extraSections: [],
@@ -724,11 +949,15 @@ export function computeDocumentTotalAmount(
     );
     return Math.max(0, sum).toFixed(2).replace(/\.00$/, '');
   }
-  const sum = (payload as ProposalPayload).phases.reduce(
-    (acc, r) => acc + parseDecimal(r.amount),
-    0
-  );
-  return Math.max(0, sum).toFixed(2).replace(/\.00$/, '');
+  if (docType === 'SALES_QUOTE') {
+    const sum = (payload as SalesQuotePayload).phases.reduce(
+      (acc, r) => acc + parseDecimal(r.amount),
+      0
+    );
+    return Math.max(0, sum).toFixed(2).replace(/\.00$/, '');
+  }
+  const budget = parseDecimal((payload as ProposalPayload).estimatedBudget);
+  return Math.max(0, budget).toFixed(2).replace(/\.00$/, '');
 }
 
 export function buildReceiptSeedFromInvoice(
@@ -808,6 +1037,63 @@ export function buildReceiptSeedFromInvoice(
   };
 }
 
+export function buildInvoiceSeedFromQuote(
+  quoteDoc: DocumentRecordDTO,
+  preset?: PaymentPresetDTO | null
+): {
+  title: string;
+  status: DocumentStatus;
+  currency: string;
+  issueDate: string;
+  clientName: string;
+  accountId: string | null;
+  projectId: string | null;
+  dealId: string | null;
+  relatedDocId: string;
+  payload: InvoicePayload;
+} {
+  const qt = quoteDoc.payload as unknown as Partial<SalesQuotePayload>;
+  const phases = Array.isArray(qt.phases) && qt.phases.length > 0 ? qt.phases : [];
+  const totalSum = phases.reduce((s, r) => s + parseDecimal(r.amount), 0);
+  const firstPhase = phases[0];
+  const basePayload = createDefaultInvoicePayload(preset);
+
+  const items: InvoiceLineItem[] =
+    phases.length > 0
+      ? phases.map((ph) => {
+          const amt = parseDecimal(ph.amount);
+          const pct = totalSum > 0 ? `${Math.round((amt / totalSum) * 100)}%` : '-';
+          return {
+            title: ph.phase,
+            description: ph.description,
+            share: pct,
+            amount: String(amt),
+          };
+        })
+      : basePayload.items;
+
+  return {
+    title: `Invoice — ${quoteDoc.clientName} (${quoteDoc.docNumber})`,
+    status: 'ISSUED',
+    currency: quoteDoc.currency || preset?.currency || 'MMK',
+    issueDate: getTodayIso(),
+    clientName: quoteDoc.clientName,
+    accountId: quoteDoc.accountId,
+    projectId: quoteDoc.projectId,
+    dealId: quoteDoc.dealId,
+    relatedDocId: quoteDoc.id,
+    payload: {
+      ...basePayload,
+      clientAddress: qt.preparedForAddress || '',
+      clientSubtitle: qt.preparedForAttention || '',
+      contractRef: quoteDoc.docNumber,
+      milestoneStage: firstPhase?.phase || 'Project Kickoff',
+      items,
+      currencyLabel: getCurrencyDisplayName(quoteDoc.currency || preset?.currency || 'MMK'),
+    },
+  };
+}
+
 export function applyCrmEntitiesToPayload<T extends AnyDocumentPayload>(
   docType: DocumentType,
   payload: T,
@@ -845,7 +1131,7 @@ export function applyCrmEntitiesToPayload<T extends AnyDocumentPayload>(
     if (account?.name) {
       p.secondPartyLegalName = account.name;
       p.secondPartyShortName = account.name;
-      p.preparedForLine = `Prepared for ${account.name} — Incorporating Quotation and Project Proposal`;
+      p.preparedForLine = `Prepared for ${account.name} — Incorporating Sales Quotation and Project Proposal`;
     }
     if (project) {
       p.productName = project.name;
@@ -854,7 +1140,8 @@ export function applyCrmEntitiesToPayload<T extends AnyDocumentPayload>(
       if (project.phases.length > 0) {
         p.scheduleA = project.phases.map((ph) => ({
           workstream: ph.name,
-          specs: ph.summary || ph.milestones.map((m) => m.title).join('; ') || 'Phase deliverables',
+          specs:
+            ph.summary || ph.milestones.map((m) => m.title).join('; ') || 'Phase deliverables',
           sourceRef: project.code,
         }));
       }
@@ -863,27 +1150,22 @@ export function applyCrmEntitiesToPayload<T extends AnyDocumentPayload>(
       p.projectSubtitle = deal.title;
       p.totalPriceLabel = `${formatDocMoney(deal.estimatedValue, deal.currency)} (Source Code Excluded)`;
     }
-  } else if (docType === 'PROPOSAL') {
-    const p = cloned as ProposalPayload;
-    if (account?.name) {
-      p.subtitle = `Prepared for ${account.name}`;
-      if (account.country) p.preparedForAddress = account.country;
-    }
+  } else if (docType === 'SALES_QUOTE') {
+    const p = cloned as SalesQuotePayload;
+    if (account?.country && !p.preparedForAddress) p.preparedForAddress = account.country;
+    if (currency) p.currencyLabel = getCurrencyDisplayName(currency);
     if (project && project.phases.length > 0) {
       const totalBudget = Math.max(0, parseDecimal(project.budgetAmount));
       const count = project.phases.length;
       const evenShare = Math.floor(totalBudget / count);
-      let remaining = totalBudget - evenShare * count;
-      p.phases = project.phases.map((ph, idx) => {
-        const alloc = idx === count - 1 ? evenShare + remaining : evenShare;
-        return {
-          phase: ph.name,
-          description: ph.summary || 'Agreed engineering deliverables',
-          effortHours: '-',
-          rate: '-',
-          amount: String(alloc),
-        };
-      });
+      const remaining = totalBudget - evenShare * count;
+      p.phases = project.phases.map((ph, idx) => ({
+        phase: ph.name,
+        description: ph.summary || 'Agreed engineering deliverables',
+        effortHours: '-',
+        rate: '-',
+        amount: String(idx === count - 1 ? evenShare + remaining : evenShare),
+      }));
     } else if (deal) {
       p.phases = [
         {
@@ -891,17 +1173,41 @@ export function applyCrmEntitiesToPayload<T extends AnyDocumentPayload>(
           description: 'Full engagement delivery as scoped.',
           effortHours: '-',
           rate: '-',
-          amount: String(parseDecimal(deal.estimatedValue)),
+          amount: String(Math.max(0, parseDecimal(deal.estimatedValue))),
         },
       ];
+    }
+  } else if (docType === 'PROPOSAL') {
+    const p = cloned as ProposalPayload;
+    if (account?.country && !p.preparedForAddress) p.preparedForAddress = account.country;
+    if (project) {
+      p.headingTitle = `${project.name} Proposal`.toUpperCase();
+      p.productSubtitle = project.code;
+      if (project.summary) p.executiveSummary = project.summary;
+      if (project.phases.length > 0) {
+        p.deliveryPhases = project.phases.map((ph) => ({
+          phase: ph.name,
+          deliverables:
+            ph.summary || ph.milestones.map((m) => m.title).join('; ') || 'Phase deliverables',
+        }));
+      }
+    } else if (deal) {
+      p.headingTitle = `${deal.title} Proposal`.toUpperCase();
     }
   }
 
   const labelTarget = project?.name || deal?.title || account?.name || '';
+  const typeLabelMap: Record<DocumentType, string> = {
+    INVOICE: 'Invoice',
+    RECEIPT: 'Receipt',
+    CONTRACT: 'Contract',
+    SALES_QUOTE: 'Sales Quote',
+    PROPOSAL: 'Proposal',
+  };
   return {
     payload: cloned as T,
     clientName,
     currency,
-    titleSuggestion: labelTarget ? `${docType.charAt(0) + docType.slice(1).toLowerCase()} — ${labelTarget}` : undefined,
+    titleSuggestion: labelTarget ? `${typeLabelMap[docType]} — ${labelTarget}` : undefined,
   };
 }
