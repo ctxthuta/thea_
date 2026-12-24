@@ -7,8 +7,8 @@ import { InMemoryMongoDb } from './memoryDb';
 import { deterministicObjectId, getDb, getWorkspaceDb } from './mongo';
 import { SEED_CMS_DATA } from './seedData';
 
-const SCHEMA_MIGRATION_COUNTER_ID = 'schema_migration_v2';
-const CURRENT_SCHEMA_VERSION = 2;
+const SCHEMA_MIGRATION_COUNTER_ID = 'schema_migration_v3';
+const CURRENT_SCHEMA_VERSION = 3;
 
 interface CollectionSpec {
   name: string;
@@ -676,6 +676,96 @@ const COLLECTION_SPECS: CollectionSpec[] = [
       { key: { projectId: 1, status: 1, updatedAt: -1 }, name: 'idx_tickets_project', sparse: true },
     ],
   },
+  {
+    name: 'documents',
+    validator: {
+      $jsonSchema: {
+        bsonType: 'object',
+        required: [
+          'docNumber',
+          'docType',
+          'title',
+          'status',
+          'currency',
+          'totalAmount',
+          'issueDate',
+          'clientName',
+          'payload',
+          'version',
+          'createdBy',
+          'updatedBy',
+          'createdAt',
+          'updatedAt',
+        ],
+        properties: {
+          docNumber: { bsonType: 'string' },
+          docType: { enum: ['INVOICE', 'RECEIPT', 'CONTRACT', 'PROPOSAL'] },
+          title: { bsonType: 'string' },
+          status: { enum: ['DRAFT', 'ISSUED', 'PAID', 'PARTIAL', 'VOID'] },
+          currency: { bsonType: 'string' },
+          totalAmount: { bsonType: 'string' },
+          issueDate: { bsonType: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' },
+          dueDate: { bsonType: ['string', 'null'] },
+          clientName: { bsonType: 'string' },
+          accountId: { bsonType: ['objectId', 'null'] },
+          projectId: { bsonType: ['objectId', 'null'] },
+          dealId: { bsonType: ['objectId', 'null'] },
+          relatedDocId: { bsonType: ['objectId', 'null'] },
+          payload: { bsonType: 'object' },
+          version: { bsonType: 'int', minimum: 1 },
+          createdBy: { bsonType: 'string' },
+          updatedBy: { bsonType: 'string' },
+          createdAt: { bsonType: 'date' },
+          updatedAt: { bsonType: 'date' },
+        },
+      },
+    },
+    indexes: [
+      { key: { docNumber: 1 }, name: 'uq_documents_number', unique: true },
+      { key: { docType: 1, updatedAt: -1 }, name: 'idx_documents_type_updated' },
+      { key: { accountId: 1, updatedAt: -1 }, name: 'idx_documents_account', sparse: true },
+    ],
+  },
+  {
+    name: 'payment_presets',
+    validator: {
+      $jsonSchema: {
+        bsonType: 'object',
+        required: [
+          'label',
+          'currency',
+          'paymentMethod',
+          'accountName',
+          'accountNumber',
+          'isDefault',
+          'isActive',
+          'version',
+          'createdBy',
+          'updatedBy',
+          'createdAt',
+          'updatedAt',
+        ],
+        properties: {
+          label: { bsonType: 'string' },
+          currency: { bsonType: 'string' },
+          paymentMethod: { bsonType: 'string' },
+          accountName: { bsonType: 'string' },
+          accountNumber: { bsonType: 'string' },
+          notes: { bsonType: 'string' },
+          isDefault: { bsonType: 'bool' },
+          isActive: { bsonType: 'bool' },
+          version: { bsonType: 'int', minimum: 1 },
+          createdBy: { bsonType: 'string' },
+          updatedBy: { bsonType: 'string' },
+          createdAt: { bsonType: 'date' },
+          updatedAt: { bsonType: 'date' },
+        },
+      },
+    },
+    indexes: [
+      { key: { isActive: 1, isDefault: -1, updatedAt: -1 }, name: 'idx_payment_presets_active' },
+    ],
+  },
 ];
 
 export async function runMigrations(
@@ -775,11 +865,90 @@ export async function runMigrations(
     );
   }
 
+  await ensureDefaultPaymentPresets(db);
+
   await db.collection('counters').updateOne(
     { _id: SCHEMA_MIGRATION_COUNTER_ID as unknown as never },
     { $set: { seq: new Int32(CURRENT_SCHEMA_VERSION) } },
     { upsert: true }
   );
+}
+
+export async function ensureDefaultPaymentPresets(db: Db): Promise<void> {
+  const col = db.collection('payment_presets');
+  const existingCount = await col.countDocuments({});
+  if (existingCount > 0) {
+    return;
+  }
+
+  const now = new Date();
+  const defaults = [
+    {
+      key: 'thiri-kbzpay-mmk',
+      label: 'Thiri Chan Nyein — KBZPay / Mobile Transfer',
+      currency: 'MMK',
+      paymentMethod: 'KBZPay / Mobile Transfer',
+      accountName: 'Thiri Chan Nyein',
+      accountNumber: '09457967705',
+      notes: 'Default MMK mobile wallet collection preset',
+      isDefault: true,
+    },
+    {
+      key: 'thiri-wavepay-mmk',
+      label: 'Thiri Chan Nyein — WavePay',
+      currency: 'MMK',
+      paymentMethod: 'WavePay',
+      accountName: 'Thiri Chan Nyein',
+      accountNumber: '09457967705',
+      notes: 'MMK WavePay wallet option',
+      isDefault: false,
+    },
+    {
+      key: 'kbz-bank-mmk',
+      label: 'KBZ Bank Special Account (MMK)',
+      currency: 'MMK',
+      paymentMethod: 'KBZ Bank Special Transfer',
+      accountName: 'Thiri Chan Nyein',
+      accountNumber: '09457967705',
+      notes: 'MMK domestic bank transfer',
+      isDefault: false,
+    },
+    {
+      key: 'kasikorn-thb',
+      label: 'Kasikornbank / PromptPay (THB)',
+      currency: 'THB',
+      paymentMethod: 'Bank Transfer / PromptPay',
+      accountName: 'Thea Solutions',
+      accountNumber: 'Enter Account / PromptPay ID',
+      notes: 'Thai Baht corporate settlement preset',
+      isDefault: false,
+    },
+  ];
+
+  for (const preset of defaults) {
+    await col.updateOne(
+      { _id: deterministicObjectId(`default-payment-preset:${preset.key}`) },
+      {
+        $setOnInsert: {
+          _id: deterministicObjectId(`default-payment-preset:${preset.key}`),
+          label: preset.label,
+          currency: preset.currency,
+          paymentMethod: preset.paymentMethod,
+          accountName: preset.accountName,
+          accountNumber: preset.accountNumber,
+          notes: preset.notes,
+          isDefault: preset.isDefault,
+          isActive: true,
+          version: 1,
+          createdBy: 'system',
+          updatedBy: 'system',
+          createdAt: now,
+          updatedAt: now,
+        },
+      },
+      { upsert: true }
+    );
+  }
 }
 
 export async function ensurePublishedWebsiteCms(db: Db): Promise<void> {

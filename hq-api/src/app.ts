@@ -22,6 +22,7 @@ import { createAdminRoutes } from './routes/admin';
 import { createProjectsRoutes } from './routes/projects';
 import { createTicketsRoutes } from './routes/tickets';
 import { createClientPortalRoutes } from './routes/clientPortal';
+import { createDocumentsRoutes } from './routes/documents';
 
 const startedAtMs = Date.now();
 
@@ -58,6 +59,7 @@ export function createApp(): Hono<AppEnv> {
   app.route('/api/v1/projects', createProjectsRoutes());
   app.route('/api/v1/tickets', createTicketsRoutes());
   app.route('/api/v1/client-portal', createClientPortalRoutes());
+  app.route('/api/v1/documents', createDocumentsRoutes());
   app.route('/api/v1/admin', createAdminRoutes());
 
   // Unknown /api/* routes return RFC 7807 404

@@ -485,6 +485,49 @@ export interface TicketDoc {
   updatedAt: Date;
 }
 
+export type DocumentType = 'INVOICE' | 'RECEIPT' | 'CONTRACT' | 'PROPOSAL';
+export type DocumentStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'PARTIAL' | 'VOID';
+
+export interface DocumentRecordDoc {
+  _id: ObjectId;
+  docNumber: string;
+  docType: DocumentType;
+  title: string;
+  status: DocumentStatus;
+  currency: string;
+  totalAmount: string;
+  issueDate: string;
+  dueDate: string | null;
+  clientName: string;
+  accountId: ObjectId | null;
+  projectId: ObjectId | null;
+  dealId: ObjectId | null;
+  relatedDocId: ObjectId | null;
+  payload: Record<string, unknown>;
+  version: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface PaymentPresetDoc {
+  _id: ObjectId;
+  label: string;
+  currency: string;
+  paymentMethod: string;
+  accountName: string;
+  accountNumber: string;
+  notes: string;
+  isDefault: boolean;
+  isActive: boolean;
+  version: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
 export const Collections = {
   users: (): Collection<UserDoc> => getDb().collection<UserDoc>('users'),
   systemSettings: (): Collection<SystemSettingsDoc> =>
@@ -508,4 +551,8 @@ export const Collections = {
   counters: (): Collection<CounterDoc> => getDb().collection<CounterDoc>('counters'),
   projects: (): Collection<ProjectDoc> => getDb().collection<ProjectDoc>('projects'),
   tickets: (): Collection<TicketDoc> => getDb().collection<TicketDoc>('tickets'),
+  documents: (): Collection<DocumentRecordDoc> =>
+    getDb().collection<DocumentRecordDoc>('documents'),
+  paymentPresets: (): Collection<PaymentPresetDoc> =>
+    getDb().collection<PaymentPresetDoc>('payment_presets'),
 };

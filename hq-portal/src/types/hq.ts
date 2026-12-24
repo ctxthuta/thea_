@@ -910,3 +910,47 @@ export interface ClientProjectDTO {
 }
 
 export type ClientTicketDTO = TicketDTO;
+
+export type DocumentType = 'INVOICE' | 'RECEIPT' | 'CONTRACT' | 'PROPOSAL';
+
+export type DocumentStatus = 'DRAFT' | 'ISSUED' | 'PAID' | 'PARTIAL' | 'VOID';
+
+export interface DocumentRecordDTO {
+  id: string;
+  docNumber: string;
+  docType: DocumentType;
+  title: string;
+  status: DocumentStatus;
+  currency: string;
+  totalAmount: string;
+  issueDate: string;
+  dueDate: string | null;
+  clientName: string;
+  accountId: string | null;
+  projectId: string | null;
+  dealId: string | null;
+  relatedDocId: string | null;
+  payload: Record<string, unknown>;
+  version: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface PaymentPresetDTO {
+  id: string;
+  label: string;
+  currency: string;
+  paymentMethod: string;
+  accountName: string;
+  accountNumber: string;
+  notes: string;
+  isDefault: boolean;
+  isActive: boolean;
+  version: number;
+  createdBy: string;
+  updatedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}

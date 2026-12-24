@@ -36,6 +36,8 @@ export const MICRO_PERMISSIONS = [
   'tickets:read',
   'tickets:write',
   'tickets:reply',
+  'documents:read',
+  'documents:write',
   'admin:users',
   'admin:settings',
   'admin:audit',
@@ -239,6 +241,22 @@ export const PERMISSION_MODULES: PermissionCatalogModule[] = [
     ],
   },
   {
+    module: 'documents',
+    label: 'Documents & Billing',
+    permissions: [
+      {
+        key: 'documents:read',
+        label: 'View Generated Documents & Presets',
+        description: 'Browse saved invoices, payment receipts, contracts, proposals, and payment presets.',
+      },
+      {
+        key: 'documents:write',
+        label: 'Create Documents & Manage Payment Presets',
+        description: 'Generate and edit dynamic invoices, receipts, contracts, proposals, and bank presets.',
+      },
+    ],
+  },
+  {
     module: 'admin',
     label: 'Governance & Admin',
     permissions: [
@@ -279,6 +297,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'associates:compensation:read',
     'projects:read',
     'tickets:read',
+    'documents:read',
+    'documents:write',
   ],
   CMS_EDITOR: [
     'overview:read',
@@ -305,6 +325,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'tickets:read',
     'tickets:write',
     'tickets:reply',
+    'documents:read',
+    'documents:write',
   ],
   VIEWER: [
     'overview:read',
@@ -315,6 +337,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'crm:read',
     'projects:read',
     'tickets:read',
+    'documents:read',
   ],
 };
 

@@ -5,6 +5,7 @@ export type PortalModule =
   | 'cms'
   | 'associates'
   | 'finance'
+  | 'documents'
   | 'crm'
   | 'projects'
   | 'tickets'
@@ -46,6 +47,8 @@ const FALLBACK_ROLE_DEFAULTS: Record<UserRole, readonly string[]> = {
     'projects:read',
     'projects:write',
     'projects:sla:manage',
+    'documents:read',
+    'documents:write',
     'tickets:read',
     'tickets:write',
     'tickets:reply',
@@ -60,6 +63,8 @@ const FALLBACK_ROLE_DEFAULTS: Record<UserRole, readonly string[]> = {
     'accounting:reports:read',
     'associates:read',
     'associates:compensation:read',
+    'documents:read',
+    'documents:write',
     'projects:read',
     'tickets:read',
   ],
@@ -82,6 +87,8 @@ const FALLBACK_ROLE_DEFAULTS: Record<UserRole, readonly string[]> = {
     'projects:read',
     'projects:write',
     'projects:sla:manage',
+    'documents:read',
+    'documents:write',
     'tickets:read',
     'tickets:write',
     'tickets:reply',
@@ -93,6 +100,7 @@ const FALLBACK_ROLE_DEFAULTS: Record<UserRole, readonly string[]> = {
     'associates:read',
     'cms:read',
     'crm:read',
+    'documents:read',
     'projects:read',
     'tickets:read',
   ],
@@ -141,6 +149,8 @@ export function canAccessModule(user: AuthUser | null, module: PortalModule): bo
         'accounting:reports:read',
         ...ACCOUNTING_WRITE_PERMS,
       ]);
+    case 'documents':
+      return hasAnyPermission(user, ['documents:read', 'documents:write']);
     case 'crm':
       return hasAnyPermission(user, ['crm:read', ...CRM_WRITE_PERMS]);
     case 'projects':
@@ -227,4 +237,8 @@ export function canManageAdmin(user: AuthUser | null): boolean {
 
 export function canManageAdminUsers(user: AuthUser | null): boolean {
   return hasPermission(user, 'admin:users');
+}
+
+export function canWriteDocuments(user: AuthUser | null): boolean {
+  return hasPermission(user, 'documents:write');
 }

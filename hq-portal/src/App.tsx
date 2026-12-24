@@ -10,6 +10,7 @@ import LoginPage from '@/pages/LoginPage';
 import OverviewPage from '@/pages/OverviewPage';
 import AssociatesPage from '@/pages/AssociatesPage';
 import FinancePage from '@/pages/finance/FinancePage';
+import DocumentsPage from '@/pages/documents/DocumentsPage';
 import CrmPage from '@/pages/CrmPage';
 import ProjectsPage from '@/pages/ProjectsPage';
 import TicketsPage from '@/pages/TicketsPage';
@@ -92,6 +93,14 @@ export default function App() {
                     element={
                       <RequireModule module="finance">
                         <FinancePage />
+                      </RequireModule>
+                    }
+                  />
+                  <Route
+                    path="documents"
+                    element={
+                      <RequireModule module="documents">
+                        <DocumentsPage />
                       </RequireModule>
                     }
                   />

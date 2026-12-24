@@ -1070,6 +1070,8 @@ export default function AdminPage() {
               <option value="journal_entry">Journal Entry</option>
               <option value="coa_account">COA Account</option>
               <option value="exchange_rate">Exchange Rate</option>
+              <option value="document">Document</option>
+              <option value="payment_preset">Payment Preset</option>
               <option value="associate">Associate</option>
               <option value="crm_lead">CRM Lead</option>
               <option value="crm_deal">CRM Deal</option>
